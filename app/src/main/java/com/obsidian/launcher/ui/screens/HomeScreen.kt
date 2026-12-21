@@ -1,0 +1,204 @@
+package com.obsidian.launcher.ui.screens
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.text.format.DateFormat
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.ui.components.SmokedGlassSurface
+import com.obsidian.launcher.ui.theme.ObsidianColors
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun HomeScreen(
+    onSearchClick: () -> Unit = {},
+    onMediaClick: () -> Unit = {}
+) {
+    val context = LocalContext.current
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var batteryPct by remember { mutableIntStateOf(readBatteryLevel(context)) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            nowMillis = System.currentTimeMillis()
+            val millisUntilNextMinute = 60_000L - (nowMillis % 60_000L)
+            delay(millisUntilNextMinute)
+        }
+    }
+
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                if (intent == null) return
+                val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+                if (level >= 0 && scale > 0) {
+                    batteryPct = (level * 100) / scale
+                }
+            }
+        }
+        context.registerReceiver(receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+
+    val is24Hour = DateFormat.is24HourFormat(context)
+    val timePattern = if (is24Hour) "HH:mm" else "h:mm"
+    val timeText = remember(nowMillis, is24Hour) {
+        SimpleDateFormat(timePattern, Locale.getDefault()).format(Date(nowMillis))
+    }
+    val dateText = remember(nowMillis) {
+        SimpleDateFormat("EEE dd", Locale.getDefault()).format(Date(nowMillis)).uppercase(Locale.getDefault())
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ObsidianColors.PitchBlack)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 24.dp, vertical = 20.dp)
+    ) {
+        // Centered Clock + Date & Battery
+        Column(
+            modifier = Modifier.align(Alignment.Center),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = timeText,
+                color = ObsidianColors.LuminousWhite,
+                fontSize = 72.sp,
+                fontWeight = FontWeight.Light,
+                letterSpacing = (-2).sp
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "$dateText • $batteryPct%",
+                color = ObsidianColors.HairlineSilver,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal,
+                letterSpacing = 1.6.sp
+            )
+        }
+
+        // Bottom Smoked-Glass Waveform Pill + Search Pill
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SmokedGlassSurface(
+                modifier = Modifier
+                    .height(48.dp)
+                    .width(92.dp),
+                shape = CircleShape,
+                onClick = onMediaClick
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    IdleWaveformIcon(modifier = Modifier.size(width = 40.dp, height = 18.dp))
+                }
+            }
+
+            SmokedGlassSurface(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp),
+                shape = CircleShape,
+                onClick = onSearchClick
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = "Search",
+                        tint = ObsidianColors.HairlineSilver,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "Search",
+                        color = ObsidianColors.HairlineSilver,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Normal
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IdleWaveformIcon(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val barHeights = listOf(0.35f, 0.7f, 1.0f, 0.55f, 0.85f, 0.4f)
+        val step = size.width / (barHeights.size - 1).coerceAtLeast(1)
+        val strokeWidth = 2.dp.toPx()
+
+        barHeights.forEachIndexed { index, fraction ->
+            val x = index * step
+            val barH = size.height * fraction
+            val topY = (size.height - barH) / 2f
+            drawLine(
+                color = ObsidianColors.HairlineSilver,
+                start = Offset(x, topY),
+                end = Offset(x, topY + barH),
+                strokeWidth = strokeWidth,
+                cap = StrokeCap.Round
+            )
+        }
+    }
+}
+
+private fun readBatteryLevel(context: Context): Int {
+    val bm = context.getSystemService(BatteryManager::class.java) ?: return 100
+    val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+    return if (pct in 0..100) pct else 100
+}
