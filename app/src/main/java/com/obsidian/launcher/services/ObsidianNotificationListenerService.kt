@@ -80,7 +80,15 @@ class ObsidianNotificationListenerService : NotificationListenerService() {
     private fun refreshNotifications() {
         val active = runCatching { activeNotifications }.getOrNull() ?: return
         val items = active
-            .filter { !it.isOngoing && it.packageName != packageName }
+            .asSequence()
+            .filter { sbn ->
+                val flags = sbn.notification.flags
+                val isOngoing = sbn.isOngoing ||
+                    (flags and Notification.FLAG_ONGOING_EVENT) != 0 ||
+                    (flags and Notification.FLAG_FOREGROUND_SERVICE) != 0
+                !isOngoing && sbn.packageName != packageName
+            }
+            .distinctBy { it.key }
             .mapNotNull { sbn ->
                 val extras = sbn.notification.extras
                 val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
@@ -113,6 +121,7 @@ class ObsidianNotificationListenerService : NotificationListenerService() {
                     remoteInput = foundRemoteInput
                 )
             }
+            .toList()
         NotificationRepository.updateList(items)
     }
 }

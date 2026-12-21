@@ -70,6 +70,7 @@ fun SetupWizardScreen(
     var isNotificationAccess by remember { mutableStateOf(checkNotificationAccess(context)) }
     var isBatteryUnrestricted by remember { mutableStateOf(checkBatteryUnrestricted(context)) }
     var isAccessibilityEnabled by remember { mutableStateOf(ObsidianVolumeAccessibilityService.isEnabled()) }
+    var isHeadsUpSilenced by remember { mutableStateOf(checkHeadsUpSilenced(context)) }
 
     val roleLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -84,6 +85,7 @@ fun SetupWizardScreen(
                 isNotificationAccess = checkNotificationAccess(context)
                 isBatteryUnrestricted = checkBatteryUnrestricted(context)
                 isAccessibilityEnabled = ObsidianVolumeAccessibilityService.isEnabled()
+                isHeadsUpSilenced = checkHeadsUpSilenced(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -181,6 +183,17 @@ fun SetupWizardScreen(
                     context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 }
             )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            SetupRow(
+                title = "Silence Duplicate Popups",
+                subtitle = if (isHeadsUpSilenced) "System heads-up banners disabled" else "Disable system banners in Settings to avoid duplicates",
+                isDone = isHeadsUpSilenced,
+                onClick = {
+                    context.startActivity(Intent(Settings.ACTION_SETTINGS))
+                }
+            )
         }
 
         SmokedGlassSurface(
@@ -274,6 +287,12 @@ private fun checkNotificationAccess(context: Context): Boolean {
 private fun checkBatteryUnrestricted(context: Context): Boolean {
     val pm = context.getSystemService(PowerManager::class.java) ?: return false
     return pm.isIgnoringBatteryOptimizations(context.packageName)
+}
+
+private fun checkHeadsUpSilenced(context: Context): Boolean {
+    return runCatching {
+        Settings.Global.getInt(context.contentResolver, "heads_up_notifications_enabled", 1) == 0
+    }.getOrDefault(false)
 }
 
 private suspend fun applyOledMountainWallpaper(context: Context): Boolean =

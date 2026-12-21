@@ -9,22 +9,32 @@ import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.obsidian.launcher.ui.components.DynamicIslandPill
 import com.obsidian.launcher.ui.components.RotaryVolumeDial
 import com.obsidian.launcher.ui.theme.ObsidianTheme
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 class ObsidianVolumeAccessibilityService : AccessibilityService() {
@@ -33,6 +43,9 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
     private lateinit var windowManager: WindowManager
     private var overlayView: ComposeView? = null
     private var isOverlayAttached = false
+
+    private var islandView: ComposeView? = null
+    private var isIslandAttached = false
 
     private var dialVisible by mutableStateOf(false)
     private var volumePercent by mutableIntStateOf(50)
@@ -47,6 +60,16 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
         windowManager = getSystemService(WindowManager::class.java)
         lifecycleOwner.onCreate()
         lifecycleOwner.onResume()
+
+        lifecycleOwner.lifecycleScope.launch {
+            NotificationRepository.notifications.collect { list ->
+                if (list.isNotEmpty()) {
+                    showIslandOverlay()
+                } else {
+                    removeIslandOverlay()
+                }
+            }
+        }
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
@@ -73,6 +96,7 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         super.onDestroy()
         removeOverlay()
+        removeIslandOverlay()
         lifecycleOwner.onDestroy()
         if (instance === this) instance = null
     }
@@ -136,6 +160,53 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
             runCatching { windowManager.removeViewImmediate(overlayView) }
             overlayView = null
             isOverlayAttached = false
+        }
+    }
+
+    private fun showIslandOverlay() {
+        if (isIslandAttached) return
+        val view = ComposeView(this).apply {
+            setViewTreeLifecycleOwner(lifecycleOwner)
+            setViewTreeSavedStateRegistryOwner(lifecycleOwner)
+            setContent {
+                val notifications by NotificationRepository.notifications.collectAsState()
+                ObsidianTheme {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 10.dp)
+                    ) {
+                        DynamicIslandPill(
+                            notifications = notifications,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        }
+        runCatching {
+            windowManager.addView(view, params)
+            islandView = view
+            isIslandAttached = true
+        }
+    }
+
+    private fun removeIslandOverlay() {
+        if (isIslandAttached && islandView != null) {
+            runCatching { windowManager.removeViewImmediate(islandView) }
+            islandView = null
+            isIslandAttached = false
         }
     }
 

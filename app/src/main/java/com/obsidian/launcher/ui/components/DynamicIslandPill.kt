@@ -1,11 +1,19 @@
 package com.obsidian.launcher.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.expandVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,7 +33,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -33,7 +43,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,6 +55,7 @@ import androidx.core.graphics.drawable.toBitmap
 import com.obsidian.launcher.services.ActiveNotificationItem
 import com.obsidian.launcher.services.NotificationRepository
 import com.obsidian.launcher.ui.theme.ObsidianColors
+import kotlinx.coroutines.delay
 
 @Composable
 fun DynamicIslandPill(
@@ -52,18 +65,67 @@ fun DynamicIslandPill(
     val top = notifications.firstOrNull()
     var showReplyInput by remember(top?.key) { mutableStateOf(false) }
     var replyText by remember(top?.key) { mutableStateOf("") }
+    var interactionTrigger by remember(top?.key) { mutableLongStateOf(0L) }
+
+    // Hold for 4.5s (reset on interaction), then collapse back into punch-hole
+    LaunchedEffect(top?.key, interactionTrigger) {
+        if (top != null && !showReplyInput) {
+            delay(4500L)
+            NotificationRepository.dismiss(top.key)
+        }
+    }
 
     AnimatedVisibility(
         visible = top != null,
-        modifier = modifier,
-        enter = expandVertically() + fadeIn(),
-        exit = shrinkVertically() + fadeOut()
+        modifier = modifier.animateContentSize(
+            animationSpec = spring(
+                dampingRatio = 0.76f,
+                stiffness = Spring.StiffnessMediumLow
+            )
+        ),
+        enter = scaleIn(
+            initialScale = 0.35f,
+            transformOrigin = TransformOrigin(0.5f, 0f),
+            animationSpec = spring(
+                dampingRatio = 0.76f,
+                stiffness = Spring.StiffnessMediumLow
+            )
+        ) + fadeIn(tween(180, easing = FastOutSlowInEasing)) +
+            slideInVertically(
+                initialOffsetY = { -it / 3 },
+                animationSpec = tween(200, easing = FastOutSlowInEasing)
+            ),
+        exit = scaleOut(
+            targetScale = 0.35f,
+            transformOrigin = TransformOrigin(0.5f, 0f),
+            animationSpec = tween(160, easing = FastOutSlowInEasing)
+        ) + fadeOut(tween(150)) +
+            slideOutVertically(
+                targetOffsetY = { -it / 3 },
+                animationSpec = tween(160, easing = FastOutSlowInEasing)
+            )
     ) {
         if (top != null) {
             SmokedGlassSurface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .pointerInput(top.key) {
+                        var dragY = 0f
+                        detectVerticalDragGestures(
+                            onDragStart = {
+                                dragY = 0f
+                                interactionTrigger = System.currentTimeMillis()
+                            }
+                        ) { _, dragAmount ->
+                            dragY += dragAmount
+                            if (dragY < -40f) {
+                                NotificationRepository.dismiss(top.key)
+                            }
+                        }
+                    },
                 shape = RoundedCornerShape(24.dp),
                 onClick = {
+                    interactionTrigger = System.currentTimeMillis()
                     runCatching { top.contentIntent?.send() }
                 }
             ) {
@@ -112,7 +174,10 @@ fun DynamicIslandPill(
 
                         if (top.remoteInput != null) {
                             IconButton(
-                                onClick = { showReplyInput = !showReplyInput },
+                                onClick = {
+                                    interactionTrigger = System.currentTimeMillis()
+                                    showReplyInput = !showReplyInput
+                                },
                                 modifier = Modifier.size(30.dp)
                             ) {
                                 Icon(
@@ -153,7 +218,10 @@ fun DynamicIslandPill(
                             ) {
                                 BasicTextField(
                                     value = replyText,
-                                    onValueChange = { replyText = it },
+                                    onValueChange = {
+                                        interactionTrigger = System.currentTimeMillis()
+                                        replyText = it
+                                    },
                                     singleLine = true,
                                     textStyle = TextStyle(
                                         color = ObsidianColors.LuminousWhite,
