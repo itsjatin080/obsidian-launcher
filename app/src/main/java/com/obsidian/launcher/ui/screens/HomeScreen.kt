@@ -8,6 +8,7 @@ import android.os.BatteryManager
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,8 +24,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -38,10 +42,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.services.ActiveNotificationItem
+import com.obsidian.launcher.services.MediaState
+import com.obsidian.launcher.ui.components.DynamicIslandPill
 import com.obsidian.launcher.ui.components.SmokedGlassSurface
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlinx.coroutines.delay
@@ -51,8 +59,13 @@ import java.util.Locale
 
 @Composable
 fun HomeScreen(
-    onSearchClick: () -> Unit = {},
-    onMediaClick: () -> Unit = {}
+    notifications: List<ActiveNotificationItem>,
+    mediaState: MediaState,
+    onPlayPause: () -> Unit,
+    onSwipeDown: () -> Unit,
+    onSwipeUp: () -> Unit,
+    onSearchClick: () -> Unit,
+    onMediaClick: () -> Unit
 ) {
     val context = LocalContext.current
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -94,10 +107,39 @@ fun HomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(ObsidianColors.PitchBlack)
+            .pointerInput(Unit) {
+                var totalDrag = 0f
+                var triggered = false
+                detectVerticalDragGestures(
+                    onDragStart = {
+                        totalDrag = 0f
+                        triggered = false
+                    },
+                    onVerticalDrag = { _, dragAmount ->
+                        if (triggered) return@detectVerticalDragGestures
+                        totalDrag += dragAmount
+                        if (totalDrag > 90f) {
+                            triggered = true
+                            onSwipeDown()
+                        } else if (totalDrag < -90f) {
+                            triggered = true
+                            onSwipeUp()
+                        }
+                    }
+                )
+            }
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 24.dp, vertical = 20.dp)
     ) {
+        // Screen 06: Dynamic Island (auto-collapses when empty)
+        DynamicIslandPill(
+            notifications = notifications,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+        )
+
         // Centered Clock + Date & Battery
         Column(
             modifier = Modifier.align(Alignment.Center),
@@ -131,15 +173,34 @@ fun HomeScreen(
             SmokedGlassSurface(
                 modifier = Modifier
                     .height(48.dp)
-                    .width(92.dp),
+                    .width(if (mediaState.isActive) 118.dp else 92.dp),
                 shape = CircleShape,
                 onClick = onMediaClick
             ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
-                    IdleWaveformIcon(modifier = Modifier.size(width = 40.dp, height = 18.dp))
+                    IdleWaveformIcon(
+                        isPlaying = mediaState.isPlaying,
+                        modifier = Modifier.size(width = 36.dp, height = 18.dp)
+                    )
+                    if (mediaState.isActive) {
+                        IconButton(
+                            onClick = onPlayPause,
+                            modifier = Modifier.size(30.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (mediaState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = "Play/Pause",
+                                tint = ObsidianColors.LuminousWhite,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
                 }
             }
 
@@ -176,7 +237,10 @@ fun HomeScreen(
 }
 
 @Composable
-private fun IdleWaveformIcon(modifier: Modifier = Modifier) {
+private fun IdleWaveformIcon(
+    isPlaying: Boolean,
+    modifier: Modifier = Modifier
+) {
     Canvas(modifier = modifier) {
         val barHeights = listOf(0.35f, 0.7f, 1.0f, 0.55f, 0.85f, 0.4f)
         val step = size.width / (barHeights.size - 1).coerceAtLeast(1)
@@ -187,7 +251,7 @@ private fun IdleWaveformIcon(modifier: Modifier = Modifier) {
             val barH = size.height * fraction
             val topY = (size.height - barH) / 2f
             drawLine(
-                color = ObsidianColors.HairlineSilver,
+                color = if (isPlaying) ObsidianColors.LuminousWhite else ObsidianColors.HairlineSilver,
                 start = Offset(x, topY),
                 end = Offset(x, topY + barH),
                 strokeWidth = strokeWidth,

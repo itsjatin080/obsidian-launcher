@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.obsidian.launcher.services.ObsidianAccessibilityService
 import com.obsidian.launcher.ui.components.SmokedGlassSurface
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlinx.coroutines.Dispatchers
@@ -68,6 +69,7 @@ fun SetupWizardScreen(
     var isWallpaperApplied by remember { mutableStateOf(false) }
     var isNotificationAccess by remember { mutableStateOf(checkNotificationAccess(context)) }
     var isBatteryUnrestricted by remember { mutableStateOf(checkBatteryUnrestricted(context)) }
+    var isAccessibilityEnabled by remember { mutableStateOf(ObsidianAccessibilityService.isEnabled()) }
 
     val roleLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -81,6 +83,7 @@ fun SetupWizardScreen(
                 isDefaultHome = checkDefaultHome(context)
                 isNotificationAccess = checkNotificationAccess(context)
                 isBatteryUnrestricted = checkBatteryUnrestricted(context)
+                isAccessibilityEnabled = ObsidianAccessibilityService.isEnabled()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -165,6 +168,17 @@ fun SetupWizardScreen(
                         data = Uri.parse("package:${context.packageName}")
                     }
                     context.startActivity(intent)
+                }
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            SetupRow(
+                title = "Accessibility (Optional)",
+                subtitle = "Enable instant screen lock for Anti-Peek",
+                isDone = isAccessibilityEnabled,
+                onClick = {
+                    context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 }
             )
         }

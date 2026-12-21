@@ -12,8 +12,8 @@ android {
         applicationId = "com.obsidian.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0-m1"
+        versionCode = 2
+        versionName = "1.0.0-m2"
     }
 
     buildTypes {
@@ -54,6 +54,13 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+
+    // CameraX + ML Kit Face Detection (100% offline, zero INTERNET permission)
+    val cameraXVersion = "1.4.1"
+    implementation("androidx.camera:camera-core:$cameraXVersion")
+    implementation("androidx.camera:camera-camera2:$cameraXVersion")
+    implementation("androidx.camera:camera-lifecycle:$cameraXVersion")
+    implementation("com.google.mlkit:face-detection:16.1.7")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

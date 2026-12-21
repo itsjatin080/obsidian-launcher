@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Obsidian</string>
+    <string name="accessibility_service_description">Used optionally by Obsidian Launcher to lock the screen during Anti-Peek Privacy Shield activation.</string>
 </resources>

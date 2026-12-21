@@ -1,0 +1,286 @@
+package com.obsidian.launcher.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.services.AppEntry
+import com.obsidian.launcher.services.AppRepository
+import com.obsidian.launcher.ui.components.SmokedGlassSurface
+import com.obsidian.launcher.ui.theme.ObsidianColors
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun AppsDrawerScreen(
+    apps: List<AppEntry>,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+
+    var query by remember { mutableStateOf("") }
+    var activeLetter by remember { mutableStateOf<Char?>(null) }
+    val monochromeFilter = remember {
+        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+    }
+
+    val filtered = remember(apps, query) {
+        if (query.isBlank()) apps
+        else apps.filter { it.label.contains(query, ignoreCase = true) }
+    }
+
+    val alphabet = remember { ('A'..'Z').toList() }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ObsidianColors.PitchBlack.copy(alpha = 0.96f))
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 20.dp, end = 44.dp, top = 16.dp, bottom = 16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SmokedGlassSurface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(46.dp),
+                    shape = CircleShape
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = "Search Apps",
+                            tint = ObsidianColors.HairlineSilver,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (query.isEmpty()) {
+                                Text(
+                                    text = "Search Apps",
+                                    color = ObsidianColors.HairlineSilver,
+                                    fontSize = 14.sp
+                                )
+                            }
+                            BasicTextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                singleLine = true,
+                                textStyle = TextStyle(
+                                    color = ObsidianColors.LuminousWhite,
+                                    fontSize = 14.sp
+                                ),
+                                cursorBrush = SolidColor(ObsidianColors.LuminousWhite),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Close Drawer",
+                        tint = ObsidianColors.HairlineSilver
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                items(filtered, key = { it.packageName }) { app ->
+                    var showMenu by remember { mutableStateOf(false) }
+
+                    Box {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .combinedClickable(
+                                    onClick = {
+                                        AppRepository.launchApp(context, app.packageName)
+                                        onDismiss()
+                                    },
+                                    onLongClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        showMenu = true
+                                    }
+                                )
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            if (app.icon != null) {
+                                Image(
+                                    bitmap = app.icon.asImageBitmap(),
+                                    contentDescription = app.label,
+                                    colorFilter = monochromeFilter,
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                )
+                            }
+                            Text(
+                                text = app.label,
+                                color = ObsidianColors.LuminousWhite,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Normal
+                            )
+                        }
+
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false },
+                            modifier = Modifier.background(ObsidianColors.SmokedGlass)
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("App Info", color = ObsidianColors.LuminousWhite) },
+                                onClick = {
+                                    showMenu = false
+                                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                        data = Uri.parse("package:${app.packageName}")
+                                    }
+                                    context.startActivity(intent)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Uninstall", color = ObsidianColors.HairlineSilver) },
+                                onClick = {
+                                    showMenu = false
+                                    val intent = Intent(Intent.ACTION_DELETE).apply {
+                                        data = Uri.parse("package:${app.packageName}")
+                                    }
+                                    context.startActivity(intent)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Curved semicircular right-edge A–Z wheel
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .width(36.dp)
+                .fillMaxHeight(0.76f)
+                .padding(end = 4.dp)
+                .pointerInput(filtered) {
+                    detectVerticalDragGestures(
+                        onDragEnd = { activeLetter = null },
+                        onDragCancel = { activeLetter = null }
+                    ) { change, _ ->
+                        change.consume()
+                        val fraction = (change.position.y / size.height.toFloat()).coerceIn(0f, 0.999f)
+                        val index = (fraction * alphabet.size).toInt().coerceIn(0, alphabet.lastIndex)
+                        val letter = alphabet[index]
+                        if (letter != activeLetter) {
+                            activeLetter = letter
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            val targetIdx = filtered.indexOfFirst {
+                                it.label.firstOrNull()?.uppercaseChar() == letter
+                            }
+                            if (targetIdx >= 0) {
+                                scope.launch { listState.scrollToItem(targetIdx) }
+                            }
+                        }
+                    }
+                },
+            verticalArrangement = Arrangement.SpaceEvenly,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            alphabet.forEachIndexed { idx, letter ->
+                val isSelected = letter == activeLetter
+                val curveOffset = if (activeLetter != null) {
+                    val dist = abs(idx - alphabet.indexOf(activeLetter!!))
+                    (10 - dist * 2).coerceAtLeast(0).dp
+                } else {
+                    0.dp
+                }
+                Text(
+                    text = letter.toString(),
+                    color = if (isSelected) ObsidianColors.LuminousWhite else ObsidianColors.HairlineSilver.copy(alpha = 0.65f),
+                    fontSize = if (isSelected) 13.sp else 10.sp,
+                    fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+                    modifier = Modifier.padding(end = curveOffset)
+                )
+            }
+        }
+    }
+}

@@ -1,6 +1,8 @@
 package com.obsidian.launcher
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.media.AudioManager
 import android.os.Bundle
@@ -8,10 +10,21 @@ import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -20,10 +33,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.obsidian.launcher.services.AntiPeekAnalyzer
+import com.obsidian.launcher.services.AntiPeekMode
+import com.obsidian.launcher.services.AppEntry
+import com.obsidian.launcher.services.AppRepository
+import com.obsidian.launcher.services.MediaSessionRepository
+import com.obsidian.launcher.services.NotificationRepository
+import com.obsidian.launcher.services.ObsidianAccessibilityService
+import com.obsidian.launcher.ui.components.ControlCenterOverlay
 import com.obsidian.launcher.ui.components.RotaryVolumeDial
+import com.obsidian.launcher.ui.screens.AppsDrawerScreen
+import com.obsidian.launcher.ui.screens.FuzzySearchScreen
 import com.obsidian.launcher.ui.screens.HomeScreen
+import com.obsidian.launcher.ui.screens.MusicPlayerScreen
 import com.obsidian.launcher.ui.screens.SetupWizardScreen
 import com.obsidian.launcher.ui.screens.SplashScreen
+import com.obsidian.launcher.ui.theme.ObsidianColors
 import com.obsidian.launcher.ui.theme.ObsidianTheme
 import kotlin.math.roundToInt
 
@@ -33,9 +66,19 @@ private enum class LauncherRoute {
     HOME
 }
 
+private enum class HomeOverlay {
+    NONE,
+    CONTROL_CENTER,
+    APPS_DRAWER,
+    FUZZY_SEARCH,
+    MUSIC_PLAYER
+}
+
 class MainActivity : ComponentActivity() {
 
     private lateinit var audioManager: AudioManager
+    private lateinit var mediaRepository: MediaSessionRepository
+
     private var dialVisible by mutableStateOf(false)
     private var volumePercent by mutableIntStateOf(50)
     private var dialInteractionTrigger by mutableLongStateOf(0L)
@@ -49,12 +92,72 @@ class MainActivity : ComponentActivity() {
 
         audioManager = getSystemService(AudioManager::class.java)
         volumePercent = readMusicVolumePercent()
+        mediaRepository = MediaSessionRepository(this)
+        mediaRepository.start()
 
         val prefs = getSharedPreferences("obsidian_prefs", Context.MODE_PRIVATE)
         val setupDone = prefs.getBoolean("setup_complete", false)
 
         setContent {
             var route by remember { mutableStateOf(LauncherRoute.SPLASH) }
+            var overlay by remember { mutableStateOf(HomeOverlay.NONE) }
+            var apps by remember { mutableStateOf<List<AppEntry>>(emptyList()) }
+
+            var antiPeekEnabled by remember { mutableStateOf(false) }
+            var antiPeekMode by remember { mutableStateOf(AntiPeekMode.OLED_SHIELD) }
+            var oledShieldActive by remember { mutableStateOf(false) }
+
+            val notifications by NotificationRepository.notifications.collectAsState()
+            val mediaState by mediaRepository.mediaState.collectAsState()
+            val lifecycleOwner = LocalLifecycleOwner.current
+
+            val antiPeekAnalyzer = remember {
+                AntiPeekAnalyzer(this) {
+                    if (antiPeekMode == AntiPeekMode.LOCK_SCREEN) {
+                        val locked = ObsidianAccessibilityService.lockScreen()
+                        if (!locked) oledShieldActive = true
+                    } else {
+                        oledShieldActive = true
+                    }
+                }
+            }
+
+            val cameraPermissionLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.RequestPermission()
+            ) { granted ->
+                if (granted) {
+                    antiPeekEnabled = true
+                    antiPeekAnalyzer.start(lifecycleOwner)
+                }
+            }
+
+            LaunchedEffect(Unit) {
+                apps = AppRepository.loadLaunchableApps(this@MainActivity)
+            }
+
+            DisposableEffect(lifecycleOwner, antiPeekEnabled) {
+                val observer = LifecycleEventObserver { _, event ->
+                    when (event) {
+                        Lifecycle.Event.ON_RESUME -> {
+                            if (antiPeekEnabled) antiPeekAnalyzer.start(lifecycleOwner)
+                        }
+                        Lifecycle.Event.ON_PAUSE -> {
+                            antiPeekAnalyzer.stop()
+                        }
+                        else -> Unit
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose {
+                    lifecycleOwner.lifecycle.removeObserver(observer)
+                }
+            }
+
+            DisposableEffect(Unit) {
+                onDispose {
+                    antiPeekAnalyzer.release()
+                }
+            }
 
             ObsidianTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -77,7 +180,78 @@ class MainActivity : ComponentActivity() {
                         }
 
                         LauncherRoute.HOME -> {
-                            HomeScreen()
+                            HomeScreen(
+                                notifications = notifications,
+                                mediaState = mediaState,
+                                onPlayPause = { mediaRepository.togglePlayPause() },
+                                onSwipeDown = { overlay = HomeOverlay.CONTROL_CENTER },
+                                onSwipeUp = { overlay = HomeOverlay.APPS_DRAWER },
+                                onSearchClick = { overlay = HomeOverlay.FUZZY_SEARCH },
+                                onMediaClick = { overlay = HomeOverlay.MUSIC_PLAYER }
+                            )
+
+                            when (overlay) {
+                                HomeOverlay.NONE -> Unit
+                                HomeOverlay.CONTROL_CENTER -> {
+                                    ControlCenterOverlay(
+                                        mediaState = mediaState,
+                                        antiPeekEnabled = antiPeekEnabled,
+                                        antiPeekMode = antiPeekMode,
+                                        onToggleAntiPeek = {
+                                            if (antiPeekEnabled) {
+                                                antiPeekEnabled = false
+                                                antiPeekAnalyzer.stop()
+                                            } else {
+                                                val granted = ContextCompat.checkSelfPermission(
+                                                    this@MainActivity,
+                                                    Manifest.permission.CAMERA
+                                                ) == PackageManager.PERMISSION_GRANTED
+                                                if (granted) {
+                                                    antiPeekEnabled = true
+                                                    antiPeekAnalyzer.start(lifecycleOwner)
+                                                } else {
+                                                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                                }
+                                            }
+                                        },
+                                        onToggleAntiPeekMode = {
+                                            antiPeekMode = if (antiPeekMode == AntiPeekMode.OLED_SHIELD) {
+                                                AntiPeekMode.LOCK_SCREEN
+                                            } else {
+                                                AntiPeekMode.OLED_SHIELD
+                                            }
+                                        },
+                                        onPlayPause = { mediaRepository.togglePlayPause() },
+                                        onSkipNext = { mediaRepository.skipNext() },
+                                        onOpenMusicPlayer = { overlay = HomeOverlay.MUSIC_PLAYER },
+                                        onDismiss = { overlay = HomeOverlay.NONE }
+                                    )
+                                }
+
+                                HomeOverlay.APPS_DRAWER -> {
+                                    AppsDrawerScreen(
+                                        apps = apps,
+                                        onDismiss = { overlay = HomeOverlay.NONE }
+                                    )
+                                }
+
+                                HomeOverlay.FUZZY_SEARCH -> {
+                                    FuzzySearchScreen(
+                                        apps = apps,
+                                        onDismiss = { overlay = HomeOverlay.NONE }
+                                    )
+                                }
+
+                                HomeOverlay.MUSIC_PLAYER -> {
+                                    MusicPlayerScreen(
+                                        mediaState = mediaState,
+                                        onPlayPause = { mediaRepository.togglePlayPause() },
+                                        onSkipNext = { mediaRepository.skipNext() },
+                                        onSkipPrevious = { mediaRepository.skipPrevious() },
+                                        onDismiss = { overlay = HomeOverlay.NONE }
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -93,9 +267,43 @@ class MainActivity : ComponentActivity() {
                         onDismiss = { dialVisible = false },
                         modifier = Modifier.align(Alignment.CenterEnd)
                     )
+
+                    if (oledShieldActive) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(ObsidianColors.PitchBlack)
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onDoubleTap = { oledShieldActive = false }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "Privacy Shield Active",
+                                    color = ObsidianColors.HairlineSilver.copy(alpha = 0.5f),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Light
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Double-tap to unlock",
+                                    color = ObsidianColors.HairlineSilver.copy(alpha = 0.35f),
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        mediaRepository.stop()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
