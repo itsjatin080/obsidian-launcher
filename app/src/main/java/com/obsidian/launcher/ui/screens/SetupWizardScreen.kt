@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.obsidian.launcher.services.ObsidianAccessibilityService
+import com.obsidian.launcher.services.ObsidianVolumeAccessibilityService
 import com.obsidian.launcher.ui.components.SmokedGlassSurface
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlinx.coroutines.Dispatchers
@@ -69,7 +69,7 @@ fun SetupWizardScreen(
     var isWallpaperApplied by remember { mutableStateOf(false) }
     var isNotificationAccess by remember { mutableStateOf(checkNotificationAccess(context)) }
     var isBatteryUnrestricted by remember { mutableStateOf(checkBatteryUnrestricted(context)) }
-    var isAccessibilityEnabled by remember { mutableStateOf(ObsidianAccessibilityService.isEnabled()) }
+    var isAccessibilityEnabled by remember { mutableStateOf(ObsidianVolumeAccessibilityService.isEnabled()) }
 
     val roleLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -83,7 +83,7 @@ fun SetupWizardScreen(
                 isDefaultHome = checkDefaultHome(context)
                 isNotificationAccess = checkNotificationAccess(context)
                 isBatteryUnrestricted = checkBatteryUnrestricted(context)
-                isAccessibilityEnabled = ObsidianAccessibilityService.isEnabled()
+                isAccessibilityEnabled = ObsidianVolumeAccessibilityService.isEnabled()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -174,8 +174,8 @@ fun SetupWizardScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             SetupRow(
-                title = "Accessibility (Optional)",
-                subtitle = "Enable instant screen lock for Anti-Peek",
+                title = "Global Volume Dial (All Apps)",
+                subtitle = "Show Obsidian dial over all apps + Anti-Peek lock",
                 isDone = isAccessibilityEnabled,
                 onClick = {
                     context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))

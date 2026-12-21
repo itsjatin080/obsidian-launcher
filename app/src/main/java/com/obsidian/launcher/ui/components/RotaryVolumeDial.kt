@@ -1,15 +1,12 @@
 package com.obsidian.launcher.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +33,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlinx.coroutines.delay
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -54,13 +54,15 @@ fun RotaryVolumeDial(
     volumePercent: Int,
     interactionTrigger: Long,
     onVolumeChange: (Int) -> Unit,
+    onInteraction: () -> Unit = {},
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val haptics = LocalHapticFeedback.current
     var secondsLeft by remember { mutableIntStateOf(5) }
+    val currentVolume by rememberUpdatedState(volumePercent)
 
-    // 5000ms auto-hide timer that resets on every button press or finger drag
+    // 5000ms auto-hide timer that resets on every button press, drag, or tap
     LaunchedEffect(visible, interactionTrigger) {
         if (visible) {
             for (sec in 5 downTo 1) {
@@ -71,127 +73,149 @@ fun RotaryVolumeDial(
         }
     }
 
-    AnimatedVisibility(
-        visible = visible,
-        modifier = modifier,
-        enter = slideInHorizontally(
-            initialOffsetX = { fullWidth -> fullWidth },
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioLowBouncy,
-                stiffness = Spring.StiffnessMediumLow
-            )
-        ) + fadeIn(),
-        exit = slideOutHorizontally(
-            targetOffsetX = { fullWidth -> fullWidth },
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioNoBouncy,
-                stiffness = Spring.StiffnessMedium
-            )
-        ) + fadeOut()
-    ) {
-        val dialShape = RoundedCornerShape(topStart = 120.dp, bottomStart = 120.dp)
-        val topLitBorder = Brush.verticalGradient(
+    val slideProgress by animateFloatAsState(
+        targetValue = if (visible) 0f else 1f,
+        animationSpec = spring(
+            dampingRatio = 0.78f,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "dialSlide"
+    )
+
+    val animatedPercent by animateFloatAsState(
+        targetValue = volumePercent.coerceIn(0, 100).toFloat(),
+        animationSpec = spring(
+            dampingRatio = 0.82f,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "dialSweep"
+    )
+
+    if (!visible && slideProgress > 0.98f) return
+
+    val dialShape = RoundedCornerShape(topStart = 120.dp, bottomStart = 120.dp)
+    val topLitBorder = remember {
+        Brush.verticalGradient(
             colors = listOf(
                 ObsidianColors.HairlineSilver.copy(alpha = 0.6f),
                 ObsidianColors.HairlineSilver.copy(alpha = 0.15f)
             )
         )
+    }
 
-        Box(
-            modifier = Modifier
-                .size(width = 124.dp, height = 240.dp)
-                .clip(dialShape)
-                .background(ObsidianColors.SmokedGlass.copy(alpha = 0.86f))
-                .border(width = 0.8.dp, brush = topLitBorder, shape = dialShape)
-                .pointerInput(volumePercent) {
-                    var accumulatedDelta = 0f
-                    detectVerticalDragGestures { change, dragAmount ->
-                        change.consume()
-                        accumulatedDelta += dragAmount
-                        val stepPx = 10f
-                        if (kotlin.math.abs(accumulatedDelta) >= stepPx) {
-                            val steps = (-accumulatedDelta / stepPx).roundToInt()
-                            accumulatedDelta = 0f
-                            val next = (volumePercent + steps).coerceIn(0, 100)
-                            if (next != volumePercent) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onVolumeChange(next)
-                            }
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                translationX = slideProgress * size.width
+                alpha = (1f - slideProgress).coerceIn(0f, 1f)
+            }
+            .size(width = 124.dp, height = 240.dp)
+            .clip(dialShape)
+            .background(ObsidianColors.SmokedGlass.copy(alpha = 0.88f))
+            .border(width = 0.8.dp, brush = topLitBorder, shape = dialShape)
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    onInteraction()
+                    val delta = if (offset.y < size.height / 2f) 5 else -5
+                    val next = (currentVolume + delta).coerceIn(0, 100)
+                    if (next != currentVolume) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onVolumeChange(next)
+                    }
+                }
+            }
+            .pointerInput(Unit) {
+                var accumulatedDelta = 0f
+                detectVerticalDragGestures(
+                    onDragStart = {
+                        accumulatedDelta = 0f
+                        onInteraction()
+                    }
+                ) { change, dragAmount ->
+                    change.consume()
+                    onInteraction()
+                    accumulatedDelta += dragAmount
+                    val stepPx = 6f
+                    if (abs(accumulatedDelta) >= stepPx) {
+                        val steps = (-accumulatedDelta / stepPx).roundToInt()
+                        accumulatedDelta = 0f
+                        val next = (currentVolume + steps).coerceIn(0, 100)
+                        if (next != currentVolume) {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onVolumeChange(next)
                         }
                     }
                 }
-        ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val center = Offset(size.width, size.height / 2f)
-                val arcRadius = size.width * 0.78f
-                val tickOuter = size.width * 0.90f
-                val tickInner = size.width * 0.83f
+            }
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val center = Offset(size.width, size.height / 2f)
+            val arcRadius = size.width * 0.78f
+            val tickOuter = size.width * 0.90f
+            val tickInner = size.width * 0.83f
 
-                // Radial silver ticks along the left-facing semicircle (110 deg to 250 deg)
-                val startDeg = 110f
-                val sweepTotal = 140f
-                val tickCount = 21
-                for (i in 0 until tickCount) {
-                    val deg = startDeg + (sweepTotal * i / (tickCount - 1))
-                    val rad = deg * (PI / 180.0)
-                    val cosA = cos(rad).toFloat()
-                    val sinA = sin(rad).toFloat()
-                    drawLine(
-                        color = ObsidianColors.HairlineSilver.copy(alpha = 0.55f),
-                        start = Offset(center.x + tickInner * cosA, center.y + tickInner * sinA),
-                        end = Offset(center.x + tickOuter * cosA, center.y + tickOuter * sinA),
-                        strokeWidth = 1.2.dp.toPx(),
-                        cap = StrokeCap.Round
-                    )
-                }
-
-                // Active white arc
-                val activeSweep = sweepTotal * (volumePercent.coerceIn(0, 100) / 100f)
-                drawArc(
-                    color = ObsidianColors.LuminousWhite,
-                    startAngle = startDeg,
-                    sweepAngle = activeSweep,
-                    useCenter = false,
-                    topLeft = Offset(center.x - arcRadius, center.y - arcRadius),
-                    size = Size(arcRadius * 2f, arcRadius * 2f),
-                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+            val startDeg = 110f
+            val sweepTotal = 140f
+            val tickCount = 21
+            for (i in 0 until tickCount) {
+                val deg = startDeg + (sweepTotal * i / (tickCount - 1))
+                val rad = deg * (PI / 180.0)
+                val cosA = cos(rad).toFloat()
+                val sinA = sin(rad).toFloat()
+                drawLine(
+                    color = ObsidianColors.HairlineSilver.copy(alpha = 0.55f),
+                    start = Offset(center.x + tickInner * cosA, center.y + tickInner * sinA),
+                    end = Offset(center.x + tickOuter * cosA, center.y + tickOuter * sinA),
+                    strokeWidth = 1.2.dp.toPx(),
+                    cap = StrokeCap.Round
                 )
             }
 
-            Column(
+            val activeSweep = sweepTotal * (animatedPercent / 100f)
+            drawArc(
+                color = ObsidianColors.LuminousWhite,
+                startAngle = startDeg,
+                sweepAngle = activeSweep,
+                useCenter = false,
+                topLeft = Offset(center.x - arcRadius, center.y - arcRadius),
+                size = Size(arcRadius * 2f, arcRadius * 2f),
+                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 16.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "${animatedPercent.roundToInt()}%",
+                color = ObsidianColors.LuminousWhite,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = "VOL",
+                color = ObsidianColors.HairlineSilver,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Normal,
+                letterSpacing = 1.5.sp
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Box(
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 16.dp),
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.Center
+                    .clip(RoundedCornerShape(50))
+                    .background(ObsidianColors.PitchBlack.copy(alpha = 0.6f))
+                    .padding(horizontal = 7.dp, vertical = 2.dp)
             ) {
                 Text(
-                    text = "${volumePercent}%",
-                    color = ObsidianColors.LuminousWhite,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = "VOL",
+                    text = "${secondsLeft}s",
                     color = ObsidianColors.HairlineSilver,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Normal,
-                    letterSpacing = 1.5.sp
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Normal
                 )
-                Spacer(modifier = Modifier.height(10.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(ObsidianColors.PitchBlack.copy(alpha = 0.6f))
-                        .padding(horizontal = 7.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = "${secondsLeft}s",
-                        color = ObsidianColors.HairlineSilver,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Normal
-                    )
-                }
             }
         }
     }

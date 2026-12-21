@@ -14,6 +14,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -47,7 +53,7 @@ import com.obsidian.launcher.services.AppEntry
 import com.obsidian.launcher.services.AppRepository
 import com.obsidian.launcher.services.MediaSessionRepository
 import com.obsidian.launcher.services.NotificationRepository
-import com.obsidian.launcher.services.ObsidianAccessibilityService
+import com.obsidian.launcher.services.ObsidianVolumeAccessibilityService
 import com.obsidian.launcher.ui.components.ControlCenterOverlay
 import com.obsidian.launcher.ui.components.RotaryVolumeDial
 import com.obsidian.launcher.ui.screens.AppsDrawerScreen
@@ -104,7 +110,9 @@ class MainActivity : ComponentActivity() {
         val setupDone = prefs.getBoolean("setup_complete", false)
 
         setContent {
-            var route by remember { mutableStateOf(LauncherRoute.SPLASH) }
+            var route by remember {
+                mutableStateOf(if (setupDone) LauncherRoute.HOME else LauncherRoute.SPLASH)
+            }
             var overlay by remember { mutableStateOf(HomeOverlay.NONE) }
             var apps by remember { mutableStateOf<List<AppEntry>>(emptyList()) }
 
@@ -119,7 +127,7 @@ class MainActivity : ComponentActivity() {
             val antiPeekAnalyzer = remember {
                 AntiPeekAnalyzer(this) {
                     if (antiPeekMode == AntiPeekMode.LOCK_SCREEN) {
-                        val locked = ObsidianAccessibilityService.lockScreen()
+                        val locked = ObsidianVolumeAccessibilityService.lockScreen()
                         if (!locked) oledShieldActive = true
                     } else {
                         oledShieldActive = true
@@ -166,95 +174,104 @@ class MainActivity : ComponentActivity() {
 
             ObsidianTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    when (route) {
-                        LauncherRoute.SPLASH -> {
-                            SplashScreen(
-                                onFinished = {
-                                    route = if (setupDone) LauncherRoute.HOME else LauncherRoute.SETUP
-                                }
-                            )
-                        }
+                    AnimatedContent(
+                        targetState = route,
+                        transitionSpec = {
+                            fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith
+                                fadeOut(tween(220, easing = FastOutSlowInEasing))
+                        },
+                        label = "routeTransition"
+                    ) { currentRoute ->
+                        when (currentRoute) {
+                            LauncherRoute.SPLASH -> {
+                                SplashScreen(
+                                    onFinished = {
+                                        route = LauncherRoute.SETUP
+                                    }
+                                )
+                            }
 
-                        LauncherRoute.SETUP -> {
-                            SetupWizardScreen(
-                                onEnterObsidian = {
-                                    prefs.edit().putBoolean("setup_complete", true).apply()
-                                    route = LauncherRoute.HOME
-                                }
-                            )
-                        }
+                            LauncherRoute.SETUP -> {
+                                SetupWizardScreen(
+                                    onEnterObsidian = {
+                                        prefs.edit().putBoolean("setup_complete", true).apply()
+                                        route = LauncherRoute.HOME
+                                    }
+                                )
+                            }
 
-                        LauncherRoute.HOME -> {
-                            HomeScreen(
-                                notifications = notifications,
-                                mediaState = mediaState,
-                                onPlayPause = { mediaRepository.togglePlayPause() },
-                                onSwipeDown = { overlay = HomeOverlay.CONTROL_CENTER },
-                                onSwipeUp = { overlay = HomeOverlay.APPS_DRAWER },
-                                onSearchClick = { overlay = HomeOverlay.FUZZY_SEARCH },
-                                onMediaClick = { overlay = HomeOverlay.MUSIC_PLAYER }
-                            )
+                            LauncherRoute.HOME -> {
+                                HomeScreen(
+                                    notifications = notifications,
+                                    mediaState = mediaState,
+                                    onPlayPause = { mediaRepository.togglePlayPause() },
+                                    onSwipeDown = { overlay = HomeOverlay.CONTROL_CENTER },
+                                    onSwipeUp = { overlay = HomeOverlay.APPS_DRAWER },
+                                    onSearchClick = { overlay = HomeOverlay.FUZZY_SEARCH },
+                                    onMediaClick = { overlay = HomeOverlay.MUSIC_PLAYER }
+                                )
 
-                            when (overlay) {
-                                HomeOverlay.NONE -> Unit
-                                HomeOverlay.CONTROL_CENTER -> {
-                                    ControlCenterOverlay(
-                                        mediaState = mediaState,
-                                        antiPeekEnabled = antiPeekEnabled,
-                                        antiPeekMode = antiPeekMode,
-                                        onToggleAntiPeek = {
-                                            if (antiPeekEnabled) {
-                                                antiPeekEnabled = false
-                                                antiPeekAnalyzer.stop()
-                                            } else {
-                                                val granted = ContextCompat.checkSelfPermission(
-                                                    this@MainActivity,
-                                                    Manifest.permission.CAMERA
-                                                ) == PackageManager.PERMISSION_GRANTED
-                                                if (granted) {
-                                                    antiPeekEnabled = true
-                                                    antiPeekAnalyzer.start(lifecycleOwner)
+                                when (overlay) {
+                                    HomeOverlay.NONE -> Unit
+                                    HomeOverlay.CONTROL_CENTER -> {
+                                        ControlCenterOverlay(
+                                            mediaState = mediaState,
+                                            antiPeekEnabled = antiPeekEnabled,
+                                            antiPeekMode = antiPeekMode,
+                                            onToggleAntiPeek = {
+                                                if (antiPeekEnabled) {
+                                                    antiPeekEnabled = false
+                                                    antiPeekAnalyzer.stop()
                                                 } else {
-                                                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                                    val granted = ContextCompat.checkSelfPermission(
+                                                        this@MainActivity,
+                                                        Manifest.permission.CAMERA
+                                                    ) == PackageManager.PERMISSION_GRANTED
+                                                    if (granted) {
+                                                        antiPeekEnabled = true
+                                                        antiPeekAnalyzer.start(lifecycleOwner)
+                                                    } else {
+                                                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                                    }
                                                 }
-                                            }
-                                        },
-                                        onToggleAntiPeekMode = {
-                                            antiPeekMode = if (antiPeekMode == AntiPeekMode.OLED_SHIELD) {
-                                                AntiPeekMode.LOCK_SCREEN
-                                            } else {
-                                                AntiPeekMode.OLED_SHIELD
-                                            }
-                                        },
-                                        onPlayPause = { mediaRepository.togglePlayPause() },
-                                        onSkipNext = { mediaRepository.skipNext() },
-                                        onOpenMusicPlayer = { overlay = HomeOverlay.MUSIC_PLAYER },
-                                        onDismiss = { overlay = HomeOverlay.NONE }
-                                    )
-                                }
+                                            },
+                                            onToggleAntiPeekMode = {
+                                                antiPeekMode = if (antiPeekMode == AntiPeekMode.OLED_SHIELD) {
+                                                    AntiPeekMode.LOCK_SCREEN
+                                                } else {
+                                                    AntiPeekMode.OLED_SHIELD
+                                                }
+                                            },
+                                            onPlayPause = { mediaRepository.togglePlayPause() },
+                                            onSkipNext = { mediaRepository.skipNext() },
+                                            onOpenMusicPlayer = { overlay = HomeOverlay.MUSIC_PLAYER },
+                                            onDismiss = { overlay = HomeOverlay.NONE }
+                                        )
+                                    }
 
-                                HomeOverlay.APPS_DRAWER -> {
-                                    AppsDrawerScreen(
-                                        apps = apps,
-                                        onDismiss = { overlay = HomeOverlay.NONE }
-                                    )
-                                }
+                                    HomeOverlay.APPS_DRAWER -> {
+                                        AppsDrawerScreen(
+                                            apps = apps,
+                                            onDismiss = { overlay = HomeOverlay.NONE }
+                                        )
+                                    }
 
-                                HomeOverlay.FUZZY_SEARCH -> {
-                                    FuzzySearchScreen(
-                                        apps = apps,
-                                        onDismiss = { overlay = HomeOverlay.NONE }
-                                    )
-                                }
+                                    HomeOverlay.FUZZY_SEARCH -> {
+                                        FuzzySearchScreen(
+                                            apps = apps,
+                                            onDismiss = { overlay = HomeOverlay.NONE }
+                                        )
+                                    }
 
-                                HomeOverlay.MUSIC_PLAYER -> {
-                                    MusicPlayerScreen(
-                                        mediaState = mediaState,
-                                        onPlayPause = { mediaRepository.togglePlayPause() },
-                                        onSkipNext = { mediaRepository.skipNext() },
-                                        onSkipPrevious = { mediaRepository.skipPrevious() },
-                                        onDismiss = { overlay = HomeOverlay.NONE }
-                                    )
+                                    HomeOverlay.MUSIC_PLAYER -> {
+                                        MusicPlayerScreen(
+                                            mediaState = mediaState,
+                                            onPlayPause = { mediaRepository.togglePlayPause() },
+                                            onSkipNext = { mediaRepository.skipNext() },
+                                            onSkipPrevious = { mediaRepository.skipPrevious() },
+                                            onDismiss = { overlay = HomeOverlay.NONE }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -267,6 +284,9 @@ class MainActivity : ComponentActivity() {
                         onVolumeChange = { newPercent ->
                             setMusicVolumePercent(newPercent)
                             volumePercent = newPercent
+                            dialInteractionTrigger = System.currentTimeMillis()
+                        },
+                        onInteraction = {
                             dialInteractionTrigger = System.currentTimeMillis()
                         },
                         onDismiss = { dialVisible = false },

@@ -1,0 +1,194 @@
+package com.obsidian.launcher.services
+
+import android.accessibilityservice.AccessibilityService
+import android.graphics.PixelFormat
+import android.media.AudioManager
+import android.os.Build
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.obsidian.launcher.ui.components.RotaryVolumeDial
+import com.obsidian.launcher.ui.theme.ObsidianTheme
+import kotlin.math.roundToInt
+
+class ObsidianVolumeAccessibilityService : AccessibilityService() {
+
+    private lateinit var audioManager: AudioManager
+    private lateinit var windowManager: WindowManager
+    private var overlayView: ComposeView? = null
+    private var isOverlayAttached = false
+
+    private var dialVisible by mutableStateOf(false)
+    private var volumePercent by mutableIntStateOf(50)
+    private var interactionTrigger by mutableLongStateOf(0L)
+
+    private val lifecycleOwner = ServiceLifecycleOwner()
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        instance = this
+        audioManager = getSystemService(AudioManager::class.java)
+        windowManager = getSystemService(WindowManager::class.java)
+        lifecycleOwner.onCreate()
+        lifecycleOwner.onResume()
+    }
+
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_VOLUME_UP -> {
+                    adjustMusicVolume(AudioManager.ADJUST_RAISE)
+                    return true
+                }
+
+                KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                    adjustMusicVolume(AudioManager.ADJUST_LOWER)
+                    return true
+                }
+            }
+        }
+        return super.onKeyEvent(event)
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+
+    override fun onInterrupt() = Unit
+
+    override fun onDestroy() {
+        super.onDestroy()
+        removeOverlay()
+        lifecycleOwner.onDestroy()
+        if (instance === this) instance = null
+    }
+
+    private fun adjustMusicVolume(direction: Int) {
+        audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0)
+        volumePercent = readMusicVolumePercent()
+        showOverlay()
+        overlayView?.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    }
+
+    private fun showOverlay() {
+        if (!isOverlayAttached) {
+            val view = ComposeView(this).apply {
+                setViewTreeLifecycleOwner(lifecycleOwner)
+                setViewTreeSavedStateRegistryOwner(lifecycleOwner)
+                setContent {
+                    ObsidianTheme {
+                        RotaryVolumeDial(
+                            visible = dialVisible,
+                            volumePercent = volumePercent,
+                            interactionTrigger = interactionTrigger,
+                            onVolumeChange = { newPercent ->
+                                setMusicVolumePercent(newPercent)
+                                volumePercent = newPercent
+                                interactionTrigger = System.currentTimeMillis()
+                            },
+                            onInteraction = {
+                                interactionTrigger = System.currentTimeMillis()
+                            },
+                            onDismiss = {
+                                dialVisible = false
+                                removeOverlay()
+                            }
+                        )
+                    }
+                }
+            }
+            val params = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT
+            ).apply {
+                gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            }
+            runCatching {
+                windowManager.addView(view, params)
+                overlayView = view
+                isOverlayAttached = true
+            }
+        }
+        dialVisible = true
+        interactionTrigger = System.currentTimeMillis()
+    }
+
+    private fun removeOverlay() {
+        if (isOverlayAttached && overlayView != null) {
+            runCatching { windowManager.removeViewImmediate(overlayView) }
+            overlayView = null
+            isOverlayAttached = false
+        }
+    }
+
+    private fun readMusicVolumePercent(): Int {
+        val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val current = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+        return ((current.toFloat() / max.toFloat()) * 100f).roundToInt().coerceIn(0, 100)
+    }
+
+    private fun setMusicVolumePercent(percent: Int) {
+        val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val target = ((percent.coerceIn(0, 100) / 100f) * max).roundToInt()
+        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+    }
+
+    private class ServiceLifecycleOwner : LifecycleOwner, SavedStateRegistryOwner {
+        private val registry = LifecycleRegistry(this)
+        private val savedStateController = SavedStateRegistryController.create(this)
+
+        override val lifecycle: Lifecycle get() = registry
+        override val savedStateRegistry: SavedStateRegistry get() = savedStateController.savedStateRegistry
+
+        fun onCreate() {
+            savedStateController.performRestore(null)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+        }
+
+        fun onResume() {
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        }
+
+        fun onDestroy() {
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+        }
+    }
+
+    companion object {
+        @Volatile
+        var instance: ObsidianVolumeAccessibilityService? = null
+            private set
+
+        fun isEnabled(): Boolean = instance != null
+
+        fun lockScreen(): Boolean {
+            val service = instance ?: return false
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                service.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+            } else {
+                false
+            }
+        }
+    }
+}
