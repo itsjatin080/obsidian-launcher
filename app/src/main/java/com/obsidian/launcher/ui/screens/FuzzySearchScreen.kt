@@ -53,6 +53,7 @@ import com.obsidian.launcher.ui.theme.ObsidianColors
 @Composable
 fun FuzzySearchScreen(
     apps: List<AppEntry>,
+    onOpenVault: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -163,6 +164,35 @@ fun FuzzySearchScreen(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (query.isBlank()) {
+                item {
+                    SmokedGlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        onClick = onOpenVault
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Notification Vault & OTPs",
+                                color = ObsidianColors.LuminousWhite,
+                                fontSize = 14.sp
+                            )
+                            Text(
+                                text = "Open",
+                                color = ObsidianColors.HairlineSilver,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
+            }
+
             items(matchedApps, key = { it.packageName }) { app ->
                 SmokedGlassSurface(
                     modifier = Modifier.fillMaxWidth(),

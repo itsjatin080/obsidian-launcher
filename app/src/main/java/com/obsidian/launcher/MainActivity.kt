@@ -1,14 +1,18 @@
 package com.obsidian.launcher
 
 import android.Manifest
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.media.AudioManager
+import android.os.BatteryManager
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -27,6 +31,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -50,16 +55,21 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.obsidian.launcher.services.AntiPeekAnalyzer
 import com.obsidian.launcher.services.AntiPeekMode
 import com.obsidian.launcher.services.AppEntry
+import com.obsidian.launcher.services.AppLockRepository
 import com.obsidian.launcher.services.AppRepository
 import com.obsidian.launcher.services.MediaSessionRepository
 import com.obsidian.launcher.services.NotificationRepository
+import com.obsidian.launcher.services.NotificationVaultRepository
 import com.obsidian.launcher.services.ObsidianVolumeAccessibilityService
 import com.obsidian.launcher.ui.components.ControlCenterOverlay
+import com.obsidian.launcher.ui.components.EdgeQuickActionArc
 import com.obsidian.launcher.ui.components.RotaryVolumeDial
 import com.obsidian.launcher.ui.screens.AppsDrawerScreen
 import com.obsidian.launcher.ui.screens.FuzzySearchScreen
 import com.obsidian.launcher.ui.screens.HomeScreen
 import com.obsidian.launcher.ui.screens.MusicPlayerScreen
+import com.obsidian.launcher.ui.screens.NotificationVaultScreen
+import com.obsidian.launcher.ui.screens.OledChargingScreen
 import com.obsidian.launcher.ui.screens.SetupWizardScreen
 import com.obsidian.launcher.ui.screens.SplashScreen
 import com.obsidian.launcher.ui.theme.ObsidianColors
@@ -77,10 +87,11 @@ private enum class HomeOverlay {
     CONTROL_CENTER,
     APPS_DRAWER,
     FUZZY_SEARCH,
-    MUSIC_PLAYER
+    MUSIC_PLAYER,
+    NOTIFICATION_VAULT
 }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     private lateinit var audioManager: AudioManager
     private lateinit var mediaRepository: MediaSessionRepository
@@ -103,6 +114,8 @@ class MainActivity : ComponentActivity() {
 
         audioManager = getSystemService(AudioManager::class.java)
         volumePercent = readMusicVolumePercent()
+        AppLockRepository.init(this)
+        NotificationVaultRepository.init(this)
         mediaRepository = MediaSessionRepository(this)
         mediaRepository.start()
 
@@ -119,10 +132,36 @@ class MainActivity : ComponentActivity() {
             var antiPeekEnabled by remember { mutableStateOf(false) }
             var antiPeekMode by remember { mutableStateOf(AntiPeekMode.OLED_SHIELD) }
             var oledShieldActive by remember { mutableStateOf(false) }
+            var chargingScreenActive by remember { mutableStateOf(false) }
+            var chargingBatteryPct by remember { mutableIntStateOf(100) }
 
             val notifications by NotificationRepository.notifications.collectAsState()
+            val vaultEntries by NotificationVaultRepository.entries.collectAsState()
             val mediaState by mediaRepository.mediaState.collectAsState()
             val lifecycleOwner = LocalLifecycleOwner.current
+
+            DisposableEffect(Unit) {
+                val powerReceiver = object : BroadcastReceiver() {
+                    override fun onReceive(ctx: Context?, intent: Intent?) {
+                        when (intent?.action) {
+                            Intent.ACTION_POWER_CONNECTED -> chargingScreenActive = true
+                            Intent.ACTION_BATTERY_CHANGED -> {
+                                val lvl = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                                val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+                                if (lvl >= 0 && scale > 0) {
+                                    chargingBatteryPct = (lvl * 100) / scale
+                                }
+                            }
+                        }
+                    }
+                }
+                val filter = IntentFilter().apply {
+                    addAction(Intent.ACTION_POWER_CONNECTED)
+                    addAction(Intent.ACTION_BATTERY_CHANGED)
+                }
+                registerReceiver(powerReceiver, filter)
+                onDispose { unregisterReceiver(powerReceiver) }
+            }
 
             val antiPeekAnalyzer = remember {
                 AntiPeekAnalyzer(this) {
@@ -259,6 +298,15 @@ class MainActivity : ComponentActivity() {
                                     HomeOverlay.FUZZY_SEARCH -> {
                                         FuzzySearchScreen(
                                             apps = apps,
+                                            onOpenVault = { overlay = HomeOverlay.NOTIFICATION_VAULT },
+                                            onDismiss = { overlay = HomeOverlay.NONE }
+                                        )
+                                    }
+
+                                    HomeOverlay.NOTIFICATION_VAULT -> {
+                                        NotificationVaultScreen(
+                                            entries = vaultEntries,
+                                            onClearAll = { NotificationVaultRepository.clearAll() },
                                             onDismiss = { overlay = HomeOverlay.NONE }
                                         )
                                     }
@@ -292,6 +340,22 @@ class MainActivity : ComponentActivity() {
                         onDismiss = { dialVisible = false },
                         modifier = Modifier.align(Alignment.CenterEnd)
                     )
+
+                    if (route == LauncherRoute.HOME && overlay == HomeOverlay.NONE) {
+                        EdgeQuickActionArc(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(bottom = 120.dp)
+                        )
+                    }
+
+                    if (chargingScreenActive) {
+                        OledChargingScreen(
+                            batteryPercent = chargingBatteryPct,
+                            chargingLabel = "CHARGING",
+                            onDismiss = { chargingScreenActive = false }
+                        )
+                    }
 
                     if (oledShieldActive) {
                         Box(

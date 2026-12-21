@@ -261,5 +261,14 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
                 false
             }
         }
+
+        fun takeScreenshot(): Boolean {
+            val service = instance ?: return false
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                service.performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)
+            } else {
+                false
+            }
+        }
     }
 }

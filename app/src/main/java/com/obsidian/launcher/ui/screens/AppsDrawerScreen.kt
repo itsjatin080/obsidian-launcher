@@ -30,18 +30,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.services.AppEntry
+import com.obsidian.launcher.services.AppLockRepository
 import com.obsidian.launcher.services.AppRepository
 import com.obsidian.launcher.ui.components.SmokedGlassSurface
 import com.obsidian.launcher.ui.theme.ObsidianColors
@@ -77,13 +82,23 @@ fun AppsDrawerScreen(
 
     var query by remember { mutableStateOf("") }
     var activeLetter by remember { mutableStateOf<Char?>(null) }
+    var showHiddenVault by remember { mutableStateOf(false) }
+
+    val lockedPackages by AppLockRepository.lockedPackages.collectAsState()
+    val hiddenPackages by AppLockRepository.hiddenPackages.collectAsState()
+
     val monochromeFilter = remember {
         ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
     }
 
-    val filtered = remember(apps, query) {
-        if (query.isBlank()) apps
-        else apps.filter { it.label.contains(query, ignoreCase = true) }
+    val filtered = remember(apps, query, hiddenPackages, showHiddenVault) {
+        val base = if (showHiddenVault) {
+            apps.filter { it.packageName in hiddenPackages }
+        } else {
+            apps.filterNot { it.packageName in hiddenPackages }
+        }
+        if (query.isBlank()) base
+        else base.filter { it.label.contains(query, ignoreCase = true) }
     }
 
     val alphabet = remember { ('A'..'Z').toList() }
@@ -147,6 +162,33 @@ fun AppsDrawerScreen(
                     }
                 }
 
+                IconButton(
+                    onClick = {
+                        if (showHiddenVault) {
+                            showHiddenVault = false
+                        } else {
+                            val activity = context as? FragmentActivity
+                            if (activity != null) {
+                                AppLockRepository.authenticate(
+                                    activity = activity,
+                                    title = "Hidden Apps",
+                                    subtitle = "Authenticate to view hidden apps"
+                                ) {
+                                    showHiddenVault = true
+                                }
+                            } else {
+                                showHiddenVault = true
+                            }
+                        }
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VisibilityOff,
+                        contentDescription = "Hidden Apps",
+                        tint = if (showHiddenVault) ObsidianColors.LuminousWhite else ObsidianColors.HairlineSilver
+                    )
+                }
+
                 IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
@@ -173,8 +215,22 @@ fun AppsDrawerScreen(
                                 .clip(RoundedCornerShape(14.dp))
                                 .combinedClickable(
                                     onClick = {
-                                        AppRepository.launchApp(context, app.packageName)
-                                        onDismiss()
+                                        if (app.packageName in lockedPackages) {
+                                            val activity = context as? FragmentActivity
+                                            if (activity != null) {
+                                                AppLockRepository.authenticate(
+                                                    activity = activity,
+                                                    title = "Unlock ${app.label}",
+                                                    subtitle = "Verify identity to open"
+                                                ) {
+                                                    AppRepository.launchApp(context, app.packageName)
+                                                    onDismiss()
+                                                }
+                                            }
+                                        } else {
+                                            AppRepository.launchApp(context, app.packageName)
+                                            onDismiss()
+                                        }
                                     },
                                     onLongClick = {
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -199,8 +255,17 @@ fun AppsDrawerScreen(
                                 text = app.label,
                                 color = ObsidianColors.LuminousWhite,
                                 fontSize = 15.sp,
-                                fontWeight = FontWeight.Normal
+                                fontWeight = FontWeight.Normal,
+                                modifier = Modifier.weight(1f)
                             )
+                            if (app.packageName in lockedPackages) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Lock,
+                                    contentDescription = "Locked",
+                                    tint = ObsidianColors.HairlineSilver,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
 
                         DropdownMenu(
@@ -208,6 +273,30 @@ fun AppsDrawerScreen(
                             onDismissRequest = { showMenu = false },
                             modifier = Modifier.background(ObsidianColors.SmokedGlass)
                         ) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        if (app.packageName in lockedPackages) "Unlock App" else "Lock App",
+                                        color = ObsidianColors.LuminousWhite
+                                    )
+                                },
+                                onClick = {
+                                    showMenu = false
+                                    AppLockRepository.toggleLock(app.packageName)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        if (app.packageName in hiddenPackages) "Unhide App" else "Hide App",
+                                        color = ObsidianColors.LuminousWhite
+                                    )
+                                },
+                                onClick = {
+                                    showMenu = false
+                                    AppLockRepository.toggleHide(app.packageName)
+                                }
+                            )
                             DropdownMenuItem(
                                 text = { Text("App Info", color = ObsidianColors.LuminousWhite) },
                                 onClick = {

@@ -59,6 +59,7 @@ class ObsidianNotificationListenerService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        NotificationVaultRepository.init(this)
         NotificationRepository.serviceInstance = this
         refreshNotifications()
     }
@@ -110,10 +111,13 @@ class ObsidianNotificationListenerService : NotificationListenerService() {
                     }
                 }
 
+                val finalTitle = title.ifEmpty { sbn.packageName }
+                NotificationVaultRepository.record(sbn.packageName, finalTitle, text)
+
                 ActiveNotificationItem(
                     key = sbn.key,
                     packageName = sbn.packageName,
-                    title = title.ifEmpty { sbn.packageName },
+                    title = finalTitle,
                     text = text,
                     icon = icon,
                     contentIntent = sbn.notification.contentIntent,

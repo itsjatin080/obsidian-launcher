@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.obsidian.launcher.services.ActiveNotificationItem
 import com.obsidian.launcher.services.NotificationRepository
+import com.obsidian.launcher.services.NotificationVaultRepository
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlinx.coroutines.delay
 
@@ -62,7 +64,11 @@ fun DynamicIslandPill(
     notifications: List<ActiveNotificationItem>,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val top = notifications.firstOrNull()
+    val detectedOtp = remember(top?.key) {
+        top?.let { NotificationVaultRepository.extractOtp("${it.title} ${it.text}") }
+    }
     var showReplyInput by remember(top?.key) { mutableStateOf(false) }
     var replyText by remember(top?.key) { mutableStateOf("") }
     var interactionTrigger by remember(top?.key) { mutableLongStateOf(0L) }
@@ -168,6 +174,24 @@ fun DynamicIslandPill(
                                     fontSize = 12.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        if (detectedOtp != null) {
+                            SmokedGlassSurface(
+                                shape = CircleShape,
+                                alpha = 0.9f,
+                                onClick = {
+                                    NotificationVaultRepository.copyOtpToClipboard(context, detectedOtp)
+                                    NotificationRepository.dismiss(top.key)
+                                }
+                            ) {
+                                Text(
+                                    text = "Copy OTP",
+                                    color = ObsidianColors.LuminousWhite,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                 )
                             }
                         }
