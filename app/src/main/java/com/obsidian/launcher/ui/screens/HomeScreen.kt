@@ -236,17 +236,18 @@ fun HomeScreen(
     }
 }
 
+private val IDLE_WAVEFORM_BARS = floatArrayOf(0.35f, 0.7f, 1.0f, 0.55f, 0.85f, 0.4f)
+
 @Composable
 private fun IdleWaveformIcon(
     isPlaying: Boolean,
     modifier: Modifier = Modifier
 ) {
     Canvas(modifier = modifier) {
-        val barHeights = listOf(0.35f, 0.7f, 1.0f, 0.55f, 0.85f, 0.4f)
-        val step = size.width / (barHeights.size - 1).coerceAtLeast(1)
+        val step = size.width / (IDLE_WAVEFORM_BARS.size - 1).coerceAtLeast(1)
         val strokeWidth = 2.dp.toPx()
 
-        barHeights.forEachIndexed { index, fraction ->
+        IDLE_WAVEFORM_BARS.forEachIndexed { index, fraction ->
             val x = index * step
             val barH = size.height * fraction
             val topY = (size.height - barH) / 2f

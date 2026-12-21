@@ -90,6 +90,11 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
 
+        // Request 120Hz high-refresh-rate display mode on supported devices
+        window.attributes = window.attributes.apply {
+            preferredRefreshRate = 120f
+        }
+
         audioManager = getSystemService(AudioManager::class.java)
         volumePercent = readMusicVolumePercent()
         mediaRepository = MediaSessionRepository(this)
