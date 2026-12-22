@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.services.ObsidianHaptics
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlinx.coroutines.delay
 import kotlin.math.PI
@@ -160,7 +161,7 @@ fun RotaryVolumeDial(
                     val delta = if (offset.y < size.height / 2f) 5 else -5
                     val next = (currentVolume + delta).coerceIn(0, 100)
                     if (next != currentVolume) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        ObsidianHaptics.tick(haptics)
                         onVolumeChange(next)
                     }
                 }
