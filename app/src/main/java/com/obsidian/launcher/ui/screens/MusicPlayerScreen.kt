@@ -133,6 +133,33 @@ fun MusicPlayerScreen(
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Light
                     )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            "Spotify" to "com.spotify.music",
+                            "YT Music" to "com.google.android.apps.youtube.music",
+                            "VLC" to "org.videolan.vlc"
+                        ).forEach { (name, pkg) ->
+                            SmokedGlassSurface(
+                                shape = CircleShape,
+                                onClick = {
+                                    runCatching {
+                                        context.packageManager.getLaunchIntentForPackage(pkg)?.let {
+                                            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            context.startActivity(it)
+                                        }
+                                    }
+                                }
+                            ) {
+                                Text(
+                                    text = name,
+                                    color = ObsidianColors.HairlineSilver,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         } else {

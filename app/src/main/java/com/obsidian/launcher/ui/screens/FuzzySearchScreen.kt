@@ -215,10 +215,16 @@ fun FuzzySearchScreen(
                                 onClick = action
                             ) {
                                 Box(
-                                    modifier = Modifier.padding(vertical = 10.dp),
+                                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(label, color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
+                                    Text(
+                                        text = label,
+                                        color = ObsidianColors.LuminousWhite,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
                                 }
                             }
                         }
@@ -240,10 +246,16 @@ fun FuzzySearchScreen(
                                 onClick = action
                             ) {
                                 Box(
-                                    modifier = Modifier.padding(vertical = 10.dp),
+                                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(label, color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
+                                    Text(
+                                        text = label,
+                                        color = ObsidianColors.LuminousWhite,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
                                 }
                             }
                         }

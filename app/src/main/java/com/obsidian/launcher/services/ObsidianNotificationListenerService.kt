@@ -113,7 +113,7 @@ class ObsidianNotificationListenerService : NotificationListenerService() {
                 }
 
                 val finalTitle = title.ifEmpty { sbn.packageName }
-                NotificationVaultRepository.record(sbn.packageName, finalTitle, text)
+                NotificationVaultRepository.record(sbn.packageName, finalTitle, text, sbn.notification.contentIntent)
                 if (NotificationFilterRepository.isQuiet(sbn.packageName)) return@mapNotNull null
 
                 ActiveNotificationItem(

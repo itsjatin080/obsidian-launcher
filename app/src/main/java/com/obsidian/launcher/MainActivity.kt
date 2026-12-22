@@ -52,6 +52,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.obsidian.launcher.services.AiAgentRepository
 import com.obsidian.launcher.services.AntiPeekAnalyzer
 import com.obsidian.launcher.services.AntiPeekMode
 import com.obsidian.launcher.services.AppEntry
@@ -65,6 +66,7 @@ import com.obsidian.launcher.services.MediaSessionRepository
 import com.obsidian.launcher.services.NotificationFilterRepository
 import com.obsidian.launcher.services.NotificationRepository
 import com.obsidian.launcher.services.NotificationVaultRepository
+import com.obsidian.launcher.services.ObsidianKeepAliveService
 import com.obsidian.launcher.services.ObsidianSettingsRepository
 import com.obsidian.launcher.services.ObsidianVolumeAccessibilityService
 import com.obsidian.launcher.services.ShakeTorchDetector
@@ -148,6 +150,8 @@ class MainActivity : FragmentActivity() {
         FolderRepository.init(this)
         ClipboardNotesRepository.init(this)
         NotificationFilterRepository.init(this)
+        AiAgentRepository.init(this)
+        ObsidianKeepAliveService.start(this)
         mediaRepository = MediaSessionRepository(this)
         mediaRepository.start()
 

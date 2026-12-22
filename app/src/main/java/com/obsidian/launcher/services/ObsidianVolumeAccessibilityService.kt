@@ -270,5 +270,26 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
                 false
             }
         }
+
+        fun pressBack(): Boolean = instance?.performGlobalAction(GLOBAL_ACTION_BACK) ?: false
+
+        fun pressHome(): Boolean = instance?.performGlobalAction(GLOBAL_ACTION_HOME) ?: false
+
+        fun readScreenSummary(): String {
+            val root = instance?.rootInActiveWindow ?: return "NO_WINDOW"
+            val sb = StringBuilder()
+            fun walk(node: android.view.accessibility.AccessibilityNodeInfo?) {
+                if (node == null || sb.length > 1200) return
+                if (node.isPassword) {
+                    sb.append("PASSWORD_FIELD ")
+                    return
+                }
+                val t = node.text?.toString()?.trim()
+                if (!t.isNullOrEmpty()) sb.append(t).append(" | ")
+                for (i in 0 until node.childCount) walk(node.getChild(i))
+            }
+            walk(root)
+            return sb.toString()
+        }
     }
 }

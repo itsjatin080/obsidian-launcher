@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -31,18 +32,26 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.services.AiAgentRepository
 import com.obsidian.launcher.services.ClockStyle
 import com.obsidian.launcher.services.DialSide
 import com.obsidian.launcher.services.DoubleTapAction
 import com.obsidian.launcher.services.ObsidianSettingsRepository
 import com.obsidian.launcher.ui.components.SmokedGlassSurface
 import com.obsidian.launcher.ui.theme.ObsidianColors
+import kotlinx.coroutines.launch
 
 @Composable
 fun SystemSettingsScreen(
@@ -52,6 +61,9 @@ fun SystemSettingsScreen(
 ) {
     val context = LocalContext.current
     val settings by ObsidianSettingsRepository.settings.collectAsState()
+    val aiState by AiAgentRepository.state.collectAsState()
+    val scope = rememberCoroutineScope()
+    var apiKeyInput by remember(aiState.apiKey) { mutableStateOf(aiState.apiKey) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -339,8 +351,73 @@ fun SystemSettingsScreen(
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Diagnostics & Crash Vault", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
+                Column {
+                    Text("Diagnostics & Crash Vault", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
+                    Text("Live permissions, RAM, Hz & crash logs", color = ObsidianColors.HairlineSilver, fontSize = 11.sp)
+                }
                 Text("Open", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
+            }
+        }
+
+        // Optional Built-In AI Phone Agent
+        SmokedGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("AI Phone Agent (Optional)", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
+                        Text(aiState.connectionStatus, color = ObsidianColors.HairlineSilver, fontSize = 11.sp)
+                    }
+                    Switch(
+                        checked = aiState.enabled,
+                        onCheckedChange = { AiAgentRepository.setEnabled(it) }
+                    )
+                }
+                if (aiState.enabled) {
+                    SmokedGlassSurface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(40.dp),
+                        shape = CircleShape,
+                        alpha = 0.6f
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 14.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            if (apiKeyInput.isEmpty()) {
+                                Text("Paste Gemini API Key", color = ObsidianColors.HairlineSilver, fontSize = 12.sp)
+                            }
+                            BasicTextField(
+                                value = apiKeyInput,
+                                onValueChange = { apiKeyInput = it },
+                                singleLine = true,
+                                textStyle = TextStyle(color = ObsidianColors.LuminousWhite, fontSize = 13.sp),
+                                cursorBrush = SolidColor(ObsidianColors.LuminousWhite),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                    SmokedGlassSurface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(38.dp),
+                        shape = CircleShape,
+                        onClick = { scope.launch { AiAgentRepository.testConnection(apiKeyInput) } }
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("Test & Connect", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
+                        }
+                    }
+                }
             }
         }
 

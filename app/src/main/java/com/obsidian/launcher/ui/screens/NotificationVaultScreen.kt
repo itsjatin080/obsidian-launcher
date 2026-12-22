@@ -112,7 +112,8 @@ fun NotificationVaultScreen(
                 items(entries, key = { it.id }) { item ->
                     SmokedGlassSurface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp)
+                        shape = RoundedCornerShape(18.dp),
+                        onClick = { NotificationVaultRepository.openNotification(context, item) }
                     ) {
                         Column(
                             modifier = Modifier

@@ -1,9 +1,13 @@
 package com.obsidian.launcher.services
 
+import android.app.ActivityOptions
+import android.app.PendingIntent
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
+import android.os.Build
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +37,7 @@ object NotificationVaultRepository {
     val entries: StateFlow<List<VaultNotificationEntry>> = _entries.asStateFlow()
 
     private var prefs: SharedPreferences? = null
+    private val pendingIntents = mutableMapOf<String, PendingIntent>()
 
     fun init(context: Context) {
         if (prefs != null) return
@@ -40,11 +45,13 @@ object NotificationVaultRepository {
         loadFromPrefs()
     }
 
-    fun record(packageName: String, title: String, text: String) {
+    fun record(packageName: String, title: String, text: String, contentIntent: PendingIntent? = null) {
         val combined = "$title $text"
         val otp = extractOtp(combined)
+        val id = "${packageName}_${System.currentTimeMillis()}_${title.hashCode()}"
+        if (contentIntent != null) pendingIntents[id] = contentIntent
         val entry = VaultNotificationEntry(
-            id = "${packageName}_${System.currentTimeMillis()}_${title.hashCode()}",
+            id = id,
             packageName = packageName,
             title = title,
             text = text,
@@ -64,6 +71,33 @@ object NotificationVaultRepository {
         val updated = (listOf(entry) + current).take(MAX_ITEMS)
         _entries.value = updated
         saveToPrefs(updated)
+    }
+
+    fun openNotification(context: Context, item: VaultNotificationEntry) {
+        val pi = pendingIntents[item.id]
+        val launched = runCatching {
+            if (pi != null) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    val opts = ActivityOptions.makeBasic().apply {
+                        pendingIntentBackgroundActivityStartMode =
+                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                    }.toBundle()
+                    pi.send(context, 0, null, null, null, null, opts)
+                } else {
+                    pi.send()
+                }
+                true
+            } else false
+        }.getOrDefault(false)
+
+        if (!launched) {
+            runCatching {
+                context.packageManager.getLaunchIntentForPackage(item.packageName)?.let {
+                    it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(it)
+                }
+            }
+        }
     }
 
     fun clearAll() {
