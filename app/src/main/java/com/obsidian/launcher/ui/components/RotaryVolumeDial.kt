@@ -257,7 +257,10 @@ fun RotaryVolumeDial(
                 text = "${animatedPercent.roundToInt()}%",
                 color = ObsidianColors.LuminousWhite,
                 fontSize = 24.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                softWrap = false,
+                style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
             )
             Text(
                 text = "VOL",

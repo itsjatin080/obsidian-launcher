@@ -107,9 +107,10 @@ fun StandbyClockScreen(
             Text(
                 text = timeText,
                 color = ObsidianColors.LuminousWhite,
-                fontSize = 86.sp,
+                fontSize = 82.sp,
                 fontWeight = FontWeight.Light,
-                letterSpacing = (-2).sp
+                letterSpacing = (-1).sp,
+                style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(

@@ -150,7 +150,8 @@ fun HomeScreen(
                 color = ObsidianColors.LuminousWhite,
                 fontSize = 72.sp,
                 fontWeight = FontWeight.Light,
-                letterSpacing = (-2).sp
+                letterSpacing = (-1).sp,
+                style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
@@ -158,7 +159,10 @@ fun HomeScreen(
                 color = ObsidianColors.HairlineSilver,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Normal,
-                letterSpacing = 1.6.sp
+                letterSpacing = 1.6.sp,
+                maxLines = 1,
+                softWrap = false,
+                style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
             )
         }
 

@@ -66,7 +66,8 @@ fun TimerScreen(
                 text = if (state.isActive) "%02d:%02d".format(mins, secs) else "00:00",
                 color = ObsidianColors.LuminousWhite,
                 fontSize = 64.sp,
-                fontWeight = FontWeight.Light
+                fontWeight = FontWeight.Light,
+                style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
             )
             Spacer(modifier = Modifier.height(24.dp))
             Row(

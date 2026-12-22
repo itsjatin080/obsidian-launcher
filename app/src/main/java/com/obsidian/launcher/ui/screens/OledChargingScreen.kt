@@ -115,7 +115,8 @@ fun OledChargingScreen(
                         text = "$batteryPercent%",
                         color = ObsidianColors.LuminousWhite,
                         fontSize = 42.sp,
-                        fontWeight = FontWeight.Light
+                        fontWeight = FontWeight.Light,
+                        style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
