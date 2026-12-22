@@ -79,9 +79,19 @@ fun DynamicIslandPill(
     var replyText by remember(top?.key) { mutableStateOf("") }
     var interactionTrigger by remember(top?.key) { mutableLongStateOf(0L) }
     var isDragging by remember(top?.key) { mutableStateOf(false) }
+    var isExpanded by remember(top?.key) { mutableStateOf(false) }
 
     val offsetX = remember(top?.key) { Animatable(0f) }
     val offsetY = remember(top?.key) { Animatable(0f) }
+
+    // Two-step flow: compact bubble for 250ms -> expand into full top banner
+    LaunchedEffect(top?.key) {
+        if (top != null) {
+            isExpanded = false
+            delay(250L)
+            isExpanded = true
+        }
+    }
 
     // Hold for 4.5s (reset on interaction/drag), then collapse
     LaunchedEffect(top?.key, interactionTrigger, isDragging) {
@@ -209,6 +219,7 @@ fun DynamicIslandPill(
                             )
                         }
 
+                        if (isExpanded) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = top.title,
@@ -227,6 +238,7 @@ fun DynamicIslandPill(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                        }
                         }
 
                         if (detectedOtp != null) {

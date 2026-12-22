@@ -150,10 +150,17 @@ fun RotaryVolumeDial(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    MixerSlider("Media", AudioManager.STREAM_MUSIC, audioManager, onInteraction)
-                    MixerSlider("Ring", AudioManager.STREAM_RING, audioManager, onInteraction)
-                    MixerSlider("Alarm", AudioManager.STREAM_ALARM, audioManager, onInteraction)
-                    MixerSlider("Notif", AudioManager.STREAM_NOTIFICATION, audioManager, onInteraction)
+                    MixerSlider(
+                        label = "Media",
+                        stream = AudioManager.STREAM_MUSIC,
+                        audioManager = audioManager,
+                        externalPercent = volumePercent,
+                        onExternalChange = onVolumeChange,
+                        onInteraction = onInteraction
+                    )
+                    MixerSlider("Ring", AudioManager.STREAM_RING, audioManager, onInteraction = onInteraction)
+                    MixerSlider("Alarm", AudioManager.STREAM_ALARM, audioManager, onInteraction = onInteraction)
+                    MixerSlider("Notif", AudioManager.STREAM_NOTIFICATION, audioManager, onInteraction = onInteraction)
                 }
             }
         }
@@ -298,14 +305,17 @@ private fun MixerSlider(
     label: String,
     stream: Int,
     audioManager: AudioManager?,
+    externalPercent: Int? = null,
+    onExternalChange: ((Int) -> Unit)? = null,
     onInteraction: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
     val max = remember(stream) { audioManager?.getStreamMaxVolume(stream)?.coerceAtLeast(1) ?: 15 }
-    var pct by remember(stream) {
+    var localPct by remember(stream) {
         val cur = audioManager?.getStreamVolume(stream) ?: 0
         mutableIntStateOf(((cur.toFloat() / max.toFloat()) * 100f).roundToInt().coerceIn(0, 100))
     }
+    val pct = externalPercent ?: localPct
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -321,10 +331,14 @@ private fun MixerSlider(
                 onInteraction()
                 val nextPct = (v * 100f).roundToInt().coerceIn(0, 100)
                 if (nextPct != pct) {
-                    pct = nextPct
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    val target = ((nextPct / 100f) * max).roundToInt().coerceIn(0, max)
-                    runCatching { audioManager?.setStreamVolume(stream, target, 0) }
+                    ObsidianHaptics.tick(haptics)
+                    if (onExternalChange != null) {
+                        onExternalChange(nextPct)
+                    } else {
+                        localPct = nextPct
+                        val target = ((nextPct / 100f) * max).roundToInt().coerceIn(0, max)
+                        runCatching { audioManager?.setStreamVolume(stream, target, 0) }
+                    }
                 }
             },
             modifier = Modifier.height(24.dp),
