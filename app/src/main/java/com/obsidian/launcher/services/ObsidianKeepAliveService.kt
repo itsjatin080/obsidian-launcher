@@ -74,5 +74,9 @@ class ObsidianKeepAliveService : Service() {
                 }
             }
         }
+
+        fun stop(context: Context) {
+            runCatching { context.stopService(Intent(context, ObsidianKeepAliveService::class.java)) }
+        }
     }
 }

@@ -2,6 +2,7 @@ package com.obsidian.launcher.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -48,6 +49,7 @@ import com.obsidian.launcher.services.AiAgentRepository
 import com.obsidian.launcher.services.ClockStyle
 import com.obsidian.launcher.services.DialSide
 import com.obsidian.launcher.services.DoubleTapAction
+import com.obsidian.launcher.services.ObsidianKeepAliveService
 import com.obsidian.launcher.services.ObsidianSettingsRepository
 import com.obsidian.launcher.ui.components.SmokedGlassSurface
 import com.obsidian.launcher.ui.theme.ObsidianColors
@@ -451,6 +453,23 @@ fun SystemSettingsScreen(
         }
 
         Spacer(modifier = Modifier.weight(1f))
+
+        // Restore Phone Defaults
+        SmokedGlassSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = CircleShape,
+            onClick = {
+                ObsidianSettingsRepository.setShakeToTorchEnabled(false)
+                ObsidianKeepAliveService.stop(context)
+                runCatching { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
+            }
+        ) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Restore Phone Defaults", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
+            }
+        }
 
         // Check Update (zero INTERNET permission via ACTION_VIEW)
         SmokedGlassSurface(
