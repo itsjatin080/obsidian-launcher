@@ -85,7 +85,6 @@ fun SetupWizardScreen(
             add(Manifest.permission.CAMERA)
             add(Manifest.permission.RECORD_AUDIO)
             add(Manifest.permission.ACCESS_COARSE_LOCATION)
-            add(Manifest.permission.CALL_PHONE)
             add(Manifest.permission.READ_CONTACTS)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 add(Manifest.permission.POST_NOTIFICATIONS)
@@ -363,7 +362,6 @@ private fun countGrantedRuntime(context: Context): Int {
         Manifest.permission.CAMERA,
         Manifest.permission.RECORD_AUDIO,
         Manifest.permission.ACCESS_COARSE_LOCATION,
-        Manifest.permission.CALL_PHONE,
         Manifest.permission.READ_CONTACTS
     )
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

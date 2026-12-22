@@ -75,6 +75,10 @@ class AntiPeekAnalyzer(
                 )
                 detector.process(inputImage)
                     .addOnSuccessListener { faces ->
+                        val maxRatio = faces.maxOfOrNull {
+                            it.boundingBox.width().toFloat() / inputImage.width.toFloat().coerceAtLeast(1f)
+                        } ?: 0f
+                        EyeDistanceGuard.evaluateFaceWidthRatio(maxRatio)
                         if (faces.size >= 2) {
                             onPeekDetected()
                         }

@@ -52,7 +52,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.obsidian.launcher.services.AiAgentRepository
+import com.obsidian.launcher.link.ObsidianLinkScreen
+import com.obsidian.launcher.link.ObsidianLinkStore
 import com.obsidian.launcher.services.AntiPeekAnalyzer
 import com.obsidian.launcher.services.AntiPeekMode
 import com.obsidian.launcher.services.AppEntry
@@ -70,6 +71,7 @@ import com.obsidian.launcher.services.NotificationVaultRepository
 import com.obsidian.launcher.services.ObsidianKeepAliveService
 import com.obsidian.launcher.services.ObsidianSettingsRepository
 import com.obsidian.launcher.services.ObsidianVolumeAccessibilityService
+import com.obsidian.launcher.services.PrivacySettingsRepository
 import com.obsidian.launcher.services.ShakeTorchDetector
 import com.obsidian.launcher.ui.components.ControlCenterOverlay
 import com.obsidian.launcher.ui.components.EdgeQuickActionArc
@@ -118,7 +120,8 @@ private enum class HomeOverlay {
     DIAGNOSTICS,
     TIMERS,
     VOICE_MEMOS,
-    UTILITY_LIGHT
+    UTILITY_LIGHT,
+    OBSIDIAN_LINK
 }
 
 class MainActivity : FragmentActivity() {
@@ -151,7 +154,8 @@ class MainActivity : FragmentActivity() {
         FolderRepository.init(this)
         ClipboardNotesRepository.init(this)
         NotificationFilterRepository.init(this)
-        AiAgentRepository.init(this)
+        PrivacySettingsRepository.init(this)
+        ObsidianLinkStore.init(this)
         ObsidianKeepAliveService.start(this)
         mediaRepository = MediaSessionRepository(this)
         mediaRepository.start()
@@ -177,7 +181,6 @@ class MainActivity : FragmentActivity() {
             val mediaState by mediaRepository.mediaState.collectAsState()
             val settings by ObsidianSettingsRepository.settings.collectAsState()
             val isGameActive by GameModeRepository.isGameActive.collectAsState()
-            val aiState by AiAgentRepository.state.collectAsState()
             val lifecycleOwner = LocalLifecycleOwner.current
             val shakeTorchDetector = remember { ShakeTorchDetector(this) }
 
@@ -397,8 +400,13 @@ class MainActivity : FragmentActivity() {
                                             onOpenTimers = { overlay = HomeOverlay.TIMERS },
                                             onOpenMemos = { overlay = HomeOverlay.VOICE_MEMOS },
                                             onOpenLight = { overlay = HomeOverlay.UTILITY_LIGHT },
+                                            onOpenLink = { overlay = HomeOverlay.OBSIDIAN_LINK },
                                             onDismiss = { overlay = HomeOverlay.NONE }
                                         )
+                                    }
+
+                                    HomeOverlay.OBSIDIAN_LINK -> {
+                                        ObsidianLinkScreen(onDismiss = { overlay = HomeOverlay.NONE })
                                     }
 
                                     HomeOverlay.TIMERS -> {
@@ -487,23 +495,6 @@ class MainActivity : FragmentActivity() {
                         )
                     }
 
-                    if (aiState.isRunning) {
-                        com.obsidian.launcher.ui.components.SmokedGlassSurface(
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .padding(top = 48.dp, start = 20.dp, end = 20.dp),
-                            shape = androidx.compose.foundation.shape.CircleShape,
-                            onClick = { AiAgentRepository.requestStop() }
-                        ) {
-                            Text(
-                                text = "${aiState.currentStepText}  •  STOP",
-                                color = ObsidianColors.LuminousWhite,
-                                fontSize = 12.sp,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                            )
-                        }
-                    }
-
                     if (oledShieldActive) {
                         Box(
                             modifier = Modifier
@@ -540,7 +531,6 @@ class MainActivity : FragmentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         mediaRepository.stop()
-        com.obsidian.launcher.services.VoiceAgentManager.release()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {

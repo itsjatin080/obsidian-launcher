@@ -46,7 +46,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.obsidian.launcher.services.ObsidianVolumeAccessibilityService
-import com.obsidian.launcher.services.VoiceAgentManager
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlinx.coroutines.delay
 
@@ -132,22 +131,6 @@ fun EdgeQuickActionArc(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    IconButton(
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            VoiceAgentManager.triggerVoiceAgent(context)
-                            expanded = false
-                        },
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Mic,
-                            contentDescription = "AI Voice",
-                            tint = ObsidianColors.LuminousWhite,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
                     IconButton(
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)

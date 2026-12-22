@@ -23,12 +23,41 @@ object AppLockRepository {
     private val _hiddenPackages = MutableStateFlow<Set<String>>(emptySet())
     val hiddenPackages: StateFlow<Set<String>> = _hiddenPackages.asStateFlow()
 
+    private val _strictBiometric = MutableStateFlow(false)
+    val strictBiometric: StateFlow<Boolean> = _strictBiometric.asStateFlow()
+
+    private val _cooldownMinutes = MutableStateFlow(0)
+    val cooldownMinutes: StateFlow<Int> = _cooldownMinutes.asStateFlow()
+
+    @Volatile
+    var temporarilyUnlockedPackage: String? = null
+
     fun init(context: Context) {
         if (prefs != null) return
         val sp = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs = sp
         _lockedPackages.value = sp.getStringSet(KEY_LOCKED, emptySet())?.toSet() ?: emptySet()
         _hiddenPackages.value = sp.getStringSet(KEY_HIDDEN, emptySet())?.toSet() ?: emptySet()
+        _strictBiometric.value = sp.getBoolean("strict_bio", false)
+        _cooldownMinutes.value = sp.getInt("cooldown_min", 0)
+    }
+
+    fun isLocked(packageName: String): Boolean = packageName in _lockedPackages.value
+
+    fun setStrictBiometric(enabled: Boolean) {
+        _strictBiometric.value = enabled
+        prefs?.edit()?.putBoolean("strict_bio", enabled)?.apply()
+    }
+
+    fun cycleCooldownMinutes() {
+        val next = when (_cooldownMinutes.value) {
+            0 -> 5
+            5 -> 15
+            15 -> 60
+            else -> 0
+        }
+        _cooldownMinutes.value = next
+        prefs?.edit()?.putInt("cooldown_min", next)?.apply()
     }
 
     fun toggleLock(packageName: String) {
@@ -62,14 +91,19 @@ object AppLockRepository {
                 }
             }
         )
-        val info = BiometricPrompt.PromptInfo.Builder()
+        val authenticators = if (_strictBiometric.value) {
+            BiometricManager.Authenticators.BIOMETRIC_STRONG
+        } else {
+            BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        }
+        val builder = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
             .setSubtitle(subtitle)
-            .setAllowedAuthenticators(
-                BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            )
-            .build()
-        prompt.authenticate(info)
+            .setAllowedAuthenticators(authenticators)
+        if (_strictBiometric.value) {
+            builder.setNegativeButtonText("Cancel")
+        }
+        prompt.authenticate(builder.build())
     }
 }

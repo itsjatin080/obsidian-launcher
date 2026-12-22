@@ -1,5 +1,7 @@
 package com.obsidian.launcher.crash
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -66,6 +68,10 @@ class CrashRecoveryActivity : ComponentActivity() {
                                 .height(50.dp),
                             shape = CircleShape,
                             onClick = {
+                                getSharedPreferences("obsidian_crash", MODE_PRIVATE)
+                                    .edit()
+                                    .putBoolean("safe_mode", true)
+                                    .apply()
                                 startActivity(
                                     Intent(this@CrashRecoveryActivity, MainActivity::class.java).apply {
                                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -75,7 +81,22 @@ class CrashRecoveryActivity : ComponentActivity() {
                             }
                         ) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text("Restart Obsidian", color = ObsidianColors.LuminousWhite)
+                                Text("Restart in Safe Mode", color = ObsidianColors.LuminousWhite)
+                            }
+                        }
+
+                        SmokedGlassSurface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp),
+                            shape = CircleShape,
+                            onClick = {
+                                val cm = getSystemService(ClipboardManager::class.java)
+                                cm?.setPrimaryClip(ClipData.newPlainText("ObsidianCrash", errorSummary))
+                            }
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text("Copy Crash Log", color = ObsidianColors.LuminousWhite)
                             }
                         }
 
@@ -89,7 +110,7 @@ class CrashRecoveryActivity : ComponentActivity() {
                             }
                         ) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text("Switch System Launcher", color = ObsidianColors.HairlineSilver)
+                                Text("Open Stock Home Settings", color = ObsidianColors.HairlineSilver)
                             }
                         }
                     }

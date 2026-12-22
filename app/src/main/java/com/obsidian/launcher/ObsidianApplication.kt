@@ -14,8 +14,13 @@ class ObsidianApplication : Application() {
             val trace = throwable.stackTraceToString().take(2000)
             Log.e("ObsidianCrash", "Uncaught exception on ${thread.name}", throwable)
             runCatching {
-                getSharedPreferences("obsidian_crash", MODE_PRIVATE)
-                    .edit()
+                val sp = getSharedPreferences("obsidian_crash", MODE_PRIVATE)
+                val now = System.currentTimeMillis()
+                val lastMs = sp.getLong("last_crash_ms", 0L)
+                val isLoop = (now - lastMs) in 1L..5000L
+                sp.edit()
+                    .putLong("last_crash_ms", now)
+                    .putBoolean("safe_mode", isLoop)
                     .putString("last_crash", trace)
                     .apply()
                 val intent = Intent(this, CrashRecoveryActivity::class.java).apply {

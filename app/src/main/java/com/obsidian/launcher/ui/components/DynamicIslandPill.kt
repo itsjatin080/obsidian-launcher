@@ -59,6 +59,7 @@ import androidx.core.graphics.drawable.toBitmap
 import com.obsidian.launcher.services.ActiveNotificationItem
 import com.obsidian.launcher.services.NotificationRepository
 import com.obsidian.launcher.services.NotificationVaultRepository
+import com.obsidian.launcher.services.PrivacySettingsRepository
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -71,6 +72,7 @@ fun DynamicIslandPill(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val privacyState by androidx.compose.runtime.collectAsState(PrivacySettingsRepository.state.value)
     val top = notifications.firstOrNull()
     val detectedOtp = remember(top?.key) {
         top?.let { NotificationVaultRepository.extractOtp("${it.title} ${it.text}") }
@@ -222,14 +224,14 @@ fun DynamicIslandPill(
                         if (isExpanded) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = top.title,
+                                text = if (privacyState.notificationMasking) "New Notification" else top.title,
                                 color = ObsidianColors.LuminousWhite,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            if (top.text.isNotEmpty()) {
+                            if (top.text.isNotEmpty() && !privacyState.notificationMasking) {
                                 Text(
                                     text = top.text,
                                     color = ObsidianColors.HairlineSilver,

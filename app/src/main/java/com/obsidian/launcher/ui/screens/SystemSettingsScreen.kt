@@ -45,7 +45,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.obsidian.launcher.services.AiAgentRepository
 import com.obsidian.launcher.services.ClockStyle
 import com.obsidian.launcher.services.DialSide
 import com.obsidian.launcher.services.DoubleTapAction
@@ -63,9 +62,6 @@ fun SystemSettingsScreen(
 ) {
     val context = LocalContext.current
     val settings by ObsidianSettingsRepository.settings.collectAsState()
-    val aiState by AiAgentRepository.state.collectAsState()
-    val scope = rememberCoroutineScope()
-    var apiKeyInput by remember(aiState.apiKey) { mutableStateOf(aiState.apiKey) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
