@@ -57,6 +57,7 @@ import com.obsidian.launcher.services.AntiPeekMode
 import com.obsidian.launcher.services.AppEntry
 import com.obsidian.launcher.services.AppLockRepository
 import com.obsidian.launcher.services.AppRepository
+import com.obsidian.launcher.services.ClipboardNotesRepository
 import com.obsidian.launcher.services.DialSide
 import com.obsidian.launcher.services.FocusRepository
 import com.obsidian.launcher.services.FolderRepository
@@ -69,14 +70,18 @@ import com.obsidian.launcher.ui.components.ControlCenterOverlay
 import com.obsidian.launcher.ui.components.EdgeQuickActionArc
 import com.obsidian.launcher.ui.components.RotaryVolumeDial
 import com.obsidian.launcher.ui.screens.AppsDrawerScreen
+import com.obsidian.launcher.ui.screens.CalculatorConverterScreen
 import com.obsidian.launcher.ui.screens.FocusModeScreen
 import com.obsidian.launcher.ui.screens.FuzzySearchScreen
 import com.obsidian.launcher.ui.screens.HomeScreen
 import com.obsidian.launcher.ui.screens.MusicPlayerScreen
+import com.obsidian.launcher.ui.screens.NotesClipboardScreen
 import com.obsidian.launcher.ui.screens.NotificationVaultScreen
 import com.obsidian.launcher.ui.screens.OledChargingScreen
+import com.obsidian.launcher.ui.screens.ScreenTimeScreen
 import com.obsidian.launcher.ui.screens.SetupWizardScreen
 import com.obsidian.launcher.ui.screens.SplashScreen
+import com.obsidian.launcher.ui.screens.StandbyClockScreen
 import com.obsidian.launcher.ui.screens.SystemSettingsScreen
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import com.obsidian.launcher.ui.theme.ObsidianTheme
@@ -96,7 +101,11 @@ private enum class HomeOverlay {
     MUSIC_PLAYER,
     NOTIFICATION_VAULT,
     FOCUS_MODE,
-    SYSTEM_SETTINGS
+    SYSTEM_SETTINGS,
+    STANDBY_CLOCK,
+    NOTES_CLIPBOARD,
+    CALCULATOR,
+    SCREEN_TIME
 }
 
 class MainActivity : FragmentActivity() {
@@ -127,6 +136,7 @@ class MainActivity : FragmentActivity() {
         ObsidianSettingsRepository.init(this)
         FocusRepository.init(this)
         FolderRepository.init(this)
+        ClipboardNotesRepository.init(this)
         mediaRepository = MediaSessionRepository(this)
         mediaRepository.start()
 
@@ -326,8 +336,28 @@ class MainActivity : FragmentActivity() {
                                         FuzzySearchScreen(
                                             apps = apps,
                                             onOpenVault = { overlay = HomeOverlay.NOTIFICATION_VAULT },
+                                            onOpenStandby = { overlay = HomeOverlay.STANDBY_CLOCK },
+                                            onOpenNotes = { overlay = HomeOverlay.NOTES_CLIPBOARD },
+                                            onOpenCalculator = { overlay = HomeOverlay.CALCULATOR },
+                                            onOpenScreenTime = { overlay = HomeOverlay.SCREEN_TIME },
                                             onDismiss = { overlay = HomeOverlay.NONE }
                                         )
+                                    }
+
+                                    HomeOverlay.STANDBY_CLOCK -> {
+                                        StandbyClockScreen(onDismiss = { overlay = HomeOverlay.NONE })
+                                    }
+
+                                    HomeOverlay.NOTES_CLIPBOARD -> {
+                                        NotesClipboardScreen(onDismiss = { overlay = HomeOverlay.NONE })
+                                    }
+
+                                    HomeOverlay.CALCULATOR -> {
+                                        CalculatorConverterScreen(onDismiss = { overlay = HomeOverlay.NONE })
+                                    }
+
+                                    HomeOverlay.SCREEN_TIME -> {
+                                        ScreenTimeScreen(onDismiss = { overlay = HomeOverlay.NONE })
                                     }
 
                                     HomeOverlay.NOTIFICATION_VAULT -> {

@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
@@ -35,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.services.ClockStyle
 import com.obsidian.launcher.services.DialSide
 import com.obsidian.launcher.services.ObsidianSettingsRepository
 import com.obsidian.launcher.ui.components.SmokedGlassSurface
@@ -66,6 +69,7 @@ fun SystemSettingsScreen(
             .background(ObsidianColors.PitchBlack.copy(alpha = 0.96f))
             .statusBarsPadding()
             .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -188,6 +192,102 @@ fun SystemSettingsScreen(
             ) {
                 Text("Focus / Detox Mode", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
                 Text("Configure", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
+            }
+        }
+
+        // Theme Engine Calibration
+        SmokedGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            alpha = settings.glassAlpha
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Clock Style", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
+                    Text(settings.clockStyle.name, color = ObsidianColors.HairlineSilver, fontSize = 12.sp)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ClockStyle.entries.forEach { style ->
+                        SmokedGlassSurface(
+                            modifier = Modifier.weight(1f),
+                            shape = CircleShape,
+                            alpha = if (settings.clockStyle == style) 0.95f else 0.55f,
+                            onClick = { ObsidianSettingsRepository.setClockStyle(style) }
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(style.name, color = ObsidianColors.LuminousWhite, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                }
+                Text("Glass Opacity", color = ObsidianColors.HairlineSilver, fontSize = 12.sp)
+                Slider(
+                    value = settings.glassAlpha,
+                    onValueChange = { ObsidianSettingsRepository.setGlassAlpha(it) },
+                    valueRange = 0.4f..0.95f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = ObsidianColors.LuminousWhite,
+                        activeTrackColor = ObsidianColors.LuminousWhite
+                    )
+                )
+                Text("Dim Overlay", color = ObsidianColors.HairlineSilver, fontSize = 12.sp)
+                Slider(
+                    value = settings.dimOverlay,
+                    onValueChange = { ObsidianSettingsRepository.setDimOverlay(it) },
+                    valueRange = 0f..0.8f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = ObsidianColors.LuminousWhite,
+                        activeTrackColor = ObsidianColors.LuminousWhite
+                    )
+                )
+            }
+        }
+
+        // Smart Offline Routines
+        SmokedGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("On Charger -> Standby", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Switch(
+                        checked = settings.routineChargerStandby,
+                        onCheckedChange = { ObsidianSettingsRepository.setRoutineChargerStandby(it) }
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("On Bluetooth -> Music Pill", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Switch(
+                        checked = settings.routineBluetoothMusic,
+                        onCheckedChange = { ObsidianSettingsRepository.setRoutineBluetoothMusic(it) }
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Night Wind-Down", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Switch(
+                        checked = settings.routineNightWindDown,
+                        onCheckedChange = { ObsidianSettingsRepository.setRoutineNightWindDown(it) }
+                    )
+                }
             }
         }
 

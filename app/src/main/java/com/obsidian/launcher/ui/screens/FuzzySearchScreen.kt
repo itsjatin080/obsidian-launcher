@@ -54,6 +54,10 @@ import com.obsidian.launcher.ui.theme.ObsidianColors
 fun FuzzySearchScreen(
     apps: List<AppEntry>,
     onOpenVault: () -> Unit = {},
+    onOpenStandby: () -> Unit = {},
+    onOpenNotes: () -> Unit = {},
+    onOpenCalculator: () -> Unit = {},
+    onOpenScreenTime: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -188,6 +192,32 @@ fun FuzzySearchScreen(
                                 color = ObsidianColors.HairlineSilver,
                                 fontSize = 12.sp
                             )
+                        }
+                    }
+                }
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            "Standby" to onOpenStandby,
+                            "Notes" to onOpenNotes,
+                            "Calc" to onOpenCalculator,
+                            "Usage" to onOpenScreenTime
+                        ).forEach { (label, action) ->
+                            SmokedGlassSurface(
+                                modifier = Modifier.weight(1f),
+                                shape = CircleShape,
+                                onClick = action
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(label, color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
+                                }
+                            }
                         }
                     }
                 }

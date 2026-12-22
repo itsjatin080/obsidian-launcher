@@ -10,12 +10,20 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 enum class DialSide { RIGHT, LEFT }
+enum class ClockStyle { STACKED, CENTERED, COMPACT }
 
 data class ObsidianSettings(
     val dialSide: DialSide = DialSide.RIGHT,
     val dialHoldSeconds: Int = 5,
     val edgeTriggerFraction: Float = 0.78f,
-    val oledChargingEnabled: Boolean = true
+    val oledChargingEnabled: Boolean = true,
+    val clockStyle: ClockStyle = ClockStyle.CENTERED,
+    val glassAlpha: Float = 0.78f,
+    val borderIntensity: Float = 0.55f,
+    val dimOverlay: Float = 0f,
+    val routineChargerStandby: Boolean = true,
+    val routineBluetoothMusic: Boolean = false,
+    val routineNightWindDown: Boolean = false
 )
 
 object ObsidianSettingsRepository {
@@ -33,8 +41,55 @@ object ObsidianSettingsRepository {
             dialSide = if (sp.getString("dial_side", "RIGHT") == "LEFT") DialSide.LEFT else DialSide.RIGHT,
             dialHoldSeconds = sp.getInt("dial_hold_sec", 5).coerceIn(3, 8),
             edgeTriggerFraction = sp.getFloat("edge_fraction", 0.78f).coerceIn(0.2f, 0.9f),
-            oledChargingEnabled = sp.getBoolean("oled_charging", true)
+            oledChargingEnabled = sp.getBoolean("oled_charging", true),
+            clockStyle = runCatching {
+                ClockStyle.valueOf(sp.getString("clock_style", "CENTERED") ?: "CENTERED")
+            }.getOrDefault(ClockStyle.CENTERED),
+            glassAlpha = sp.getFloat("glass_alpha", 0.78f).coerceIn(0.4f, 0.95f),
+            borderIntensity = sp.getFloat("border_intensity", 0.55f).coerceIn(0.2f, 1.0f),
+            dimOverlay = sp.getFloat("dim_overlay", 0f).coerceIn(0f, 0.8f),
+            routineChargerStandby = sp.getBoolean("routine_charger", true),
+            routineBluetoothMusic = sp.getBoolean("routine_bt", false),
+            routineNightWindDown = sp.getBoolean("routine_night", false)
         )
+    }
+
+    fun setClockStyle(style: ClockStyle) {
+        _settings.value = _settings.value.copy(clockStyle = style)
+        prefs?.edit()?.putString("clock_style", style.name)?.apply()
+    }
+
+    fun setGlassAlpha(alpha: Float) {
+        val v = alpha.coerceIn(0.4f, 0.95f)
+        _settings.value = _settings.value.copy(glassAlpha = v)
+        prefs?.edit()?.putFloat("glass_alpha", v)?.apply()
+    }
+
+    fun setBorderIntensity(intensity: Float) {
+        val v = intensity.coerceIn(0.2f, 1.0f)
+        _settings.value = _settings.value.copy(borderIntensity = v)
+        prefs?.edit()?.putFloat("border_intensity", v)?.apply()
+    }
+
+    fun setDimOverlay(dim: Float) {
+        val v = dim.coerceIn(0f, 0.8f)
+        _settings.value = _settings.value.copy(dimOverlay = v)
+        prefs?.edit()?.putFloat("dim_overlay", v)?.apply()
+    }
+
+    fun setRoutineChargerStandby(enabled: Boolean) {
+        _settings.value = _settings.value.copy(routineChargerStandby = enabled)
+        prefs?.edit()?.putBoolean("routine_charger", enabled)?.apply()
+    }
+
+    fun setRoutineBluetoothMusic(enabled: Boolean) {
+        _settings.value = _settings.value.copy(routineBluetoothMusic = enabled)
+        prefs?.edit()?.putBoolean("routine_bt", enabled)?.apply()
+    }
+
+    fun setRoutineNightWindDown(enabled: Boolean) {
+        _settings.value = _settings.value.copy(routineNightWindDown = enabled)
+        prefs?.edit()?.putBoolean("routine_night", enabled)?.apply()
     }
 
     fun setDialSide(side: DialSide) {
