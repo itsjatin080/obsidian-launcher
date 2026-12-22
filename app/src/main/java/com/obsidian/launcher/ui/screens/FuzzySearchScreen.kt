@@ -58,6 +58,9 @@ fun FuzzySearchScreen(
     onOpenNotes: () -> Unit = {},
     onOpenCalculator: () -> Unit = {},
     onOpenScreenTime: () -> Unit = {},
+    onOpenTimers: () -> Unit = {},
+    onOpenMemos: () -> Unit = {},
+    onOpenLight: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -205,6 +208,31 @@ fun FuzzySearchScreen(
                             "Notes" to onOpenNotes,
                             "Calc" to onOpenCalculator,
                             "Usage" to onOpenScreenTime
+                        ).forEach { (label, action) ->
+                            SmokedGlassSurface(
+                                modifier = Modifier.weight(1f),
+                                shape = CircleShape,
+                                onClick = action
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(label, color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            "Timers" to onOpenTimers,
+                            "Memos" to onOpenMemos,
+                            "Fill Light" to onOpenLight
                         ).forEach { (label, action) ->
                             SmokedGlassSurface(
                                 modifier = Modifier.weight(1f),

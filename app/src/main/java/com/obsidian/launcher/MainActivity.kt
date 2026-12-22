@@ -86,6 +86,9 @@ import com.obsidian.launcher.ui.screens.SetupWizardScreen
 import com.obsidian.launcher.ui.screens.SplashScreen
 import com.obsidian.launcher.ui.screens.StandbyClockScreen
 import com.obsidian.launcher.ui.screens.SystemSettingsScreen
+import com.obsidian.launcher.ui.screens.TimerScreen
+import com.obsidian.launcher.ui.screens.UtilityLightScreen
+import com.obsidian.launcher.ui.screens.VoiceMemoScreen
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import com.obsidian.launcher.ui.theme.ObsidianTheme
 import kotlin.math.roundToInt
@@ -109,7 +112,10 @@ private enum class HomeOverlay {
     NOTES_CLIPBOARD,
     CALCULATOR,
     SCREEN_TIME,
-    DIAGNOSTICS
+    DIAGNOSTICS,
+    TIMERS,
+    VOICE_MEMOS,
+    UTILITY_LIGHT
 }
 
 class MainActivity : FragmentActivity() {
@@ -365,8 +371,23 @@ class MainActivity : FragmentActivity() {
                                             onOpenNotes = { overlay = HomeOverlay.NOTES_CLIPBOARD },
                                             onOpenCalculator = { overlay = HomeOverlay.CALCULATOR },
                                             onOpenScreenTime = { overlay = HomeOverlay.SCREEN_TIME },
+                                            onOpenTimers = { overlay = HomeOverlay.TIMERS },
+                                            onOpenMemos = { overlay = HomeOverlay.VOICE_MEMOS },
+                                            onOpenLight = { overlay = HomeOverlay.UTILITY_LIGHT },
                                             onDismiss = { overlay = HomeOverlay.NONE }
                                         )
+                                    }
+
+                                    HomeOverlay.TIMERS -> {
+                                        TimerScreen(onDismiss = { overlay = HomeOverlay.NONE })
+                                    }
+
+                                    HomeOverlay.VOICE_MEMOS -> {
+                                        VoiceMemoScreen(onDismiss = { overlay = HomeOverlay.NONE })
+                                    }
+
+                                    HomeOverlay.UTILITY_LIGHT -> {
+                                        UtilityLightScreen(onDismiss = { overlay = HomeOverlay.NONE })
                                     }
 
                                     HomeOverlay.STANDBY_CLOCK -> {

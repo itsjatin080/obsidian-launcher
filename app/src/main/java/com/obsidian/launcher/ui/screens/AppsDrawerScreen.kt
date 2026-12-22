@@ -1,6 +1,7 @@
 package com.obsidian.launcher.ui.screens
 
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -83,6 +84,7 @@ fun AppsDrawerScreen(
     var query by remember { mutableStateOf("") }
     var activeLetter by remember { mutableStateOf<Char?>(null) }
     var showHiddenVault by remember { mutableStateOf(false) }
+    var selectedCategory by remember { mutableStateOf("All") }
 
     val lockedPackages by AppLockRepository.lockedPackages.collectAsState()
     val hiddenPackages by AppLockRepository.hiddenPackages.collectAsState()
@@ -91,14 +93,20 @@ fun AppsDrawerScreen(
         ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
     }
 
-    val filtered = remember(apps, query, hiddenPackages, showHiddenVault) {
+    val filtered = remember(apps, query, hiddenPackages, showHiddenVault, selectedCategory) {
         val base = if (showHiddenVault) {
             apps.filter { it.packageName in hiddenPackages }
         } else {
             apps.filterNot { it.packageName in hiddenPackages }
         }
-        if (query.isBlank()) base
-        else base.filter { it.label.contains(query, ignoreCase = true) }
+        val catFiltered = when (selectedCategory) {
+            "Social" -> base.filter { it.category == ApplicationInfo.CATEGORY_SOCIAL }
+            "Media" -> base.filter { it.category == ApplicationInfo.CATEGORY_AUDIO || it.category == ApplicationInfo.CATEGORY_VIDEO || it.category == ApplicationInfo.CATEGORY_IMAGE }
+            "Tools" -> base.filter { it.category == ApplicationInfo.CATEGORY_PRODUCTIVITY }
+            else -> base
+        }
+        if (query.isBlank()) catFiltered
+        else catFiltered.filter { it.label.contains(query, ignoreCase = true) }
     }
 
     val alphabet = remember { ('A'..'Z').toList() }
@@ -198,7 +206,29 @@ fun AppsDrawerScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf("All", "Social", "Media", "Tools").forEach { cat ->
+                    SmokedGlassSurface(
+                        shape = CircleShape,
+                        alpha = if (selectedCategory == cat) 0.95f else 0.55f,
+                        onClick = { selectedCategory = cat }
+                    ) {
+                        Text(
+                            text = cat,
+                            color = if (selectedCategory == cat) ObsidianColors.LuminousWhite else ObsidianColors.HairlineSilver,
+                            fontSize = 11.sp,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
 
             LazyColumn(
                 state = listState,

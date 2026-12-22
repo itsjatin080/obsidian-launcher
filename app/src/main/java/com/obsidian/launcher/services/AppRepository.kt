@@ -2,6 +2,7 @@ package com.obsidian.launcher.services
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import androidx.core.graphics.drawable.toBitmap
@@ -13,7 +14,8 @@ import kotlinx.coroutines.withContext
 data class AppEntry(
     val label: String,
     val packageName: String,
-    val icon: Bitmap?
+    val icon: Bitmap?,
+    val category: Int = ApplicationInfo.CATEGORY_UNDEFINED
 )
 
 object AppRepository {
@@ -33,7 +35,8 @@ object AppRepository {
                 AppEntry(
                     label = label,
                     packageName = info.activityInfo.packageName,
-                    icon = icon
+                    icon = icon,
+                    category = info.activityInfo.applicationInfo.category
                 )
             }
             .sortedBy { it.label.lowercase() }

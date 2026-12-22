@@ -6,7 +6,10 @@ import android.app.role.RoleManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
@@ -74,6 +77,15 @@ fun DiagnosticsScreen(
         "${freeMb} MB / ${totalMb} MB"
     }
 
+    val batteryTelemetry = remember {
+        val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val tempC = (intent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10f
+        val voltMv = intent?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) ?: 0
+        val bm = context.getSystemService(BatteryManager::class.java)
+        val currentMa = (bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) ?: 0) / 1000
+        "Temp: ${tempC}°C • ${voltMv}mV • ${currentMa}mA"
+    }
+
     val checks = remember {
         listOf(
             "Default Home" to isDefaultHome(context),
@@ -112,6 +124,7 @@ fun DiagnosticsScreen(
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Refresh Rate: $refreshHz Hz", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
                 Text("RAM Free / Total: $memText", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
+                Text(batteryTelemetry, color = ObsidianColors.HairlineSilver, fontSize = 12.sp)
             }
         }
 
