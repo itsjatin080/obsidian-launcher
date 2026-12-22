@@ -177,6 +177,7 @@ class MainActivity : FragmentActivity() {
             val mediaState by mediaRepository.mediaState.collectAsState()
             val settings by ObsidianSettingsRepository.settings.collectAsState()
             val isGameActive by GameModeRepository.isGameActive.collectAsState()
+            val aiState by AiAgentRepository.state.collectAsState()
             val lifecycleOwner = LocalLifecycleOwner.current
             val shakeTorchDetector = remember { ShakeTorchDetector(this) }
 
@@ -484,6 +485,23 @@ class MainActivity : FragmentActivity() {
                             chargingLabel = "CHARGING",
                             onDismiss = { chargingScreenActive = false }
                         )
+                    }
+
+                    if (aiState.isRunning) {
+                        com.obsidian.launcher.ui.components.SmokedGlassSurface(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 48.dp, start = 20.dp, end = 20.dp),
+                            shape = androidx.compose.foundation.shape.CircleShape,
+                            onClick = { AiAgentRepository.requestStop() }
+                        ) {
+                            Text(
+                                text = "${aiState.currentStepText}  •  STOP",
+                                color = ObsidianColors.LuminousWhite,
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                        }
                     }
 
                     if (oledShieldActive) {

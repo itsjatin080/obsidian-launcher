@@ -31,9 +31,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,10 +47,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.services.AiAgentRepository
 import com.obsidian.launcher.services.AppEntry
 import com.obsidian.launcher.services.AppRepository
 import com.obsidian.launcher.ui.components.SmokedGlassSurface
 import com.obsidian.launcher.ui.theme.ObsidianColors
+import kotlinx.coroutines.launch
 
 @Composable
 fun FuzzySearchScreen(
@@ -64,6 +68,8 @@ fun FuzzySearchScreen(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val aiState by AiAgentRepository.state.collectAsState()
     var query by remember { mutableStateOf("") }
 
     val mathResult = remember(query) { evaluateMathExpression(query) }
@@ -298,6 +304,39 @@ fun FuzzySearchScreen(
             }
 
             if (query.isNotBlank()) {
+                if (aiState.enabled) {
+                    item {
+                        SmokedGlassSurface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            alpha = 0.9f,
+                            onClick = {
+                                val goal = query
+                                onDismiss()
+                                scope.launch { AiAgentRepository.runTask(context, goal) }
+                            }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "Ask AI Agent: \"$query\"",
+                                    color = ObsidianColors.LuminousWhite,
+                                    fontSize = 14.sp
+                                )
+                                Text(
+                                    text = "Run",
+                                    color = ObsidianColors.HairlineSilver,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+                    }
+                }
                 item {
                     SmokedGlassSurface(
                         modifier = Modifier
