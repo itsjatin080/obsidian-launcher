@@ -35,6 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -72,7 +73,7 @@ fun DynamicIslandPill(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val privacyState by androidx.compose.runtime.collectAsState(PrivacySettingsRepository.state.value)
+    val privacyState by PrivacySettingsRepository.state.collectAsState()
     val top = notifications.firstOrNull()
     val detectedOtp = remember(top?.key) {
         top?.let { NotificationVaultRepository.extractOtp("${it.title} ${it.text}") }
