@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,16 +80,23 @@ fun EdgeQuickActionArc(
         modifier = modifier,
         contentAlignment = Alignment.CenterEnd
     ) {
-        // Slim edge trigger handle
+        // Slim edge trigger handle (32.dp touch target, tap or inward swipe)
         if (!expanded) {
             Box(
                 modifier = Modifier
-                    .width(18.dp)
-                    .height(68.dp)
+                    .width(32.dp)
+                    .height(72.dp)
+                    .pointerInput(Unit) {
+                        detectTapGestures {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            expanded = true
+                            interactionTrigger = System.currentTimeMillis()
+                        }
+                    }
                     .pointerInput(Unit) {
                         detectHorizontalDragGestures { change, dragAmount ->
                             change.consume()
-                            if (dragAmount < -12f) {
+                            if (dragAmount < -10f) {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 expanded = true
                                 interactionTrigger = System.currentTimeMillis()

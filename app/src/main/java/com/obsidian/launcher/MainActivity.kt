@@ -176,8 +176,9 @@ class MainActivity : FragmentActivity() {
 
             DisposableEffect(lifecycleOwner, settings.shakeToTorchEnabled) {
                 val obs = LifecycleEventObserver { _, event ->
-                    if (event == Lifecycle.Event.ON_RESUME && settings.shakeToTorchEnabled) {
-                        shakeTorchDetector.start()
+                    if (event == Lifecycle.Event.ON_RESUME) {
+                        mediaRepository.refresh()
+                        if (settings.shakeToTorchEnabled) shakeTorchDetector.start()
                     } else if (event == Lifecycle.Event.ON_PAUSE) {
                         shakeTorchDetector.stop()
                     }
@@ -299,7 +300,15 @@ class MainActivity : FragmentActivity() {
                                     onMediaClick = { overlay = HomeOverlay.MUSIC_PLAYER }
                                 )
 
-                                when (overlay) {
+                                AnimatedContent(
+                                    targetState = overlay,
+                                    transitionSpec = {
+                                        fadeIn(tween(200, easing = FastOutSlowInEasing)) togetherWith
+                                            fadeOut(tween(180, easing = FastOutSlowInEasing))
+                                    },
+                                    label = "overlayTransition"
+                                ) { currentOverlay ->
+                                    when (currentOverlay) {
                                     HomeOverlay.NONE -> Unit
                                     HomeOverlay.CONTROL_CENTER -> {
                                         ControlCenterOverlay(
@@ -452,7 +461,7 @@ class MainActivity : FragmentActivity() {
                         EdgeQuickActionArc(
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
-                                .padding(bottom = 120.dp)
+                                .padding(bottom = 160.dp)
                         )
                     }
 

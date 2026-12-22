@@ -1,5 +1,6 @@
 package com.obsidian.launcher.ui.theme
 
+import android.graphics.Typeface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -31,37 +32,39 @@ private val ObsidianColorScheme = darkColorScheme(
     outline = ObsidianColors.HairlineSilver
 )
 
+private val CleanSansFamily = FontFamily(Typeface.create("sans-serif", Typeface.NORMAL))
+
 private val ObsidianTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = CleanSansFamily,
         fontWeight = FontWeight.Light,
         fontSize = 68.sp,
         letterSpacing = (-1.5).sp,
         color = ObsidianColors.LuminousWhite
     ),
     headlineMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = CleanSansFamily,
         fontWeight = FontWeight.Light,
         fontSize = 26.sp,
         letterSpacing = 0.5.sp,
         color = ObsidianColors.LuminousWhite
     ),
     titleMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = CleanSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         letterSpacing = 0.2.sp,
         color = ObsidianColors.LuminousWhite
     ),
     bodyMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = CleanSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         letterSpacing = 0.2.sp,
         color = ObsidianColors.HairlineSilver
     ),
     labelMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = CleanSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         letterSpacing = 1.2.sp,

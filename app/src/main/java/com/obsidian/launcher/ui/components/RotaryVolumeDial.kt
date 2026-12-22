@@ -78,19 +78,28 @@ fun RotaryVolumeDial(
     val haptics = LocalHapticFeedback.current
     var secondsLeft by remember(holdSeconds) { mutableIntStateOf(holdSeconds) }
     var mixerExpanded by remember { mutableStateOf(false) }
+    var fastHideAfterDrag by remember { mutableStateOf(false) }
     val currentVolume by rememberUpdatedState(volumePercent)
 
-    // Auto-hide timer that resets on every button press, drag, or tap
-    LaunchedEffect(visible, interactionTrigger, holdSeconds) {
+    // Auto-hide timer: holdSeconds on hardware press, 1800ms after finger drag release
+    LaunchedEffect(visible, interactionTrigger, holdSeconds, fastHideAfterDrag) {
         if (visible) {
-            for (sec in holdSeconds downTo 1) {
-                secondsLeft = sec
-                delay(1000L)
+            if (fastHideAfterDrag && !mixerExpanded) {
+                secondsLeft = 2
+                delay(1800L)
+                fastHideAfterDrag = false
+                onDismiss()
+            } else {
+                for (sec in holdSeconds downTo 1) {
+                    secondsLeft = sec
+                    delay(1000L)
+                }
+                mixerExpanded = false
+                onDismiss()
             }
-            mixerExpanded = false
-            onDismiss()
         } else {
             mixerExpanded = false
+            fastHideAfterDrag = false
         }
     }
 
@@ -171,6 +180,11 @@ fun RotaryVolumeDial(
                 detectVerticalDragGestures(
                     onDragStart = {
                         accumulatedDelta = 0f
+                        fastHideAfterDrag = false
+                        onInteraction()
+                    },
+                    onDragEnd = {
+                        fastHideAfterDrag = true
                         onInteraction()
                     }
                 ) { change, dragAmount ->

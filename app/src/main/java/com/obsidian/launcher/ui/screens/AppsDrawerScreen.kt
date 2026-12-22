@@ -167,6 +167,19 @@ fun AppsDrawerScreen(
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
+                        if (query.isNotEmpty()) {
+                            IconButton(
+                                onClick = { query = "" },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "Clear Search",
+                                    tint = ObsidianColors.HairlineSilver,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
                     }
                 }
 

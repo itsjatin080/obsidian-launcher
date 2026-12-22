@@ -3,10 +3,12 @@ package com.obsidian.launcher.services
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
+import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.view.KeyEvent
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -63,8 +65,22 @@ class MediaSessionRepository(private val context: Context) {
         activeController = null
     }
 
+    fun refresh() {
+        runCatching {
+            val controllers = sessionManager?.getActiveSessions(listenerComponent)
+            attachController(controllers?.firstOrNull())
+        }
+    }
+
     fun togglePlayPause() {
-        val controller = activeController ?: return
+        val controller = activeController
+        if (controller == null) {
+            val am = context.getSystemService(AudioManager::class.java)
+            am?.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY))
+            am?.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY))
+            refresh()
+            return
+        }
         val state = controller.playbackState?.state
         if (state == PlaybackState.STATE_PLAYING) {
             controller.transportControls.pause()
