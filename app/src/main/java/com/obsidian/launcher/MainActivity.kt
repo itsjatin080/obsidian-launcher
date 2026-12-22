@@ -182,7 +182,6 @@ class MainActivity : FragmentActivity() {
 
             LaunchedEffect(isGameActive) {
                 if (isGameActive) {
-                    antiPeekAnalyzer.stop()
                     shakeTorchDetector.stop()
                 }
             }
