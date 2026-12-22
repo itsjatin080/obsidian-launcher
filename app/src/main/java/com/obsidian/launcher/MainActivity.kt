@@ -57,14 +57,19 @@ import com.obsidian.launcher.services.AntiPeekMode
 import com.obsidian.launcher.services.AppEntry
 import com.obsidian.launcher.services.AppLockRepository
 import com.obsidian.launcher.services.AppRepository
+import com.obsidian.launcher.services.DialSide
+import com.obsidian.launcher.services.FocusRepository
+import com.obsidian.launcher.services.FolderRepository
 import com.obsidian.launcher.services.MediaSessionRepository
 import com.obsidian.launcher.services.NotificationRepository
 import com.obsidian.launcher.services.NotificationVaultRepository
+import com.obsidian.launcher.services.ObsidianSettingsRepository
 import com.obsidian.launcher.services.ObsidianVolumeAccessibilityService
 import com.obsidian.launcher.ui.components.ControlCenterOverlay
 import com.obsidian.launcher.ui.components.EdgeQuickActionArc
 import com.obsidian.launcher.ui.components.RotaryVolumeDial
 import com.obsidian.launcher.ui.screens.AppsDrawerScreen
+import com.obsidian.launcher.ui.screens.FocusModeScreen
 import com.obsidian.launcher.ui.screens.FuzzySearchScreen
 import com.obsidian.launcher.ui.screens.HomeScreen
 import com.obsidian.launcher.ui.screens.MusicPlayerScreen
@@ -72,6 +77,7 @@ import com.obsidian.launcher.ui.screens.NotificationVaultScreen
 import com.obsidian.launcher.ui.screens.OledChargingScreen
 import com.obsidian.launcher.ui.screens.SetupWizardScreen
 import com.obsidian.launcher.ui.screens.SplashScreen
+import com.obsidian.launcher.ui.screens.SystemSettingsScreen
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import com.obsidian.launcher.ui.theme.ObsidianTheme
 import kotlin.math.roundToInt
@@ -88,7 +94,9 @@ private enum class HomeOverlay {
     APPS_DRAWER,
     FUZZY_SEARCH,
     MUSIC_PLAYER,
-    NOTIFICATION_VAULT
+    NOTIFICATION_VAULT,
+    FOCUS_MODE,
+    SYSTEM_SETTINGS
 }
 
 class MainActivity : FragmentActivity() {
@@ -116,6 +124,9 @@ class MainActivity : FragmentActivity() {
         volumePercent = readMusicVolumePercent()
         AppLockRepository.init(this)
         NotificationVaultRepository.init(this)
+        ObsidianSettingsRepository.init(this)
+        FocusRepository.init(this)
+        FolderRepository.init(this)
         mediaRepository = MediaSessionRepository(this)
         mediaRepository.start()
 
@@ -138,6 +149,7 @@ class MainActivity : FragmentActivity() {
             val notifications by NotificationRepository.notifications.collectAsState()
             val vaultEntries by NotificationVaultRepository.entries.collectAsState()
             val mediaState by mediaRepository.mediaState.collectAsState()
+            val settings by ObsidianSettingsRepository.settings.collectAsState()
             val lifecycleOwner = LocalLifecycleOwner.current
 
             DisposableEffect(Unit) {
@@ -284,6 +296,21 @@ class MainActivity : FragmentActivity() {
                                             onPlayPause = { mediaRepository.togglePlayPause() },
                                             onSkipNext = { mediaRepository.skipNext() },
                                             onOpenMusicPlayer = { overlay = HomeOverlay.MUSIC_PLAYER },
+                                            onOpenSystemSettings = { overlay = HomeOverlay.SYSTEM_SETTINGS },
+                                            onDismiss = { overlay = HomeOverlay.NONE }
+                                        )
+                                    }
+
+                                    HomeOverlay.FOCUS_MODE -> {
+                                        FocusModeScreen(
+                                            apps = apps,
+                                            onDismiss = { overlay = HomeOverlay.NONE }
+                                        )
+                                    }
+
+                                    HomeOverlay.SYSTEM_SETTINGS -> {
+                                        SystemSettingsScreen(
+                                            onOpenFocusMode = { overlay = HomeOverlay.FOCUS_MODE },
                                             onDismiss = { overlay = HomeOverlay.NONE }
                                         )
                                     }
@@ -329,6 +356,7 @@ class MainActivity : FragmentActivity() {
                         visible = dialVisible,
                         volumePercent = volumePercent,
                         interactionTrigger = dialInteractionTrigger,
+                        holdSeconds = settings.dialHoldSeconds,
                         onVolumeChange = { newPercent ->
                             setMusicVolumePercent(newPercent)
                             volumePercent = newPercent
@@ -338,7 +366,9 @@ class MainActivity : FragmentActivity() {
                             dialInteractionTrigger = System.currentTimeMillis()
                         },
                         onDismiss = { dialVisible = false },
-                        modifier = Modifier.align(Alignment.CenterEnd)
+                        modifier = Modifier.align(
+                            if (settings.dialSide == DialSide.LEFT) Alignment.CenterStart else Alignment.CenterEnd
+                        )
                     )
 
                     if (route == LauncherRoute.HOME && overlay == HomeOverlay.NONE) {
@@ -349,7 +379,7 @@ class MainActivity : FragmentActivity() {
                         )
                     }
 
-                    if (chargingScreenActive) {
+                    if (chargingScreenActive && settings.oledChargingEnabled) {
                         OledChargingScreen(
                             batteryPercent = chargingBatteryPct,
                             chargingLabel = "CHARGING",

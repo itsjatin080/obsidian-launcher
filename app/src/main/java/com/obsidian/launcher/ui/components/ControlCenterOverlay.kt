@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.services.AntiPeekMode
 import com.obsidian.launcher.services.MediaState
+import com.obsidian.launcher.services.ShizukuHelper
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlin.math.roundToInt
 
@@ -70,9 +71,11 @@ fun ControlCenterOverlay(
     onPlayPause: () -> Unit,
     onSkipNext: () -> Unit,
     onOpenMusicPlayer: () -> Unit,
+    onOpenSystemSettings: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val shizukuInstalled = remember { ShizukuHelper.isShizukuInstalled(context) }
     val audioManager = remember { context.getSystemService(AudioManager::class.java) }
     val cameraManager = remember { context.getSystemService(CameraManager::class.java) }
 
@@ -104,17 +107,30 @@ fun ControlCenterOverlay(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Control Center",
+                text = if (shizukuInstalled) "Control Center • Shizuku Ready" else "Control Center",
                 color = ObsidianColors.LuminousWhite,
-                fontSize = 22.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Light
             )
-            IconButton(onClick = onDismiss) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = "Close",
-                    tint = ObsidianColors.HairlineSilver
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SmokedGlassSurface(
+                    shape = CircleShape,
+                    onClick = onOpenSystemSettings
+                ) {
+                    Text(
+                        text = "System",
+                        color = ObsidianColors.HairlineSilver,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Close",
+                        tint = ObsidianColors.HairlineSilver
+                    )
+                }
             }
         }
 

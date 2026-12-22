@@ -1,5 +1,7 @@
 package com.obsidian.launcher.ui.components
 
+import android.media.AudioManager
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -11,17 +13,27 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -36,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -53,23 +66,30 @@ fun RotaryVolumeDial(
     visible: Boolean,
     volumePercent: Int,
     interactionTrigger: Long,
+    holdSeconds: Int = 5,
     onVolumeChange: (Int) -> Unit,
     onInteraction: () -> Unit = {},
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val audioManager = remember { context.getSystemService(AudioManager::class.java) }
     val haptics = LocalHapticFeedback.current
-    var secondsLeft by remember { mutableIntStateOf(5) }
+    var secondsLeft by remember(holdSeconds) { mutableIntStateOf(holdSeconds) }
+    var mixerExpanded by remember { mutableStateOf(false) }
     val currentVolume by rememberUpdatedState(volumePercent)
 
-    // 5000ms auto-hide timer that resets on every button press, drag, or tap
-    LaunchedEffect(visible, interactionTrigger) {
+    // Auto-hide timer that resets on every button press, drag, or tap
+    LaunchedEffect(visible, interactionTrigger, holdSeconds) {
         if (visible) {
-            for (sec in 5 downTo 1) {
+            for (sec in holdSeconds downTo 1) {
                 secondsLeft = sec
                 delay(1000L)
             }
+            mixerExpanded = false
             onDismiss()
+        } else {
+            mixerExpanded = false
         }
     }
 
@@ -103,13 +123,34 @@ fun RotaryVolumeDial(
         )
     }
 
-    Box(
-        modifier = modifier
-            .graphicsLayer {
-                translationX = slideProgress * size.width
-                alpha = (1f - slideProgress).coerceIn(0f, 1f)
+    Row(
+        modifier = modifier.graphicsLayer {
+            translationX = slideProgress * 400f
+            alpha = (1f - slideProgress).coerceIn(0f, 1f)
+        },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        AnimatedVisibility(visible = mixerExpanded) {
+            SmokedGlassSurface(
+                modifier = Modifier.width(210.dp),
+                shape = RoundedCornerShape(22.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    MixerSlider("Media", AudioManager.STREAM_MUSIC, audioManager, onInteraction)
+                    MixerSlider("Ring", AudioManager.STREAM_RING, audioManager, onInteraction)
+                    MixerSlider("Alarm", AudioManager.STREAM_ALARM, audioManager, onInteraction)
+                    MixerSlider("Notif", AudioManager.STREAM_NOTIFICATION, audioManager, onInteraction)
+                }
             }
-            .size(width = 124.dp, height = 240.dp)
+        }
+
+        Box(
+            modifier = Modifier
+                .size(width = 124.dp, height = 240.dp)
             .clip(dialShape)
             .background(ObsidianColors.SmokedGlass.copy(alpha = 0.88f))
             .border(width = 0.8.dp, brush = topLitBorder, shape = dialShape)
@@ -217,6 +258,66 @@ fun RotaryVolumeDial(
                     fontWeight = FontWeight.Normal
                 )
             }
+            Spacer(modifier = Modifier.height(6.dp))
+            IconButton(
+                onClick = {
+                    onInteraction()
+                    mixerExpanded = !mixerExpanded
+                },
+                modifier = Modifier.size(28.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Tune,
+                    contentDescription = "Volume Mixer",
+                    tint = if (mixerExpanded) ObsidianColors.LuminousWhite else ObsidianColors.HairlineSilver,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
+    }
+    }
+}
+
+@Composable
+private fun MixerSlider(
+    label: String,
+    stream: Int,
+    audioManager: AudioManager?,
+    onInteraction: () -> Unit
+) {
+    val haptics = LocalHapticFeedback.current
+    val max = remember(stream) { audioManager?.getStreamMaxVolume(stream)?.coerceAtLeast(1) ?: 15 }
+    var pct by remember(stream) {
+        val cur = audioManager?.getStreamVolume(stream) ?: 0
+        mutableIntStateOf(((cur.toFloat() / max.toFloat()) * 100f).roundToInt().coerceIn(0, 100))
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(text = label, color = ObsidianColors.HairlineSilver, fontSize = 11.sp)
+            Text(text = "$pct%", color = ObsidianColors.LuminousWhite, fontSize = 11.sp)
+        }
+        Slider(
+            value = pct / 100f,
+            onValueChange = { v ->
+                onInteraction()
+                val nextPct = (v * 100f).roundToInt().coerceIn(0, 100)
+                if (nextPct != pct) {
+                    pct = nextPct
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val target = ((nextPct / 100f) * max).roundToInt().coerceIn(0, max)
+                    runCatching { audioManager?.setStreamVolume(stream, target, 0) }
+                }
+            },
+            modifier = Modifier.height(24.dp),
+            colors = SliderDefaults.colors(
+                thumbColor = ObsidianColors.LuminousWhite,
+                activeTrackColor = ObsidianColors.LuminousWhite,
+                inactiveTrackColor = ObsidianColors.HairlineSilver.copy(alpha = 0.25f)
+            )
+        )
     }
 }
