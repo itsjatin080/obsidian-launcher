@@ -540,6 +540,7 @@ class MainActivity : FragmentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         mediaRepository.stop()
+        com.obsidian.launcher.services.VoiceAgentManager.release()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {

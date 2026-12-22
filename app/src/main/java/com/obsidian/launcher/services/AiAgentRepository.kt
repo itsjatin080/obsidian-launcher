@@ -20,6 +20,7 @@ import java.net.URL
 @Immutable
 data class AiAgentState(
     val enabled: Boolean = false,
+    val wakeWordEnabled: Boolean = false,
     val apiKey: String = "",
     val connectionStatus: String = "Not Connected",
     val isRunning: Boolean = false,
@@ -56,12 +57,23 @@ object AiAgentRepository {
         }
         prefs = sp
         val enabled = sp.getBoolean("ai_enabled", false)
+        val wakeWord = sp.getBoolean("ai_wake_word", false)
         val key = sp.getString("gemini_key", "").orEmpty()
         _state.value = AiAgentState(
             enabled = enabled,
+            wakeWordEnabled = wakeWord,
             apiKey = key,
             connectionStatus = if (key.isNotBlank()) "Saved" else "Not Connected"
         )
+    }
+
+    fun setWakeWordEnabled(enabled: Boolean) {
+        _state.value = _state.value.copy(wakeWordEnabled = enabled)
+        prefs?.edit()?.putBoolean("ai_wake_word", enabled)?.apply()
+    }
+
+    fun setStatus(text: String) {
+        _state.value = _state.value.copy(isRunning = true, currentStepText = text)
     }
 
     fun setEnabled(enabled: Boolean) {

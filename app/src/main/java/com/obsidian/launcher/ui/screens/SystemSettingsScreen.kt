@@ -419,6 +419,20 @@ fun SystemSettingsScreen(
                             Text("Test & Connect", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
                         }
                     }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("\"Hey Obsidian\" Wake Word", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                            Text("Listens when enabled; auto-pauses during games & calls", color = ObsidianColors.HairlineSilver, fontSize = 11.sp)
+                        }
+                        Switch(
+                            checked = aiState.wakeWordEnabled,
+                            onCheckedChange = { AiAgentRepository.setWakeWordEnabled(it) }
+                        )
+                    }
                 }
             }
         }
