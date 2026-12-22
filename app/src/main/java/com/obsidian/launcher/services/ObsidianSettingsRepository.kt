@@ -11,6 +11,7 @@ import org.json.JSONObject
 
 enum class DialSide { RIGHT, LEFT }
 enum class ClockStyle { STACKED, CENTERED, COMPACT }
+enum class DoubleTapAction { LOCK, SEARCH, NONE }
 
 data class ObsidianSettings(
     val dialSide: DialSide = DialSide.RIGHT,
@@ -23,7 +24,9 @@ data class ObsidianSettings(
     val dimOverlay: Float = 0f,
     val routineChargerStandby: Boolean = true,
     val routineBluetoothMusic: Boolean = false,
-    val routineNightWindDown: Boolean = false
+    val routineNightWindDown: Boolean = false,
+    val doubleTapAction: DoubleTapAction = DoubleTapAction.LOCK,
+    val shakeToTorchEnabled: Boolean = false
 )
 
 object ObsidianSettingsRepository {
@@ -50,8 +53,22 @@ object ObsidianSettingsRepository {
             dimOverlay = sp.getFloat("dim_overlay", 0f).coerceIn(0f, 0.8f),
             routineChargerStandby = sp.getBoolean("routine_charger", true),
             routineBluetoothMusic = sp.getBoolean("routine_bt", false),
-            routineNightWindDown = sp.getBoolean("routine_night", false)
+            routineNightWindDown = sp.getBoolean("routine_night", false),
+            doubleTapAction = runCatching {
+                DoubleTapAction.valueOf(sp.getString("double_tap", "LOCK") ?: "LOCK")
+            }.getOrDefault(DoubleTapAction.LOCK),
+            shakeToTorchEnabled = sp.getBoolean("shake_torch", false)
         )
+    }
+
+    fun setDoubleTapAction(action: DoubleTapAction) {
+        _settings.value = _settings.value.copy(doubleTapAction = action)
+        prefs?.edit()?.putString("double_tap", action.name)?.apply()
+    }
+
+    fun setShakeToTorchEnabled(enabled: Boolean) {
+        _settings.value = _settings.value.copy(shakeToTorchEnabled = enabled)
+        prefs?.edit()?.putBoolean("shake_torch", enabled)?.apply()
     }
 
     fun setClockStyle(style: ClockStyle) {

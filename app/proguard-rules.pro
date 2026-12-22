@@ -1,1 +1,11 @@
-# Add project specific ProGuard rules here.
+-keep class com.obsidian.launcher.services.ObsidianVolumeAccessibilityService { *; }
+-keep class com.obsidian.launcher.services.ObsidianNotificationListenerService { *; }
+-keep class com.obsidian.launcher.crash.CrashRecoveryActivity { *; }
+
+-keep class com.google.mlkit.vision.face.** { *; }
+-dontwarn com.google.mlkit.**
+
+-keep class androidx.biometric.** { *; }
+-keepclassmembers class * implements android.os.Parcelable {
+    public static final android.os.Parcelable$Creator *;
+}

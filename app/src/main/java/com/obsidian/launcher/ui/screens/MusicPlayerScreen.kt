@@ -1,6 +1,9 @@
 package com.obsidian.launcher.ui.screens
 
 import android.content.Intent
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.media.audiofx.AudioEffect
 import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -65,6 +68,15 @@ fun MusicPlayerScreen(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val audioManager = remember { context.getSystemService(AudioManager::class.java) }
+    val outputLabel = remember {
+        val devices = audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS).orEmpty()
+        when {
+            devices.any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == AudioDeviceInfo.TYPE_BLE_HEADSET } -> "Bluetooth Audio"
+            devices.any { it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET || it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || it.type == AudioDeviceInfo.TYPE_USB_HEADSET } -> "Wired / USB Audio"
+            else -> "Phone Speaker"
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -240,32 +252,55 @@ fun MusicPlayerScreen(
             }
         }
 
-        SmokedGlassSurface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
-            shape = CircleShape,
-            onClick = {
-                context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+            SmokedGlassSurface(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp),
+                shape = CircleShape,
+                onClick = {
+                    context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                }
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Speaker,
-                    contentDescription = "Audio Output",
-                    tint = ObsidianColors.HairlineSilver,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.size(8.dp))
-                Text(
-                    text = "Audio Output",
-                    color = ObsidianColors.HairlineSilver,
-                    fontSize = 13.sp
-                )
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Speaker,
+                        contentDescription = "Audio Output",
+                        tint = ObsidianColors.HairlineSilver,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.size(8.dp))
+                    Text(
+                        text = outputLabel,
+                        color = ObsidianColors.HairlineSilver,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+
+            SmokedGlassSurface(
+                modifier = Modifier
+                    .height(48.dp),
+                shape = CircleShape,
+                onClick = {
+                    runCatching {
+                        context.startActivity(Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL))
+                    }
+                }
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("EQ", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                }
             }
         }
     }

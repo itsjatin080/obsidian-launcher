@@ -11,11 +11,16 @@ class ObsidianApplication : Application() {
         super.onCreate()
         val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            val trace = throwable.stackTraceToString().take(2000)
             Log.e("ObsidianCrash", "Uncaught exception on ${thread.name}", throwable)
             runCatching {
+                getSharedPreferences("obsidian_crash", MODE_PRIVATE)
+                    .edit()
+                    .putString("last_crash", trace)
+                    .apply()
                 val intent = Intent(this, CrashRecoveryActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                    putExtra(CrashRecoveryActivity.EXTRA_ERROR, throwable.stackTraceToString().take(1500))
+                    putExtra(CrashRecoveryActivity.EXTRA_ERROR, trace.take(1500))
                 }
                 startActivity(intent)
             }.onFailure {

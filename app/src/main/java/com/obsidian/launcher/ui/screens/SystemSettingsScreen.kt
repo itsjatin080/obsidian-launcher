@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.services.ClockStyle
 import com.obsidian.launcher.services.DialSide
+import com.obsidian.launcher.services.DoubleTapAction
 import com.obsidian.launcher.services.ObsidianSettingsRepository
 import com.obsidian.launcher.ui.components.SmokedGlassSurface
 import com.obsidian.launcher.ui.theme.ObsidianColors
@@ -46,6 +47,7 @@ import com.obsidian.launcher.ui.theme.ObsidianColors
 @Composable
 fun SystemSettingsScreen(
     onOpenFocusMode: () -> Unit,
+    onOpenDiagnostics: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -288,6 +290,57 @@ fun SystemSettingsScreen(
                         onCheckedChange = { ObsidianSettingsRepository.setRoutineNightWindDown(it) }
                     )
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Shake-to-Torch", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Switch(
+                        checked = settings.shakeToTorchEnabled,
+                        onCheckedChange = { ObsidianSettingsRepository.setShakeToTorchEnabled(it) }
+                    )
+                }
+            }
+        }
+
+        // Double-Tap Home Gesture & Diagnostics
+        SmokedGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            onClick = {
+                val next = when (settings.doubleTapAction) {
+                    DoubleTapAction.LOCK -> DoubleTapAction.SEARCH
+                    DoubleTapAction.SEARCH -> DoubleTapAction.NONE
+                    DoubleTapAction.NONE -> DoubleTapAction.LOCK
+                }
+                ObsidianSettingsRepository.setDoubleTapAction(next)
+            }
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Double-Tap Home", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
+                Text(settings.doubleTapAction.name, color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
+            }
+        }
+
+        SmokedGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            onClick = onOpenDiagnostics
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Diagnostics & Crash Vault", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
+                Text("Open", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
             }
         }
 

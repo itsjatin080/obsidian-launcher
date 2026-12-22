@@ -62,15 +62,18 @@ import com.obsidian.launcher.services.DialSide
 import com.obsidian.launcher.services.FocusRepository
 import com.obsidian.launcher.services.FolderRepository
 import com.obsidian.launcher.services.MediaSessionRepository
+import com.obsidian.launcher.services.NotificationFilterRepository
 import com.obsidian.launcher.services.NotificationRepository
 import com.obsidian.launcher.services.NotificationVaultRepository
 import com.obsidian.launcher.services.ObsidianSettingsRepository
 import com.obsidian.launcher.services.ObsidianVolumeAccessibilityService
+import com.obsidian.launcher.services.ShakeTorchDetector
 import com.obsidian.launcher.ui.components.ControlCenterOverlay
 import com.obsidian.launcher.ui.components.EdgeQuickActionArc
 import com.obsidian.launcher.ui.components.RotaryVolumeDial
 import com.obsidian.launcher.ui.screens.AppsDrawerScreen
 import com.obsidian.launcher.ui.screens.CalculatorConverterScreen
+import com.obsidian.launcher.ui.screens.DiagnosticsScreen
 import com.obsidian.launcher.ui.screens.FocusModeScreen
 import com.obsidian.launcher.ui.screens.FuzzySearchScreen
 import com.obsidian.launcher.ui.screens.HomeScreen
@@ -105,7 +108,8 @@ private enum class HomeOverlay {
     STANDBY_CLOCK,
     NOTES_CLIPBOARD,
     CALCULATOR,
-    SCREEN_TIME
+    SCREEN_TIME,
+    DIAGNOSTICS
 }
 
 class MainActivity : FragmentActivity() {
@@ -137,6 +141,7 @@ class MainActivity : FragmentActivity() {
         FocusRepository.init(this)
         FolderRepository.init(this)
         ClipboardNotesRepository.init(this)
+        NotificationFilterRepository.init(this)
         mediaRepository = MediaSessionRepository(this)
         mediaRepository.start()
 
@@ -160,7 +165,22 @@ class MainActivity : FragmentActivity() {
             val vaultEntries by NotificationVaultRepository.entries.collectAsState()
             val mediaState by mediaRepository.mediaState.collectAsState()
             val settings by ObsidianSettingsRepository.settings.collectAsState()
-            val lifecycleOwner = LocalLifecycleOwner.current
+            val shakeTorchDetector = remember { ShakeTorchDetector(this) }
+
+            DisposableEffect(lifecycleOwner, settings.shakeToTorchEnabled) {
+                val obs = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME && settings.shakeToTorchEnabled) {
+                        shakeTorchDetector.start()
+                    } else if (event == Lifecycle.Event.ON_PAUSE) {
+                        shakeTorchDetector.stop()
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(obs)
+                onDispose {
+                    lifecycleOwner.lifecycle.removeObserver(obs)
+                    shakeTorchDetector.stop()
+                }
+            }
 
             DisposableEffect(Unit) {
                 val powerReceiver = object : BroadcastReceiver() {
@@ -321,8 +341,13 @@ class MainActivity : FragmentActivity() {
                                     HomeOverlay.SYSTEM_SETTINGS -> {
                                         SystemSettingsScreen(
                                             onOpenFocusMode = { overlay = HomeOverlay.FOCUS_MODE },
+                                            onOpenDiagnostics = { overlay = HomeOverlay.DIAGNOSTICS },
                                             onDismiss = { overlay = HomeOverlay.NONE }
                                         )
+                                    }
+
+                                    HomeOverlay.DIAGNOSTICS -> {
+                                        DiagnosticsScreen(onDismiss = { overlay = HomeOverlay.NONE })
                                     }
 
                                     HomeOverlay.APPS_DRAWER -> {
