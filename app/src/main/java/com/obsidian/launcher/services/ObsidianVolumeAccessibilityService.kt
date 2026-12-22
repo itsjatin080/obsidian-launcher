@@ -47,6 +47,9 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
     private var islandView: ComposeView? = null
     private var isIslandAttached = false
 
+    private var shieldView: ComposeView? = null
+    private var isShieldAttached = false
+
     private var dialVisible by mutableStateOf(false)
     private var volumePercent by mutableIntStateOf(50)
     private var interactionTrigger by mutableLongStateOf(0L)
@@ -104,6 +107,7 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         removeOverlay()
         removeIslandOverlay()
+        hideAntiPeekShield()
         lifecycleOwner.onDestroy()
         if (instance === this) instance = null
         return super.onUnbind(intent)
@@ -268,6 +272,45 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
             private set
 
         fun isEnabled(): Boolean = instance != null
+
+        fun showAntiPeekShield() {
+            val s = instance ?: return
+            if (s.isShieldAttached) return
+            val view = ComposeView(s).apply {
+                setViewTreeLifecycleOwner(s.lifecycleOwner)
+                setViewTreeSavedStateRegistryOwner(s.lifecycleOwner)
+                setContent {
+                    ObsidianTheme {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(com.obsidian.launcher.ui.theme.ObsidianColors.PitchBlack)
+                        )
+                    }
+                }
+            }
+            val params = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.OPAQUE
+            )
+            runCatching {
+                s.windowManager.addView(view, params)
+                s.shieldView = view
+                s.isShieldAttached = true
+            }
+        }
+
+        fun hideAntiPeekShield() {
+            val s = instance ?: return
+            if (s.isShieldAttached && s.shieldView != null) {
+                runCatching { s.windowManager.removeViewImmediate(s.shieldView) }
+                s.shieldView = null
+                s.isShieldAttached = false
+            }
+        }
 
         fun lockScreen(): Boolean {
             val service = instance ?: return false

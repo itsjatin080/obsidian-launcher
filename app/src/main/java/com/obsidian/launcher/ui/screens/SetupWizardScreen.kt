@@ -1,9 +1,11 @@
 package com.obsidian.launcher.ui.screens
 
+import android.Manifest
 import android.app.WallpaperManager
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -27,8 +29,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -47,10 +51,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.obsidian.launcher.services.ObsidianVolumeAccessibilityService
+import com.obsidian.launcher.services.ScreenTimeRepository
 import com.obsidian.launcher.ui.components.SmokedGlassSurface
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlinx.coroutines.Dispatchers
@@ -71,6 +77,27 @@ fun SetupWizardScreen(
     var isBatteryUnrestricted by remember { mutableStateOf(checkBatteryUnrestricted(context)) }
     var isAccessibilityEnabled by remember { mutableStateOf(ObsidianVolumeAccessibilityService.isEnabled()) }
     var isHeadsUpSilenced by remember { mutableStateOf(checkHeadsUpSilenced(context)) }
+    var isUsageAccess by remember { mutableStateOf(ScreenTimeRepository.hasUsageAccess(context)) }
+    var runtimeGrantedCount by remember { mutableStateOf(countGrantedRuntime(context)) }
+
+    val runtimePerms = remember {
+        buildList {
+            add(Manifest.permission.CAMERA)
+            add(Manifest.permission.RECORD_AUDIO)
+            add(Manifest.permission.ACCESS_COARSE_LOCATION)
+            add(Manifest.permission.CALL_PHONE)
+            add(Manifest.permission.READ_CONTACTS)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }.toTypedArray()
+    }
+
+    val runtimeLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        runtimeGrantedCount = countGrantedRuntime(context)
+    }
 
     val roleLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -86,6 +113,8 @@ fun SetupWizardScreen(
                 isBatteryUnrestricted = checkBatteryUnrestricted(context)
                 isAccessibilityEnabled = ObsidianVolumeAccessibilityService.isEnabled()
                 isHeadsUpSilenced = checkHeadsUpSilenced(context)
+                isUsageAccess = ScreenTimeRepository.hasUsageAccess(context)
+                runtimeGrantedCount = countGrantedRuntime(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -101,14 +130,39 @@ fun SetupWizardScreen(
             .padding(horizontal = 24.dp, vertical = 28.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Column {
-            Text(
-                text = "Setup Obsidian",
-                color = ObsidianColors.LuminousWhite,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Light,
-                letterSpacing = 0.5.sp
-            )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+        ) {
+            val readyCount = listOf(
+                isDefaultHome,
+                isWallpaperApplied,
+                isNotificationAccess,
+                isBatteryUnrestricted,
+                isAccessibilityEnabled
+            ).count { it }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Setup Obsidian",
+                    color = ObsidianColors.LuminousWhite,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Light,
+                    letterSpacing = 0.5.sp
+                )
+                SmokedGlassSurface(shape = CircleShape) {
+                    Text(
+                        text = "$readyCount / 5 Ready",
+                        color = ObsidianColors.LuminousWhite,
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "Grant essential permissions for a seamless home experience.",
@@ -116,7 +170,16 @@ fun SetupWizardScreen(
                 fontSize = 14.sp
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+
+            SetupRow(
+                title = "Grant Runtime Permissions",
+                subtitle = "$runtimeGrantedCount / ${runtimePerms.size} granted (Camera, Mic, Contacts, Call, Location)",
+                isDone = runtimeGrantedCount == runtimePerms.size,
+                onClick = { runtimeLauncher.launch(runtimePerms) }
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
 
             SetupRow(
                 title = "Default Home App",
@@ -293,6 +356,22 @@ private fun checkHeadsUpSilenced(context: Context): Boolean {
     return runCatching {
         Settings.Global.getInt(context.contentResolver, "heads_up_notifications_enabled", 1) == 0
     }.getOrDefault(false)
+}
+
+private fun countGrantedRuntime(context: Context): Int {
+    val list = mutableListOf(
+        Manifest.permission.CAMERA,
+        Manifest.permission.RECORD_AUDIO,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+        Manifest.permission.CALL_PHONE,
+        Manifest.permission.READ_CONTACTS
+    )
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        list.add(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    return list.count {
+        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+    }
 }
 
 private suspend fun applyOledMountainWallpaper(context: Context): Boolean =
