@@ -171,6 +171,7 @@ class MainActivity : FragmentActivity() {
             val vaultEntries by NotificationVaultRepository.entries.collectAsState()
             val mediaState by mediaRepository.mediaState.collectAsState()
             val settings by ObsidianSettingsRepository.settings.collectAsState()
+            val lifecycleOwner = LocalLifecycleOwner.current
             val shakeTorchDetector = remember { ShakeTorchDetector(this) }
 
             DisposableEffect(lifecycleOwner, settings.shakeToTorchEnabled) {
