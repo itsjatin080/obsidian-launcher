@@ -45,11 +45,20 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.LauncherLockActivity
+import com.obsidian.launcher.link.ObsidianLinkStore
+import com.obsidian.launcher.services.AppLockRepository
 import com.obsidian.launcher.services.ClockStyle
 import com.obsidian.launcher.services.DialSide
 import com.obsidian.launcher.services.DoubleTapAction
+import com.obsidian.launcher.services.EyeDistanceGuard
+import com.obsidian.launcher.services.FaceProfileManager
 import com.obsidian.launcher.services.ObsidianKeepAliveService
 import com.obsidian.launcher.services.ObsidianSettingsRepository
+import com.obsidian.launcher.services.ObsidianVolumeAccessibilityService
+import com.obsidian.launcher.services.PrivacySettingsRepository
+import com.obsidian.launcher.services.SensorGuardManager
+import com.obsidian.launcher.services.TimerRepository
 import com.obsidian.launcher.ui.components.SmokedGlassSurface
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlinx.coroutines.launch
@@ -58,10 +67,19 @@ import kotlinx.coroutines.launch
 fun SystemSettingsScreen(
     onOpenFocusMode: () -> Unit,
     onOpenDiagnostics: () -> Unit = {},
+    onOpenObsidianLink: () -> Unit = {},
+    onOpenLockedNotes: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
     val settings by ObsidianSettingsRepository.settings.collectAsState()
+    val strictBio by AppLockRepository.strictBiometric.collectAsState()
+    val cooldownMin by AppLockRepository.cooldownMinutes.collectAsState()
+    val eyeState by EyeDistanceGuard.state.collectAsState()
+    val privacyState by PrivacySettingsRepository.state.collectAsState()
+    val myLinkId by ObsidianLinkStore.myId.collectAsState()
+    val faceProfiles by FaceProfileManager.profiles.collectAsState()
+    val ownerSettingsLock by FaceProfileManager.ownerOnlySettingsLock.collectAsState()
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -354,6 +372,226 @@ fun SystemSettingsScreen(
                     Text("Live permissions, RAM, Hz & crash logs", color = ObsidianColors.HairlineSilver, fontSize = 11.sp)
                 }
                 Text("Open", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
+            }
+        }
+
+        // Obsidian Link & Security & Privacy
+        SmokedGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            onClick = onOpenObsidianLink
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Obsidian Link (P2P Calls & Chat)", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
+                    Text("ID: $myLinkId", color = ObsidianColors.HairlineSilver, fontSize = 11.sp)
+                }
+                Text("Open", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
+            }
+        }
+
+        SmokedGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text("Security & Privacy", color = ObsidianColors.HairlineSilver, fontSize = 11.sp, letterSpacing = 1.2.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Strict Biometric Mode", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Switch(checked = strictBio, onCheckedChange = { AppLockRepository.setStrictBiometric(it) })
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Security Cooldown", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    SmokedGlassSurface(shape = CircleShape, onClick = { AppLockRepository.cycleCooldownMinutes() }) {
+                        Text(
+                            text = if (cooldownMin == 0) "Off" else "${cooldownMin}m",
+                            color = ObsidianColors.LuminousWhite,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Eye Distance Guard", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Switch(checked = eyeState.enabled, onCheckedChange = { EyeDistanceGuard.setEnabled(it) })
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Eye Guard Sensitivity", color = ObsidianColors.HairlineSilver, fontSize = 12.sp)
+                    SmokedGlassSurface(shape = CircleShape, onClick = { EyeDistanceGuard.cycleSensitivity() }) {
+                        Text(
+                            text = eyeState.sensitivity.label,
+                            color = ObsidianColors.LuminousWhite,
+                            fontSize = 11.sp,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Notification Masking", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Switch(checked = privacyState.notificationMasking, onCheckedChange = { PrivacySettingsRepository.setNotificationMasking(it) })
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Pocket Mistouch Guard", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Switch(checked = privacyState.pocketGuard, onCheckedChange = { PrivacySettingsRepository.setPocketGuard(it) })
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Flip-to-DND", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Switch(checked = privacyState.flipToDnd, onCheckedChange = { PrivacySettingsRepository.setFlipToDnd(it) })
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Charging Limit Alert", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    SmokedGlassSurface(shape = CircleShape, onClick = { PrivacySettingsRepository.cycleChargingLimit() }) {
+                        Text(
+                            text = if (privacyState.chargingLimitPct == 0) "Off" else "${privacyState.chargingLimitPct}%",
+                            color = ObsidianColors.LuminousWhite,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Fine Volume Steps", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    SmokedGlassSurface(shape = CircleShape, onClick = { PrivacySettingsRepository.toggleFineVolumeStep() }) {
+                        Text(
+                            text = "${privacyState.fineVolumeStep}%",
+                            color = ObsidianColors.LuminousWhite,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                SmokedGlassSurface(
+                    modifier = Modifier.fillMaxWidth().height(40.dp),
+                    shape = CircleShape,
+                    onClick = onOpenLockedNotes
+                ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Locked Notes (Keystore)", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                SmokedGlassSurface(
+                    modifier = Modifier.fillMaxWidth().height(40.dp),
+                    shape = CircleShape,
+                    onClick = { context.startActivity(Intent(context, LauncherLockActivity::class.java)) }
+                ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Test Launcher Lock Screen", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                SmokedGlassSurface(
+                    modifier = Modifier.fillMaxWidth().height(40.dp),
+                    shape = CircleShape,
+                    onClick = { ObsidianVolumeAccessibilityService.lockScreen() }
+                ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Instant Screen Lock", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                SmokedGlassSurface(
+                    modifier = Modifier.fillMaxWidth().height(40.dp),
+                    shape = CircleShape,
+                    onClick = { TimerRepository.start(30) }
+                ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Music Sleep Timer (30m)", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                SmokedGlassSurface(
+                    modifier = Modifier.fillMaxWidth().height(40.dp),
+                    shape = CircleShape,
+                    onClick = { SensorGuardManager.setUltraDim(0.45f) }
+                ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Ultra-Dim Night Tint", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Owner-Only Settings Lock", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Switch(checked = ownerSettingsLock, onCheckedChange = { FaceProfileManager.setOwnerOnlySettingsLock(it) })
+                }
+                Text(
+                    text = "Trusted Face Profiles: ${faceProfiles.size} enrolled",
+                    color = ObsidianColors.HairlineSilver,
+                    fontSize = 11.sp
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Relay: Ephemeral Only • Server Storage: 0 Bytes • Trackers: 0",
+                    color = ObsidianColors.HairlineSilver,
+                    fontSize = 10.sp
+                )
+            }
+        }
+
+        // Keep-Alive & Reboot Persistence
+        SmokedGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            onClick = {
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.parse("package:${context.packageName}")
+                }
+                runCatching { context.startActivity(intent) }
+            }
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Keep-Alive & Reboot Persistence", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
+                Text(
+                    "Accessibility: ${if (ObsidianVolumeAccessibilityService.isEnabled()) "ON" else "OFF"} • ColorOS: Auto-Launch ON & Recents Lock lagayein.",
+                    color = ObsidianColors.HairlineSilver,
+                    fontSize = 11.sp
+                )
             }
         }
 

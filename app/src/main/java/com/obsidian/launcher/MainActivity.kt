@@ -82,6 +82,7 @@ import com.obsidian.launcher.ui.screens.DiagnosticsScreen
 import com.obsidian.launcher.ui.screens.FocusModeScreen
 import com.obsidian.launcher.ui.screens.FuzzySearchScreen
 import com.obsidian.launcher.ui.screens.HomeScreen
+import com.obsidian.launcher.ui.screens.LockedNotesScreen
 import com.obsidian.launcher.ui.screens.MusicPlayerScreen
 import com.obsidian.launcher.ui.screens.NotesClipboardScreen
 import com.obsidian.launcher.ui.screens.NotificationVaultScreen
@@ -121,7 +122,8 @@ private enum class HomeOverlay {
     TIMERS,
     VOICE_MEMOS,
     UTILITY_LIGHT,
-    OBSIDIAN_LINK
+    OBSIDIAN_LINK,
+    LOCKED_NOTES
 }
 
 class MainActivity : FragmentActivity() {
@@ -374,8 +376,14 @@ class MainActivity : FragmentActivity() {
                                         SystemSettingsScreen(
                                             onOpenFocusMode = { overlay = HomeOverlay.FOCUS_MODE },
                                             onOpenDiagnostics = { overlay = HomeOverlay.DIAGNOSTICS },
+                                            onOpenObsidianLink = { overlay = HomeOverlay.OBSIDIAN_LINK },
+                                            onOpenLockedNotes = { overlay = HomeOverlay.LOCKED_NOTES },
                                             onDismiss = { overlay = HomeOverlay.NONE }
                                         )
+                                    }
+
+                                    HomeOverlay.LOCKED_NOTES -> {
+                                        LockedNotesScreen(onDismiss = { overlay = HomeOverlay.NONE })
                                     }
 
                                     HomeOverlay.DIAGNOSTICS -> {
