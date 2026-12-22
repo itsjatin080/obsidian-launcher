@@ -89,7 +89,11 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
         return super.onKeyEvent(event)
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            GameModeRepository.updateForegroundPackage(this, event.packageName?.toString())
+        }
+    }
 
     override fun onInterrupt() = Unit
 

@@ -62,6 +62,7 @@ import com.obsidian.launcher.services.ClipboardNotesRepository
 import com.obsidian.launcher.services.DialSide
 import com.obsidian.launcher.services.FocusRepository
 import com.obsidian.launcher.services.FolderRepository
+import com.obsidian.launcher.services.GameModeRepository
 import com.obsidian.launcher.services.MediaSessionRepository
 import com.obsidian.launcher.services.NotificationFilterRepository
 import com.obsidian.launcher.services.NotificationRepository
@@ -175,12 +176,20 @@ class MainActivity : FragmentActivity() {
             val vaultEntries by NotificationVaultRepository.entries.collectAsState()
             val mediaState by mediaRepository.mediaState.collectAsState()
             val settings by ObsidianSettingsRepository.settings.collectAsState()
+            val isGameActive by GameModeRepository.isGameActive.collectAsState()
             val lifecycleOwner = LocalLifecycleOwner.current
             val shakeTorchDetector = remember { ShakeTorchDetector(this) }
 
-            DisposableEffect(lifecycleOwner, settings.shakeToTorchEnabled) {
+            LaunchedEffect(isGameActive) {
+                if (isGameActive) {
+                    antiPeekAnalyzer.stop()
+                    shakeTorchDetector.stop()
+                }
+            }
+
+            DisposableEffect(lifecycleOwner, settings.shakeToTorchEnabled, isGameActive) {
                 val obs = LifecycleEventObserver { _, event ->
-                    if (event == Lifecycle.Event.ON_RESUME) {
+                    if (event == Lifecycle.Event.ON_RESUME && !isGameActive) {
                         mediaRepository.refresh()
                         if (settings.shakeToTorchEnabled) shakeTorchDetector.start()
                     } else if (event == Lifecycle.Event.ON_PAUSE) {
