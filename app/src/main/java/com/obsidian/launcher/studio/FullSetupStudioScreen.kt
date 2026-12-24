@@ -311,7 +311,7 @@ fun FullSetupStudioScreen(
                                 LiquidGlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
                                     Row(Modifier.fillMaxWidth().padding(14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                                         Text(b.name, color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
-                                        Text(GlassSettings.fromJson(b.glassSettingsJson).glassStyle.name, color = ObsidianColors.HairlineSilver, fontSize = 11.sp)
+                                        Text(GlassSettings.fromJson(b.glassSettingsJson)?.glassStyle?.name ?: "SMOKED_GLASS", color = ObsidianColors.HairlineSilver, fontSize = 11.sp)
                                     }
                                 }
                             }
