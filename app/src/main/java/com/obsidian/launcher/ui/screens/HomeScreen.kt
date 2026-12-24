@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -47,6 +48,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.compass.CompassPresetStore
+import com.obsidian.launcher.compass.CompassRenderer
 import com.obsidian.launcher.services.ActiveNotificationItem
 import com.obsidian.launcher.services.MediaState
 import com.obsidian.launcher.ui.components.DynamicIslandPill
@@ -65,8 +68,10 @@ fun HomeScreen(
     onSwipeDown: () -> Unit,
     onSwipeUp: () -> Unit,
     onSearchClick: () -> Unit,
-    onMediaClick: () -> Unit
+    onMediaClick: () -> Unit,
+    onCompassClick: () -> Unit = {}
 ) {
+    val compassSpec by CompassPresetStore.activeSpec.collectAsState()
     val context = LocalContext.current
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var batteryPct by remember { mutableIntStateOf(readBatteryLevel(context)) }
@@ -138,6 +143,15 @@ fun HomeScreen(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
+        )
+
+        // Top-right ~0.5 cm Hardware Micro Compass + Live Direction beside it
+        CompassRenderer(
+            spec = compassSpec,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 4.dp),
+            onClick = onCompassClick
         )
 
         // Centered Clock + Date & Battery

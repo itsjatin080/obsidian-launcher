@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.obsidian.launcher.apps.AppNavSettingsStore
 import com.obsidian.launcher.apps.MotionMode
+import com.obsidian.launcher.compass.CompassPresetStore
 import com.obsidian.launcher.notifications.NotificationSettingsStore
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.LauncherLockActivity
@@ -85,6 +86,7 @@ fun SystemSettingsScreen(
     onOpenLayoutStudio: () -> Unit = {},
     onOpenObsidianStudio: () -> Unit = {},
     onOpenNotificationStudio: () -> Unit = {},
+    onOpenCompassStudio: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -364,6 +366,34 @@ fun SystemSettingsScreen(
                     Text("Notifications Studio", color = ObsidianColors.LuminousWhite, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         text = "${if (notifSettings.enabled) "ON" else "OFF"} • ${notifSettings.visualStyle.label}",
+                        color = ObsidianColors.HairlineSilver,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text("Open", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
+            }
+        }
+
+        // Compass Studio
+        val compassSpec by CompassPresetStore.activeSpec.collectAsState()
+        SmokedGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            onClick = onOpenCompassStudio
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Compass Studio", color = ObsidianColors.LuminousWhite, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = "${if (compassSpec.enabled) "ON" else "OFF"} • ${compassSpec.name}",
                         color = ObsidianColors.HairlineSilver,
                         fontSize = 12.sp,
                         maxLines = 1,

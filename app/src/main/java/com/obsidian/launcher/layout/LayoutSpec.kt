@@ -12,7 +12,8 @@ enum class BlockType {
     SEARCH_BAR,
     QUICK_APPS,
     FOCUS_TIMER,
-    MINI_TOGGLES
+    MINI_TOGGLES,
+    COMPASS
 }
 
 enum class GlassStyle {

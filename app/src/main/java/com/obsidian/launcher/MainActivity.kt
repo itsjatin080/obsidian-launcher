@@ -59,6 +59,8 @@ import com.obsidian.launcher.apps.GestureAction
 import com.obsidian.launcher.apps.MotionMode
 import com.obsidian.launcher.clock.ClockPresetStore
 import com.obsidian.launcher.clock.ClockStudioScreen
+import com.obsidian.launcher.compass.CompassPresetStore
+import com.obsidian.launcher.compass.CompassStudioScreen
 import com.obsidian.launcher.layout.LayoutPresetStore
 import com.obsidian.launcher.layout.LayoutStudioScreen
 import com.obsidian.launcher.link.ObsidianLinkScreen
@@ -146,7 +148,8 @@ private enum class HomeOverlay {
     LAYOUT_STUDIO,
     OBSIDIAN_STUDIO,
     NOTIFICATION_STUDIO,
-    NOTIFICATION_CENTER
+    NOTIFICATION_CENTER,
+    COMPASS_STUDIO
 }
 
 class MainActivity : FragmentActivity() {
@@ -188,6 +191,7 @@ class MainActivity : FragmentActivity() {
         StudioProfileStore.init(this)
         AppNavSettingsStore.init(this)
         NotificationSettingsStore.init(this)
+        CompassPresetStore.init(this)
         ObsidianKeepAliveService.start(this)
         mediaRepository = MediaSessionRepository(this)
         mediaRepository.start()
@@ -365,7 +369,8 @@ class MainActivity : FragmentActivity() {
                                         if (!navSettings.disableAllSwipes) handleGesture(navSettings.swipeUpAction)
                                     },
                                     onSearchClick = { overlay = HomeOverlay.FUZZY_SEARCH },
-                                    onMediaClick = { overlay = HomeOverlay.MUSIC_PLAYER }
+                                    onMediaClick = { overlay = HomeOverlay.MUSIC_PLAYER },
+                                    onCompassClick = { overlay = HomeOverlay.COMPASS_STUDIO }
                                 )
 
                                 val motionMode = navSettings.effectiveMotionMode(this@MainActivity)
@@ -443,6 +448,7 @@ class MainActivity : FragmentActivity() {
                                             onOpenLayoutStudio = { overlay = HomeOverlay.LAYOUT_STUDIO },
                                             onOpenObsidianStudio = { overlay = HomeOverlay.OBSIDIAN_STUDIO },
                                             onOpenNotificationStudio = { overlay = HomeOverlay.NOTIFICATION_STUDIO },
+                                            onOpenCompassStudio = { overlay = HomeOverlay.COMPASS_STUDIO },
                                             onDismiss = { overlay = HomeOverlay.NONE }
                                         )
                                     }
@@ -472,6 +478,10 @@ class MainActivity : FragmentActivity() {
 
                                     HomeOverlay.NOTIFICATION_CENTER -> {
                                         ObsidianNotificationCenter(onDismiss = { overlay = HomeOverlay.NONE })
+                                    }
+
+                                    HomeOverlay.COMPASS_STUDIO -> {
+                                        CompassStudioScreen(onDismiss = { overlay = HomeOverlay.NONE })
                                     }
 
                                     HomeOverlay.LOCKED_NOTES -> {
