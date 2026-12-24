@@ -65,6 +65,8 @@ import com.obsidian.launcher.compass.CompassPresetStore
 import com.obsidian.launcher.compass.CompassStudioScreen
 import com.obsidian.launcher.fonts.FontSettingsStore
 import com.obsidian.launcher.fonts.FontsStudioScreen
+import com.obsidian.launcher.motion.MotionPresetStore
+import com.obsidian.launcher.motion.MotionShopScreen
 import com.obsidian.launcher.layout.LayoutPresetStore
 import com.obsidian.launcher.layout.LayoutStudioScreen
 import com.obsidian.launcher.link.ObsidianLinkScreen
@@ -160,7 +162,8 @@ private enum class HomeOverlay {
     COMPASS_STUDIO,
     WELCOME_STUDIO,
     FONTS_STUDIO,
-    COLORS_STUDIO
+    COLORS_STUDIO,
+    MOTION_SHOP
 }
 
 class MainActivity : FragmentActivity() {
@@ -206,6 +209,7 @@ class MainActivity : FragmentActivity() {
         WelcomeSettingsStore.init(this)
         FontSettingsStore.init(this)
         ColorSettingsStore.init(this)
+        MotionPresetStore.init(this)
         ObsidianKeepAliveService.start(this)
         mediaRepository = MediaSessionRepository(this)
         mediaRepository.start()
@@ -525,6 +529,10 @@ class MainActivity : FragmentActivity() {
 
                                     HomeOverlay.COLORS_STUDIO -> {
                                         ColorsStudioScreen(onDismiss = { overlay = HomeOverlay.NONE })
+                                    }
+
+                                    HomeOverlay.MOTION_SHOP -> {
+                                        MotionShopScreen(onDismiss = { overlay = HomeOverlay.NONE })
                                     }
 
                                     HomeOverlay.LOCKED_NOTES -> {
