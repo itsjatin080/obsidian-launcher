@@ -57,6 +57,9 @@ import com.obsidian.launcher.clock.ClockStudioScreen
 import com.obsidian.launcher.layout.LayoutPresetStore
 import com.obsidian.launcher.layout.LayoutStudioScreen
 import com.obsidian.launcher.link.ObsidianLinkScreen
+import com.obsidian.launcher.studio.GlassSettingsStore
+import com.obsidian.launcher.studio.ObsidianStudioHub
+import com.obsidian.launcher.studio.StudioProfileStore
 import com.obsidian.launcher.wallpaper.WallpaperPresetStore
 import com.obsidian.launcher.wallpaper.WallpaperStudioScreen
 import com.obsidian.launcher.link.ObsidianLinkStore
@@ -132,7 +135,8 @@ private enum class HomeOverlay {
     LOCKED_NOTES,
     CLOCK_STUDIO,
     WALLPAPER_STUDIO,
-    LAYOUT_STUDIO
+    LAYOUT_STUDIO,
+    OBSIDIAN_STUDIO
 }
 
 class MainActivity : FragmentActivity() {
@@ -170,6 +174,8 @@ class MainActivity : FragmentActivity() {
         ClockPresetStore.init(this)
         WallpaperPresetStore.init(this)
         LayoutPresetStore.init(this)
+        GlassSettingsStore.init(this)
+        StudioProfileStore.init(this)
         ObsidianKeepAliveService.start(this)
         mediaRepository = MediaSessionRepository(this)
         mediaRepository.start()
@@ -393,6 +399,7 @@ class MainActivity : FragmentActivity() {
                                             onOpenClockStudio = { overlay = HomeOverlay.CLOCK_STUDIO },
                                             onOpenWallpaperStudio = { overlay = HomeOverlay.WALLPAPER_STUDIO },
                                             onOpenLayoutStudio = { overlay = HomeOverlay.LAYOUT_STUDIO },
+                                            onOpenObsidianStudio = { overlay = HomeOverlay.OBSIDIAN_STUDIO },
                                             onDismiss = { overlay = HomeOverlay.NONE }
                                         )
                                     }
@@ -407,6 +414,10 @@ class MainActivity : FragmentActivity() {
 
                                     HomeOverlay.LAYOUT_STUDIO -> {
                                         LayoutStudioScreen(onDismiss = { overlay = HomeOverlay.NONE })
+                                    }
+
+                                    HomeOverlay.OBSIDIAN_STUDIO -> {
+                                        ObsidianStudioHub(onDismiss = { overlay = HomeOverlay.NONE })
                                     }
 
                                     HomeOverlay.LOCKED_NOTES -> {

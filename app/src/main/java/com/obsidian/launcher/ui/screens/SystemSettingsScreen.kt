@@ -80,6 +80,7 @@ fun SystemSettingsScreen(
     onOpenClockStudio: () -> Unit = {},
     onOpenWallpaperStudio: () -> Unit = {},
     onOpenLayoutStudio: () -> Unit = {},
+    onOpenObsidianStudio: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -247,6 +248,39 @@ fun SystemSettingsScreen(
             ) {
                 Text("Focus / Detox Mode", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
                 Text("Configure", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
+            }
+        }
+
+        // Obsidian Studio Hub (Unified)
+        SmokedGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            onClick = onOpenObsidianStudio
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Obsidian Studio",
+                        color = ObsidianColors.LuminousWhite,
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Templates • Clocks • Wallpapers • Glass",
+                        color = ObsidianColors.HairlineSilver,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text("Open", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
             }
         }
 
