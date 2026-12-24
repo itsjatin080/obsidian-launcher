@@ -59,8 +59,12 @@ import com.obsidian.launcher.apps.GestureAction
 import com.obsidian.launcher.apps.MotionMode
 import com.obsidian.launcher.clock.ClockPresetStore
 import com.obsidian.launcher.clock.ClockStudioScreen
+import com.obsidian.launcher.colors.ColorSettingsStore
+import com.obsidian.launcher.colors.ColorsStudioScreen
 import com.obsidian.launcher.compass.CompassPresetStore
 import com.obsidian.launcher.compass.CompassStudioScreen
+import com.obsidian.launcher.fonts.FontSettingsStore
+import com.obsidian.launcher.fonts.FontsStudioScreen
 import com.obsidian.launcher.layout.LayoutPresetStore
 import com.obsidian.launcher.layout.LayoutStudioScreen
 import com.obsidian.launcher.link.ObsidianLinkScreen
@@ -154,7 +158,9 @@ private enum class HomeOverlay {
     NOTIFICATION_STUDIO,
     NOTIFICATION_CENTER,
     COMPASS_STUDIO,
-    WELCOME_STUDIO
+    WELCOME_STUDIO,
+    FONTS_STUDIO,
+    COLORS_STUDIO
 }
 
 class MainActivity : FragmentActivity() {
@@ -198,6 +204,8 @@ class MainActivity : FragmentActivity() {
         NotificationSettingsStore.init(this)
         CompassPresetStore.init(this)
         WelcomeSettingsStore.init(this)
+        FontSettingsStore.init(this)
+        ColorSettingsStore.init(this)
         ObsidianKeepAliveService.start(this)
         mediaRepository = MediaSessionRepository(this)
         mediaRepository.start()
@@ -509,6 +517,14 @@ class MainActivity : FragmentActivity() {
                                                 }
                                             }
                                         )
+                                    }
+
+                                    HomeOverlay.FONTS_STUDIO -> {
+                                        FontsStudioScreen(onDismiss = { overlay = HomeOverlay.NONE })
+                                    }
+
+                                    HomeOverlay.COLORS_STUDIO -> {
+                                        ColorsStudioScreen(onDismiss = { overlay = HomeOverlay.NONE })
                                     }
 
                                     HomeOverlay.LOCKED_NOTES -> {
