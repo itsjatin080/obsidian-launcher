@@ -3,11 +3,27 @@ package com.obsidian.launcher.apps
 import android.content.Context
 import android.content.SharedPreferences
 import android.provider.Settings
+import com.obsidian.launcher.studio.ObsidianStateBus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
+
+enum class DrawerTemplate(val label: String, val tag: String) {
+    OBSIDIAN_LIST_AZ("Obsidian List A-Z", "Monochrome + Scrub"),
+    MINIMAL_TEXT_ONLY("Minimal Text-Only", "Zero Icons"),
+    CRYSTAL_GRID_4X("Crystal Grid 4x", "Glass Tiles"),
+    DENSE_POWER_5X("Dense Power 5x", "Compact 5-Col"),
+    BENTO_GLASS_CARDS("Bento Glass Cards", "Grouped Cards"),
+    THUMB_BOTTOM_SHEET("Thumb Bottom Sheet", "1-Hand Reach"),
+    SEARCH_FIRST_HUD("Search-First HUD", "Instant Fuzzy"),
+    PAGED_HORIZONTAL("Paged Horizontal", "Swipe Pages"),
+    TERMINAL_MONO_INDEX("Terminal Mono Index", "01. Numbered"),
+    LARGE_ACCESSIBLE_3X("Large 3x Grid", "Bold Labels"),
+    ALL_ON_HOME_DOCK("All-on-Home Dock", "Zero Drawer"),
+    SPLIT_SIDEBAR_RAIL("Split Sidebar Rail", "Category Rail")
+}
 
 enum class AppOpenMode(val label: String, val subtitle: String) {
     BUTTON_DRAWER("Apps Button", "Tap pill on Home"),
@@ -20,22 +36,30 @@ enum class AppOpenMode(val label: String, val subtitle: String) {
 
 enum class IconStyle(val label: String) {
     MONOCHROME("Monochrome"),
+    MONOCHROME_ACCENT("Mono Accent"),
     ORIGINAL_COLOR("Original"),
     MINIMAL_OUTLINE("Outline"),
-    TEXT_ONLY("Text-Only")
+    GLASS_BADGE("Glass Badge"),
+    TEXT_ONLY("Text-Only"),
+    MONO_INITIAL("Initial Letter")
 }
 
 enum class IconShape(val label: String) {
     CIRCLE("Circle"),
     SQUIRCLE("Squircle"),
     ROUNDED_SQUARE("Rounded"),
-    PILL("Pill")
+    SHARP_SQUARE("Sharp"),
+    PILL("Pill"),
+    HEXAGON("Hexagon"),
+    DIAMOND_CUT("Diamond")
 }
 
 enum class AppSortMode(val label: String) {
     A_TO_Z("A–Z"),
+    Z_TO_A("Z–A"),
     MOST_USED("Most Used"),
     RECENT("Recent"),
+    BY_CATEGORY("Category"),
     CUSTOM("Custom")
 }
 
@@ -71,10 +95,15 @@ data class AppFolder(
 
 data class AppNavSettings(
     val appOpenMode: AppOpenMode = AppOpenMode.BUTTON_DRAWER,
+    val drawerTemplate: DrawerTemplate = DrawerTemplate.OBSIDIAN_LIST_AZ,
     val gridColumns: Int = 4,
     val iconStyle: IconStyle = IconStyle.MONOCHROME,
     val iconShape: IconShape = IconShape.SQUIRCLE,
     val iconSizeDp: Int = 46,
+    val horizontalSpacingDp: Int = 12,
+    val verticalSpacingDp: Int = 12,
+    val appLabelSizeSp: Int = 13,
+    val drawerBgOpacity: Float = 0.96f,
     val showAppLabels: Boolean = true,
     val showAzScrubWheel: Boolean = true,
     val showCategoryTabs: Boolean = true,
@@ -210,6 +239,11 @@ object AppNavSettingsStore {
         val next = transform(_settings.value)
         _settings.value = next
         prefs?.edit()?.putString(KEY_SETTINGS, next.toJson())?.apply()
+    }
+
+    fun applyAndNotify() {
+        prefs?.edit()?.putString(KEY_SETTINGS, _settings.value.toJson())?.apply()
+        ObsidianStateBus.bumpRevision("Apps & Drawer Applied \u2713")
     }
 
     fun reset() {

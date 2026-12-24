@@ -293,12 +293,18 @@ fun AppsDrawerScreen(
                                     IconShape.CIRCLE -> CircleShape
                                     IconShape.SQUIRCLE -> RoundedCornerShape(14.dp)
                                     IconShape.ROUNDED_SQUARE -> RoundedCornerShape(8.dp)
+                                    IconShape.SHARP_SQUARE -> RoundedCornerShape(2.dp)
                                     IconShape.PILL -> RoundedCornerShape(50)
+                                    IconShape.HEXAGON -> RoundedCornerShape(10.dp)
+                                    IconShape.DIAMOND_CUT -> RoundedCornerShape(4.dp)
                                 }
                                 val filter = when (navSettings.iconStyle) {
-                                    IconStyle.MONOCHROME -> monochromeFilter
-                                    IconStyle.ORIGINAL_COLOR -> null
-                                    IconStyle.MINIMAL_OUTLINE -> monochromeFilter
+                                    IconStyle.MONOCHROME,
+                                    IconStyle.MONOCHROME_ACCENT,
+                                    IconStyle.MINIMAL_OUTLINE,
+                                    IconStyle.GLASS_BADGE,
+                                    IconStyle.MONO_INITIAL -> monochromeFilter
+                                    IconStyle.ORIGINAL_COLOR,
                                     IconStyle.TEXT_ONLY -> null
                                 }
                                 Image(
