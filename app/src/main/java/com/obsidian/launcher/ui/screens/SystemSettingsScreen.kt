@@ -54,6 +54,7 @@ import com.obsidian.launcher.apps.AppNavSettingsStore
 import com.obsidian.launcher.apps.MotionMode
 import com.obsidian.launcher.compass.CompassPresetStore
 import com.obsidian.launcher.notifications.NotificationSettingsStore
+import com.obsidian.launcher.welcome.WelcomeSettingsStore
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.LauncherLockActivity
 import com.obsidian.launcher.link.ObsidianLinkStore
@@ -87,6 +88,7 @@ fun SystemSettingsScreen(
     onOpenObsidianStudio: () -> Unit = {},
     onOpenNotificationStudio: () -> Unit = {},
     onOpenCompassStudio: () -> Unit = {},
+    onOpenWelcomeStudio: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -401,6 +403,34 @@ fun SystemSettingsScreen(
                     )
                 }
                 Text("Open", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
+            }
+        }
+
+        // Welcome Greeting
+        val welcomeSpec by WelcomeSettingsStore.spec.collectAsState()
+        SmokedGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            onClick = onOpenWelcomeStudio
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Welcome Greeting", color = ObsidianColors.LuminousWhite, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = if (welcomeSpec.enabled) "ON • '${welcomeSpec.welcomeText}'" else "OFF",
+                        color = ObsidianColors.HairlineSilver,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text("Edit", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
             }
         }
 

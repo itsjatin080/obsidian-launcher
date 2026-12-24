@@ -103,6 +103,9 @@ import com.obsidian.launcher.ui.screens.FuzzySearchScreen
 import com.obsidian.launcher.ui.screens.HomeScreen
 import com.obsidian.launcher.ui.screens.LockedNotesScreen
 import com.obsidian.launcher.ui.screens.MusicPlayerScreen
+import com.obsidian.launcher.welcome.WelcomeGreetingOverlay
+import com.obsidian.launcher.welcome.WelcomeSettingsStore
+import com.obsidian.launcher.welcome.WelcomeStudioScreen
 import com.obsidian.launcher.ui.screens.NotesClipboardScreen
 import com.obsidian.launcher.ui.screens.NotificationVaultScreen
 import com.obsidian.launcher.ui.screens.OledChargingScreen
@@ -149,7 +152,8 @@ private enum class HomeOverlay {
     OBSIDIAN_STUDIO,
     NOTIFICATION_STUDIO,
     NOTIFICATION_CENTER,
-    COMPASS_STUDIO
+    COMPASS_STUDIO,
+    WELCOME_STUDIO
 }
 
 class MainActivity : FragmentActivity() {
@@ -192,6 +196,7 @@ class MainActivity : FragmentActivity() {
         AppNavSettingsStore.init(this)
         NotificationSettingsStore.init(this)
         CompassPresetStore.init(this)
+        WelcomeSettingsStore.init(this)
         ObsidianKeepAliveService.start(this)
         mediaRepository = MediaSessionRepository(this)
         mediaRepository.start()
@@ -252,6 +257,12 @@ class MainActivity : FragmentActivity() {
                                 val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
                                 if (lvl >= 0 && scale > 0) {
                                     chargingBatteryPct = (lvl * 100) / scale
+                                }
+                                if (showWelcome) {
+                                    WelcomeGreetingOverlay(
+                                        spec = welcomeSpec,
+                                        onDismiss = { showWelcome = false }
+                                    )
                                 }
                             }
                         }
@@ -343,6 +354,11 @@ class MainActivity : FragmentActivity() {
 
                             LauncherRoute.HOME -> {
                                 val navSettings by AppNavSettingsStore.settings.collectAsState()
+                                val welcomeSpec by WelcomeSettingsStore.spec.collectAsState()
+                                val motionMode = navSettings.effectiveMotionMode(this@MainActivity)
+                                var showWelcome by remember {
+                                    mutableStateOf(welcomeSpec.enabled && motionMode != MotionMode.OFF_INSTANT)
+                                }
                                 val handleGesture: (GestureAction) -> Unit = { action ->
                                     when (action) {
                                         GestureAction.NONE -> Unit
@@ -449,6 +465,7 @@ class MainActivity : FragmentActivity() {
                                             onOpenObsidianStudio = { overlay = HomeOverlay.OBSIDIAN_STUDIO },
                                             onOpenNotificationStudio = { overlay = HomeOverlay.NOTIFICATION_STUDIO },
                                             onOpenCompassStudio = { overlay = HomeOverlay.COMPASS_STUDIO },
+                                            onOpenWelcomeStudio = { overlay = HomeOverlay.WELCOME_STUDIO },
                                             onDismiss = { overlay = HomeOverlay.NONE }
                                         )
                                     }
@@ -482,6 +499,17 @@ class MainActivity : FragmentActivity() {
 
                                     HomeOverlay.COMPASS_STUDIO -> {
                                         CompassStudioScreen(onDismiss = { overlay = HomeOverlay.NONE })
+                                    }
+
+                                    HomeOverlay.WELCOME_STUDIO -> {
+                                        WelcomeStudioScreen(
+                                            onDismiss = { overlay = HomeOverlay.NONE },
+                                            onPreviewFullScreen = {
+                                                if (welcomeSpec.enabled && motionMode != MotionMode.OFF_INSTANT) {
+                                                    showWelcome = true
+                                                }
+                                            }
+                                        )
                                     }
 
                                     HomeOverlay.LOCKED_NOTES -> {
@@ -566,6 +594,12 @@ class MainActivity : FragmentActivity() {
                                     }
                                 }
                                 }
+                                if (showWelcome) {
+                                    WelcomeGreetingOverlay(
+                                        spec = welcomeSpec,
+                                        onDismiss = { showWelcome = false }
+                                    )
+                                }
                             }
                         }
                     }
@@ -630,6 +664,12 @@ class MainActivity : FragmentActivity() {
                                     color = ObsidianColors.HairlineSilver.copy(alpha = 0.35f),
                                     fontSize = 12.sp
                                 )
+                                if (showWelcome) {
+                                    WelcomeGreetingOverlay(
+                                        spec = welcomeSpec,
+                                        onDismiss = { showWelcome = false }
+                                    )
+                                }
                             }
                         }
                     }
