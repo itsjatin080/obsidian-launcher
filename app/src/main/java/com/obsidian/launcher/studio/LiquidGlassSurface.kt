@@ -43,6 +43,7 @@ import kotlinx.coroutines.launch
 fun LiquidGlassCard(
     modifier: Modifier = Modifier,
     shape: Shape? = null,
+    isSelected: Boolean = false,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -55,8 +56,9 @@ fun LiquidGlassCard(
         GlassStyle.OLED_FLAT -> Color(0xFF0E0E10)
     }
 
-    val borderStroke = when (gs.glassStyle) {
-        GlassStyle.CRYSTAL_CLEAR -> BorderStroke(
+    val borderStroke = when {
+        isSelected -> BorderStroke(1.2.dp, ObsidianColors.LuminousWhite)
+        gs.glassStyle == GlassStyle.CRYSTAL_CLEAR -> BorderStroke(
             0.8.dp,
             Brush.verticalGradient(
                 listOf(
@@ -66,8 +68,8 @@ fun LiquidGlassCard(
                 )
             )
         )
-        GlassStyle.SMOKED_GLASS -> BorderStroke(0.8.dp, ObsidianColors.HairlineSilver.copy(alpha = 0.45f))
-        GlassStyle.OLED_FLAT -> BorderStroke(0.5.dp, ObsidianColors.HairlineSilver.copy(alpha = 0.2f))
+        gs.glassStyle == GlassStyle.SMOKED_GLASS -> BorderStroke(0.8.dp, ObsidianColors.HairlineSilver.copy(alpha = 0.45f))
+        else -> BorderStroke(0.5.dp, ObsidianColors.HairlineSilver.copy(alpha = 0.2f))
     }
 
     val clickMod = if (onClick != null) {

@@ -258,12 +258,6 @@ class MainActivity : FragmentActivity() {
                                 if (lvl >= 0 && scale > 0) {
                                     chargingBatteryPct = (lvl * 100) / scale
                                 }
-                                if (showWelcome) {
-                                    WelcomeGreetingOverlay(
-                                        spec = welcomeSpec,
-                                        onDismiss = { showWelcome = false }
-                                    )
-                                }
                             }
                         }
                     }
@@ -389,7 +383,6 @@ class MainActivity : FragmentActivity() {
                                     onCompassClick = { overlay = HomeOverlay.COMPASS_STUDIO }
                                 )
 
-                                val motionMode = navSettings.effectiveMotionMode(this@MainActivity)
                                 val animScale = navSettings.animationSpeed
                                 AnimatedContent(
                                     targetState = overlay,
@@ -664,12 +657,6 @@ class MainActivity : FragmentActivity() {
                                     color = ObsidianColors.HairlineSilver.copy(alpha = 0.35f),
                                     fontSize = 12.sp
                                 )
-                                if (showWelcome) {
-                                    WelcomeGreetingOverlay(
-                                        spec = welcomeSpec,
-                                        onDismiss = { showWelcome = false }
-                                    )
-                                }
                             }
                         }
                     }
