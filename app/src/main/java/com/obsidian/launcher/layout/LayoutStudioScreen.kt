@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.ui.components.ObsidianSlider
 import com.obsidian.launcher.ui.components.SmokedGlassSurface
 import com.obsidian.launcher.ui.theme.ObsidianColors
 
@@ -154,7 +155,7 @@ fun LayoutStudioScreen(
             SmokedGlassSurface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
                 Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
                     Text("${activeBlock.type.name} Scale", color = ObsidianColors.HairlineSilver, fontSize = 11.sp)
-                    Slider(
+                    ObsidianSlider(
                         value = activeBlock.scale,
                         onValueChange = { s ->
                             previewSpec = previewSpec.copy(
@@ -163,8 +164,7 @@ fun LayoutStudioScreen(
                                 }
                             )
                         },
-                        valueRange = 0.6f..1.6f,
-                        colors = SliderDefaults.colors(thumbColor = ObsidianColors.LuminousWhite, activeTrackColor = ObsidianColors.LuminousWhite)
+                        valueRange = 0.6f..1.6f
                     )
                 }
             }

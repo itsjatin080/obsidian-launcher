@@ -35,6 +35,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.studio.LiquidGlassCard
+import com.obsidian.launcher.ui.components.ObsidianScreenScaffold
+import com.obsidian.launcher.ui.components.ObsidianSlider
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlin.math.roundToInt
 
@@ -45,26 +47,12 @@ fun CompassStudioScreen(
     val spec by CompassPresetStore.activeSpec.collectAsState()
     val reading by rememberCompassReading(enabled = true)
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ObsidianColors.PitchBlack)
-            .statusBarsPadding()
-            .navigationBarsPadding()
+    ObsidianScreenScaffold(
+        title = "Compass Studio",
+        onBack = onDismiss,
+        onClose = onDismiss
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Compass Studio", color = ObsidianColors.LuminousWhite, fontSize = 20.sp, fontWeight = FontWeight.Light)
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = ObsidianColors.HairlineSilver)
-                }
-            }
 
             Column(
                 modifier = Modifier
@@ -162,11 +150,10 @@ fun CompassStudioScreen(
                                 style = TextStyle(fontFeatureSettings = "tnum")
                             )
                         }
-                        Slider(
+                        ObsidianSlider(
                             value = spec.sizeDp.toFloat(),
                             onValueChange = { v -> CompassPresetStore.update { it.copy(sizeDp = v.roundToInt().coerceIn(24, 140)) } },
-                            valueRange = 24f..140f,
-                            colors = SliderDefaults.colors(thumbColor = ObsidianColors.LuminousWhite, activeTrackColor = ObsidianColors.LuminousWhite)
+                            valueRange = 24f..140f
                         )
 
                         Row(

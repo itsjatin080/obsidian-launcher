@@ -492,11 +492,17 @@ class MainActivity : FragmentActivity() {
                                     }
 
                                     HomeOverlay.LAYOUT_STUDIO -> {
-                                        LayoutStudioScreen(onDismiss = { overlay = HomeOverlay.NONE })
+                                        FullSetupStudioScreen(onDismiss = { overlay = HomeOverlay.NONE })
                                     }
 
                                     HomeOverlay.OBSIDIAN_STUDIO -> {
-                                        ObsidianStudioHub(onDismiss = { overlay = HomeOverlay.NONE })
+                                        ObsidianStudioHub(
+                                            apps = apps,
+                                            onOpenFocusMode = { overlay = HomeOverlay.FOCUS_MODE },
+                                            onOpenDiagnostics = { overlay = HomeOverlay.DIAGNOSTICS },
+                                            onOpenObsidianLink = { overlay = HomeOverlay.OBSIDIAN_LINK },
+                                            onDismiss = { overlay = HomeOverlay.NONE }
+                                        )
                                     }
 
                                     HomeOverlay.NOTIFICATION_STUDIO -> {

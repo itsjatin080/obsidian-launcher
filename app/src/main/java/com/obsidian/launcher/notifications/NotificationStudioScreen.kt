@@ -53,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.services.AppEntry
 import com.obsidian.launcher.studio.LiquidGlassCard
+import com.obsidian.launcher.ui.components.ObsidianScreenScaffold
+import com.obsidian.launcher.ui.components.ObsidianSlider
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlin.math.roundToInt
 
@@ -73,26 +75,12 @@ fun NotificationStudioScreen(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ObsidianColors.PitchBlack)
-            .statusBarsPadding()
-            .navigationBarsPadding()
+    ObsidianScreenScaffold(
+        title = "Notifications Studio",
+        onBack = onDismiss,
+        onClose = onDismiss
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Notification Studio", color = ObsidianColors.LuminousWhite, fontSize = 20.sp, fontWeight = FontWeight.Light)
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = ObsidianColors.HairlineSilver)
-                }
-            }
 
             Column(
                 modifier = Modifier
@@ -268,11 +256,10 @@ fun NotificationStudioScreen(
                                 style = TextStyle(fontFeatureSettings = "tnum")
                             )
                         }
-                        Slider(
+                        ObsidianSlider(
                             value = s.islandDurationMs.toFloat(),
                             onValueChange = { v -> NotificationSettingsStore.update { it.copy(islandDurationMs = v.roundToInt().toLong().coerceIn(1500L, 8000L)) } },
-                            valueRange = 1500f..8000f,
-                            colors = SliderDefaults.colors(thumbColor = ObsidianColors.LuminousWhite, activeTrackColor = ObsidianColors.LuminousWhite)
+                            valueRange = 1500f..8000f
                         )
 
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -284,11 +271,10 @@ fun NotificationStudioScreen(
                                 style = TextStyle(fontFeatureSettings = "tnum")
                             )
                         }
-                        Slider(
+                        ObsidianSlider(
                             value = s.islandTopOffsetDp.toFloat(),
                             onValueChange = { v -> NotificationSettingsStore.update { it.copy(islandTopOffsetDp = v.roundToInt().coerceIn(0, 48)) } },
-                            valueRange = 0f..48f,
-                            colors = SliderDefaults.colors(thumbColor = ObsidianColors.LuminousWhite, activeTrackColor = ObsidianColors.LuminousWhite)
+                            valueRange = 0f..48f
                         )
 
                         Row(

@@ -50,6 +50,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.studio.LiquidGlassCard
+import com.obsidian.launcher.ui.components.ObsidianScreenScaffold
+import com.obsidian.launcher.ui.components.ObsidianSlider
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlin.math.roundToInt
 
@@ -76,26 +78,12 @@ fun WelcomeStudioScreen(
             .getOrDefault(ObsidianColors.LuminousWhite)
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ObsidianColors.PitchBlack)
-            .statusBarsPadding()
-            .navigationBarsPadding()
+    ObsidianScreenScaffold(
+        title = "Welcome Greeting",
+        onBack = onDismiss,
+        onClose = onDismiss
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Welcome Greeting", color = ObsidianColors.LuminousWhite, fontSize = 20.sp, fontWeight = FontWeight.Light)
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = ObsidianColors.HairlineSilver)
-                }
-            }
 
             Column(
                 modifier = Modifier
@@ -287,11 +275,10 @@ fun WelcomeStudioScreen(
                                 style = TextStyle(fontFeatureSettings = "tnum")
                             )
                         }
-                        Slider(
+                        ObsidianSlider(
                             value = s.durationMs.toFloat(),
                             onValueChange = { v -> WelcomeSettingsStore.update { it.copy(durationMs = v.roundToInt().toLong().coerceIn(800L, 2500L)) } },
-                            valueRange = 800f..2500f,
-                            colors = SliderDefaults.colors(thumbColor = ObsidianColors.LuminousWhite, activeTrackColor = ObsidianColors.LuminousWhite)
+                            valueRange = 800f..2500f
                         )
 
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -303,11 +290,10 @@ fun WelcomeStudioScreen(
                                 style = TextStyle(fontFeatureSettings = "tnum")
                             )
                         }
-                        Slider(
+                        ObsidianSlider(
                             value = s.fontSizeSp.toFloat(),
                             onValueChange = { v -> WelcomeSettingsStore.update { it.copy(fontSizeSp = v.roundToInt().coerceIn(18, 44)) } },
-                            valueRange = 18f..44f,
-                            colors = SliderDefaults.colors(thumbColor = ObsidianColors.LuminousWhite, activeTrackColor = ObsidianColors.LuminousWhite)
+                            valueRange = 18f..44f
                         )
 
                         Row(

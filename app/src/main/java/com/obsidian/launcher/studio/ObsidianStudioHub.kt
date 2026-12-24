@@ -44,6 +44,9 @@ import com.obsidian.launcher.welcome.WelcomeStudioScreen
 @Composable
 fun ObsidianStudioHub(
     apps: List<AppEntry> = emptyList(),
+    onOpenFocusMode: () -> Unit = {},
+    onOpenDiagnostics: () -> Unit = {},
+    onOpenObsidianLink: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     var route by remember { mutableStateOf<StudioRoute>(StudioRoute.Hub) }
@@ -87,8 +90,17 @@ fun ObsidianStudioHub(
         StudioRoute.Notifications -> NotificationStudioScreen(apps = apps, onDismiss = { route = StudioRoute.Hub })
         StudioRoute.Compass -> CompassStudioScreen(onDismiss = { route = StudioRoute.Hub })
         StudioRoute.Welcome -> WelcomeStudioScreen(onDismiss = { route = StudioRoute.Hub })
-        StudioRoute.VolumeTools -> VolumeToolsScreen(onBack = { route = StudioRoute.Hub }, onDismiss = onDismiss)
-        StudioRoute.SystemDiag -> SystemDiagnosticsHubScreen(onBack = { route = StudioRoute.Hub }, onDismiss = onDismiss)
+        StudioRoute.VolumeTools -> VolumeToolsScreen(
+            onOpenFocusMode = onOpenFocusMode,
+            onBack = { route = StudioRoute.Hub },
+            onDismiss = onDismiss
+        )
+        StudioRoute.SystemDiag -> SystemDiagnosticsHubScreen(
+            onOpenDiagnostics = onOpenDiagnostics,
+            onOpenObsidianLink = onOpenObsidianLink,
+            onBack = { route = StudioRoute.Hub },
+            onDismiss = onDismiss
+        )
         StudioRoute.SecurityPaused -> Unit
     }
 }
