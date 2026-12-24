@@ -1,0 +1,197 @@
+package com.obsidian.launcher.apps
+
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+
+enum class AppOpenMode(val label: String, val subtitle: String) {
+    BUTTON_DRAWER("Apps Button", "Tap pill on Home"),
+    ALL_ON_HOME("All on Home", "Grid right on Home"),
+    SEARCH_FIRST("Search First", "Instant fuzzy search"),
+    SWIPE_VERTICAL_LIST("Vertical List", "A-Z scrollable list"),
+    SWIPE_PAGED_GRID("Paged Grid", "Classic swipe pages"),
+    BOTTOM_SHEET_POPUP("Bottom Sheet", "Quick half-sheet")
+}
+
+enum class IconStyle(val label: String) {
+    MONOCHROME("Monochrome"),
+    ORIGINAL_COLOR("Original"),
+    MINIMAL_OUTLINE("Outline"),
+    TEXT_ONLY("Text-Only")
+}
+
+enum class IconShape(val label: String) {
+    CIRCLE("Circle"),
+    SQUIRCLE("Squircle"),
+    ROUNDED_SQUARE("Rounded"),
+    PILL("Pill")
+}
+
+enum class AppSortMode(val label: String) {
+    A_TO_Z("A–Z"),
+    MOST_USED("Most Used"),
+    RECENT("Recent"),
+    CUSTOM("Custom")
+}
+
+enum class TransitionStyle(val label: String) {
+    LIQUID_ZOOM("Liquid Zoom"),
+    GLASS_FADE("Glass Fade"),
+    SLIDE_UP("Slide Up"),
+    INSTANT_NONE("Instant")
+}
+
+enum class GestureAction(val label: String) {
+    NONE("None (Disabled)"),
+    OPEN_APPS("Open Apps"),
+    OPEN_SEARCH("Open Search"),
+    OPEN_CONTROL_CENTER("Control Center"),
+    LOCK_SCREEN("Lock Screen"),
+    OPEN_VAULT("Notification Vault"),
+    OPEN_OBSIDIAN_LINK("Obsidian Link"),
+    OPEN_STUDIO("Obsidian Studio")
+}
+
+data class AppFolder(
+    val id: String,
+    val name: String,
+    val packageNames: List<String> = emptyList()
+)
+
+data class AppNavSettings(
+    val appOpenMode: AppOpenMode = AppOpenMode.BUTTON_DRAWER,
+    val gridColumns: Int = 4,
+    val iconStyle: IconStyle = IconStyle.MONOCHROME,
+    val iconShape: IconShape = IconShape.SQUIRCLE,
+    val iconSizeDp: Int = 46,
+    val showAppLabels: Boolean = true,
+    val showAzScrubWheel: Boolean = true,
+    val showCategoryTabs: Boolean = true,
+    val appSortMode: AppSortMode = AppSortMode.A_TO_Z,
+    val transitionStyle: TransitionStyle = TransitionStyle.LIQUID_ZOOM,
+    val animationSpeed: Float = 1.0f,
+    val uiTextScale: Float = 1.0f,
+    val swipeUpAction: GestureAction = GestureAction.OPEN_APPS,
+    val swipeDownAction: GestureAction = GestureAction.OPEN_CONTROL_CENTER,
+    val doubleTapAction: GestureAction = GestureAction.LOCK_SCREEN,
+    val disableAllSwipes: Boolean = false,
+    val showDedicatedAppsButtonOnHome: Boolean = true,
+    val foldersJson: String = "[]"
+) {
+    fun parsedFolders(): List<AppFolder> = runCatching {
+        val arr = JSONArray(foldersJson)
+        List(arr.length()) { idx ->
+            val obj = arr.getJSONObject(idx)
+            val pkgsArr = obj.optJSONArray("packageNames") ?: JSONArray()
+            val pkgs = List(pkgsArr.length()) { pIdx -> pkgsArr.optString(pIdx) }.filter { it.isNotBlank() }
+            AppFolder(
+                id = obj.optString("id", "folder_$idx"),
+                name = obj.optString("name", "Folder"),
+                packageNames = pkgs
+            )
+        }
+    }.getOrElse { emptyList() }
+
+    fun toJson(): String = JSONObject().apply {
+        put("appOpenMode", appOpenMode.name)
+        put("gridColumns", gridColumns)
+        put("iconStyle", iconStyle.name)
+        put("iconShape", iconShape.name)
+        put("iconSizeDp", iconSizeDp)
+        put("showAppLabels", showAppLabels)
+        put("showAzScrubWheel", showAzScrubWheel)
+        put("showCategoryTabs", showCategoryTabs)
+        put("appSortMode", appSortMode.name)
+        put("transitionStyle", transitionStyle.name)
+        put("animationSpeed", animationSpeed.toDouble())
+        put("uiTextScale", uiTextScale.toDouble())
+        put("swipeUpAction", swipeUpAction.name)
+        put("swipeDownAction", swipeDownAction.name)
+        put("doubleTapAction", doubleTapAction.name)
+        put("disableAllSwipes", disableAllSwipes)
+        put("showDedicatedAppsButtonOnHome", showDedicatedAppsButtonOnHome)
+        put("foldersJson", foldersJson)
+    }.toString()
+
+    companion object {
+        fun fromJson(raw: String?): AppNavSettings {
+            if (raw.isNullOrBlank()) return AppNavSettings()
+            return runCatching {
+                val obj = JSONObject(raw)
+                AppNavSettings(
+                    appOpenMode = runCatching { AppOpenMode.valueOf(obj.optString("appOpenMode")) }
+                        .getOrDefault(AppOpenMode.BUTTON_DRAWER),
+                    gridColumns = obj.optInt("gridColumns", 4).coerceIn(3, 5),
+                    iconStyle = runCatching { IconStyle.valueOf(obj.optString("iconStyle")) }
+                        .getOrDefault(IconStyle.MONOCHROME),
+                    iconShape = runCatching { IconShape.valueOf(obj.optString("iconShape")) }
+                        .getOrDefault(IconShape.SQUIRCLE),
+                    iconSizeDp = obj.optInt("iconSizeDp", 46).coerceIn(36, 60),
+                    showAppLabels = obj.optBoolean("showAppLabels", true),
+                    showAzScrubWheel = obj.optBoolean("showAzScrubWheel", true),
+                    showCategoryTabs = obj.optBoolean("showCategoryTabs", true),
+                    appSortMode = runCatching { AppSortMode.valueOf(obj.optString("appSortMode")) }
+                        .getOrDefault(AppSortMode.A_TO_Z),
+                    transitionStyle = runCatching { TransitionStyle.valueOf(obj.optString("transitionStyle")) }
+                        .getOrDefault(TransitionStyle.LIQUID_ZOOM),
+                    animationSpeed = obj.optDouble("animationSpeed", 1.0).toFloat().coerceIn(0f, 1.5f),
+                    uiTextScale = obj.optDouble("uiTextScale", 1.0).toFloat().coerceIn(0.85f, 1.20f),
+                    swipeUpAction = runCatching { GestureAction.valueOf(obj.optString("swipeUpAction")) }
+                        .getOrDefault(GestureAction.OPEN_APPS),
+                    swipeDownAction = runCatching { GestureAction.valueOf(obj.optString("swipeDownAction")) }
+                        .getOrDefault(GestureAction.OPEN_CONTROL_CENTER),
+                    doubleTapAction = runCatching { GestureAction.valueOf(obj.optString("doubleTapAction")) }
+                        .getOrDefault(GestureAction.LOCK_SCREEN),
+                    disableAllSwipes = obj.optBoolean("disableAllSwipes", false),
+                    showDedicatedAppsButtonOnHome = obj.optBoolean("showDedicatedAppsButtonOnHome", true),
+                    foldersJson = obj.optString("foldersJson", "[]")
+                )
+            }.getOrElse { AppNavSettings() }
+        }
+
+        fun encodeFolders(folders: List<AppFolder>): String {
+            val arr = JSONArray()
+            folders.forEach { folder ->
+                arr.put(JSONObject().apply {
+                    put("id", folder.id)
+                    put("name", folder.name)
+                    put("packageNames", JSONArray(folder.packageNames))
+                })
+            }
+            return arr.toString()
+        }
+    }
+}
+
+object AppNavSettingsStore {
+    private const val PREFS_NAME = "obsidian_app_nav_prefs"
+    private const val KEY_SETTINGS = "app_nav_settings_json"
+
+    private var prefs: SharedPreferences? = null
+    private val _settings = MutableStateFlow(AppNavSettings())
+    val settings: StateFlow<AppNavSettings> = _settings.asStateFlow()
+
+    fun init(context: Context) {
+        if (prefs == null) {
+            prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        }
+        val raw = prefs?.getString(KEY_SETTINGS, null)
+        _settings.value = AppNavSettings.fromJson(raw)
+    }
+
+    fun update(transform: (AppNavSettings) -> AppNavSettings) {
+        val next = transform(_settings.value)
+        _settings.value = next
+        prefs?.edit()?.putString(KEY_SETTINGS, next.toJson())?.apply()
+    }
+
+    fun reset() {
+        val def = AppNavSettings()
+        _settings.value = def
+        prefs?.edit()?.putString(KEY_SETTINGS, def.toJson())?.apply()
+    }
+}

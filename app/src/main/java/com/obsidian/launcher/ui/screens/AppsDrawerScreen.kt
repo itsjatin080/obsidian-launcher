@@ -62,6 +62,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.apps.AppNavSettingsStore
+import com.obsidian.launcher.apps.IconShape
+import com.obsidian.launcher.apps.IconStyle
 import com.obsidian.launcher.services.AppEntry
 import com.obsidian.launcher.services.AppLockRepository
 import com.obsidian.launcher.services.AppRepository
@@ -78,6 +81,7 @@ fun AppsDrawerScreen(
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
+    val navSettings by AppNavSettingsStore.settings.collectAsState()
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
@@ -284,23 +288,39 @@ fun AppsDrawerScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            if (app.icon != null) {
+                            if (app.icon != null && navSettings.iconStyle != IconStyle.TEXT_ONLY) {
+                                val iconShape = when (navSettings.iconShape) {
+                                    IconShape.CIRCLE -> CircleShape
+                                    IconShape.SQUIRCLE -> RoundedCornerShape(14.dp)
+                                    IconShape.ROUNDED_SQUARE -> RoundedCornerShape(8.dp)
+                                    IconShape.PILL -> RoundedCornerShape(50)
+                                }
+                                val filter = when (navSettings.iconStyle) {
+                                    IconStyle.MONOCHROME -> monochromeFilter
+                                    IconStyle.ORIGINAL_COLOR -> null
+                                    IconStyle.MINIMAL_OUTLINE -> monochromeFilter
+                                    IconStyle.TEXT_ONLY -> null
+                                }
                                 Image(
                                     bitmap = app.icon.asImageBitmap(),
                                     contentDescription = app.label,
-                                    colorFilter = monochromeFilter,
+                                    colorFilter = filter,
                                     modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(CircleShape)
+                                        .size(navSettings.iconSizeDp.dp.coerceIn(28.dp, 48.dp))
+                                        .clip(iconShape)
                                 )
                             }
-                            Text(
-                                text = app.label,
-                                color = ObsidianColors.LuminousWhite,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Normal,
-                                modifier = Modifier.weight(1f)
-                            )
+                            if (navSettings.showAppLabels || navSettings.iconStyle == IconStyle.TEXT_ONLY) {
+                                Text(
+                                    text = app.label,
+                                    color = ObsidianColors.LuminousWhite,
+                                    fontSize = (15f * navSettings.uiTextScale).sp,
+                                    fontWeight = FontWeight.Normal,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
                             if (app.packageName in lockedPackages) {
                                 Icon(
                                     imageVector = Icons.Rounded.Lock,

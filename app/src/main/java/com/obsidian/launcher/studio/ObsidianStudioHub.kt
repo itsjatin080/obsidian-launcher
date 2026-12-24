@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.apps.AppsNavStudioScreen
 import com.obsidian.launcher.clock.ClockStudioScreen
 import com.obsidian.launcher.layout.GlassStyle
 import com.obsidian.launcher.layout.LayoutStudioScreen
@@ -86,7 +87,7 @@ fun ObsidianStudioHub(
                     .padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                listOf("Layouts", "Clocks", "Wallpapers", "Glass").forEachIndexed { idx, label ->
+                listOf("Layouts", "Clocks", "Wallpapers", "Glass", "Apps").forEachIndexed { idx, label ->
                     LiquidGlassCard(
                         modifier = Modifier.weight(1f),
                         shape = CircleShape,
@@ -109,6 +110,7 @@ fun ObsidianStudioHub(
                     0 -> LayoutStudioScreen(onDismiss = onDismiss)
                     1 -> ClockStudioScreen(onDismiss = onDismiss)
                     2 -> WallpaperStudioScreen(onDismiss = onDismiss)
+                    4 -> AppsNavStudioScreen()
                     else -> {
                         Column(
                             modifier = Modifier

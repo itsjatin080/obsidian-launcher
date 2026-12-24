@@ -52,6 +52,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.obsidian.launcher.apps.AppNavSettingsStore
+import com.obsidian.launcher.apps.GestureAction
 import com.obsidian.launcher.clock.ClockPresetStore
 import com.obsidian.launcher.clock.ClockStudioScreen
 import com.obsidian.launcher.layout.LayoutPresetStore
@@ -176,6 +178,7 @@ class MainActivity : FragmentActivity() {
         LayoutPresetStore.init(this)
         GlassSettingsStore.init(this)
         StudioProfileStore.init(this)
+        AppNavSettingsStore.init(this)
         ObsidianKeepAliveService.start(this)
         mediaRepository = MediaSessionRepository(this)
         mediaRepository.start()
@@ -326,21 +329,44 @@ class MainActivity : FragmentActivity() {
                             }
 
                             LauncherRoute.HOME -> {
+                                val navSettings by AppNavSettingsStore.settings.collectAsState()
+                                val handleGesture: (GestureAction) -> Unit = { action ->
+                                    when (action) {
+                                        GestureAction.NONE -> Unit
+                                        GestureAction.OPEN_APPS -> overlay = HomeOverlay.APPS_DRAWER
+                                        GestureAction.OPEN_SEARCH -> overlay = HomeOverlay.FUZZY_SEARCH
+                                        GestureAction.OPEN_CONTROL_CENTER -> overlay = HomeOverlay.CONTROL_CENTER
+                                        GestureAction.LOCK_SCREEN -> {
+                                            com.obsidian.launcher.services.ObsidianVolumeAccessibilityService.instance
+                                                ?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
+                                        }
+                                        GestureAction.OPEN_VAULT -> overlay = HomeOverlay.NOTIFICATION_VAULT
+                                        GestureAction.OPEN_OBSIDIAN_LINK -> overlay = HomeOverlay.OBSIDIAN_LINK
+                                        GestureAction.OPEN_STUDIO -> overlay = HomeOverlay.OBSIDIAN_STUDIO
+                                    }
+                                }
                                 HomeScreen(
                                     notifications = notifications,
                                     mediaState = mediaState,
                                     onPlayPause = { mediaRepository.togglePlayPause() },
-                                    onSwipeDown = { overlay = HomeOverlay.CONTROL_CENTER },
-                                    onSwipeUp = { overlay = HomeOverlay.APPS_DRAWER },
+                                    onSwipeDown = {
+                                        if (!navSettings.disableAllSwipes) handleGesture(navSettings.swipeDownAction)
+                                    },
+                                    onSwipeUp = {
+                                        if (!navSettings.disableAllSwipes) handleGesture(navSettings.swipeUpAction)
+                                    },
                                     onSearchClick = { overlay = HomeOverlay.FUZZY_SEARCH },
                                     onMediaClick = { overlay = HomeOverlay.MUSIC_PLAYER }
                                 )
 
+                                val animScale = navSettings.animationSpeed
                                 AnimatedContent(
                                     targetState = overlay,
                                     transitionSpec = {
-                                        fadeIn(tween(200, easing = FastOutSlowInEasing)) togetherWith
-                                            fadeOut(tween(180, easing = FastOutSlowInEasing))
+                                        val inDur = (200 * animScale).toInt().coerceAtLeast(0)
+                                        val outDur = (180 * animScale).toInt().coerceAtLeast(0)
+                                        fadeIn(tween(inDur, easing = FastOutSlowInEasing)) togetherWith
+                                            fadeOut(tween(outDur, easing = FastOutSlowInEasing))
                                     },
                                     label = "overlayTransition"
                                 ) { currentOverlay ->
