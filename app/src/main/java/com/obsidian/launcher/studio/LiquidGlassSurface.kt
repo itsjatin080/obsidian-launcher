@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.obsidian.launcher.apps.AppNavSettingsStore
 import com.obsidian.launcher.apps.MotionMode
 import com.obsidian.launcher.layout.GlassStyle
+import com.obsidian.launcher.motion.MotionPresetStore
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlinx.coroutines.launch
 
@@ -103,7 +104,12 @@ fun Modifier.liquidGlassTap(
 ): Modifier = composed {
     val context = LocalContext.current
     val navSettings by AppNavSettingsStore.settings.collectAsState()
-    val motionMode = navSettings.effectiveMotionMode(context)
+    val motionSettings by MotionPresetStore.settings.collectAsState()
+    val motionMode = if (motionSettings.masterMode == MotionMode.OFF_INSTANT) {
+        MotionMode.OFF_INSTANT
+    } else {
+        navSettings.effectiveMotionMode(context)
+    }
     val isInstant = motionMode == MotionMode.OFF_INSTANT
     val allowShimmer = shimmerEnabled && motionMode == MotionMode.FULL_120HZ
 
@@ -115,7 +121,7 @@ fun Modifier.liquidGlassTap(
 
     val scale by animateFloatAsState(
         targetValue = if (pressed && !isInstant) 0.96f else 1.0f,
-        animationSpec = if (isInstant) tween(0) else spring(dampingRatio = 0.68f, stiffness = 520f),
+        animationSpec = if (isInstant) tween(0) else spring(dampingRatio = motionSettings.springDamping, stiffness = motionSettings.springStiffness),
         label = "liquidScale"
     )
 

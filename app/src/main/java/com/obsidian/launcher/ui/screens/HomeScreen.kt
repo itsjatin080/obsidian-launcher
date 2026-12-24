@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -44,13 +45,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.apps.AppNavSettingsStore
+import com.obsidian.launcher.clock.ClockPresetStore
+import com.obsidian.launcher.clock.CustomClockRenderer
 import com.obsidian.launcher.compass.CompassPresetStore
 import com.obsidian.launcher.compass.CompassRenderer
+import com.obsidian.launcher.layout.LayoutPresetStore
 import com.obsidian.launcher.studio.ObsidianStateBus
+import com.obsidian.launcher.wallpaper.WallpaperPresetStore
 import com.obsidian.launcher.services.ActiveNotificationItem
 import com.obsidian.launcher.services.MediaState
 import com.obsidian.launcher.ui.components.DynamicIslandPill
@@ -75,6 +82,11 @@ fun HomeScreen(
 ) {
     val compassSpec by CompassPresetStore.activeSpec.collectAsState()
     val configRevision by ObsidianStateBus.configRevision.collectAsState()
+    val activeWallpaperBitmap by WallpaperPresetStore.activeWallpaperBitmap.collectAsState()
+    val activeHomeClockId by ClockPresetStore.activeHomeClockId.collectAsState()
+    val activeLayoutId by LayoutPresetStore.activeLayoutId.collectAsState()
+    val navSettings by AppNavSettingsStore.settings.collectAsState()
+    val activeClock = remember(activeHomeClockId, configRevision) { ClockPresetStore.getHomeClock() }
     val context = LocalContext.current
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var batteryPct by remember { mutableIntStateOf(readBatteryLevel(context)) }
@@ -140,6 +152,15 @@ fun HomeScreen(
             .navigationBarsPadding()
             .padding(horizontal = 24.dp, vertical = 20.dp)
     ) {
+        activeWallpaperBitmap?.let { bmp ->
+            Image(
+                bitmap = bmp,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+
         // Screen 06: Dynamic Island (auto-collapses when empty)
         DynamicIslandPill(
             notifications = notifications,
@@ -163,6 +184,9 @@ fun HomeScreen(
         // Centered Clock + Date & Battery
         Column(
             modifier = Modifier.align(Alignment.Center),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            CustomClockRenderer(spec = activeClock, batteryPct = batteryPct)
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(

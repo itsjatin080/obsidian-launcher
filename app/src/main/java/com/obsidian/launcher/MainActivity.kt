@@ -364,7 +364,12 @@ class MainActivity : FragmentActivity() {
                             LauncherRoute.HOME -> {
                                 val navSettings by AppNavSettingsStore.settings.collectAsState()
                                 val welcomeSpec by WelcomeSettingsStore.spec.collectAsState()
-                                val motionMode = navSettings.effectiveMotionMode(this@MainActivity)
+                                val motionSettings by MotionPresetStore.settings.collectAsState()
+                                val motionMode = if (motionSettings.masterMode == MotionMode.OFF_INSTANT) {
+                                    MotionMode.OFF_INSTANT
+                                } else {
+                                    navSettings.effectiveMotionMode(this@MainActivity)
+                                }
                                 var showWelcome by remember {
                                     val shouldShow = welcomeSpec.enabled &&
                                         motionMode != MotionMode.OFF_INSTANT &&
