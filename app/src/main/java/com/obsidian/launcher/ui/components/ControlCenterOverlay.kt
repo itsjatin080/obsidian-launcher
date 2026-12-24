@@ -42,6 +42,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.services.AntiPeekMode
 import com.obsidian.launcher.services.MediaState
 import com.obsidian.launcher.services.ShizukuHelper
+import com.obsidian.launcher.services.VolumeSyncRepository
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlin.math.roundToInt
 
@@ -86,11 +88,7 @@ fun ControlCenterOverlay(
         }.getOrDefault(128)
         mutableFloatStateOf((current / 255f).coerceIn(0.05f, 1f))
     }
-    var volume by remember {
-        val max = audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC)?.coerceAtLeast(1) ?: 15
-        val cur = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 7
-        mutableFloatStateOf((cur.toFloat() / max.toFloat()).coerceIn(0f, 1f))
-    }
+    val volumePct by VolumeSyncRepository.musicPercent.collectAsState()
 
     Column(
         modifier = Modifier
@@ -286,12 +284,13 @@ fun ControlCenterOverlay(
                     modifier = Modifier.size(20.dp)
                 )
                 Slider(
-                    value = volume,
+                    value = volumePct / 100f,
                     onValueChange = { value ->
-                        volume = value
-                        val max = audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15
-                        val target = (value * max).roundToInt().coerceIn(0, max)
-                        audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                        VolumeSyncRepository.setStreamPercent(
+                            context,
+                            AudioManager.STREAM_MUSIC,
+                            (value * 100f).roundToInt()
+                        )
                     },
                     modifier = Modifier.weight(1f),
                     colors = SliderDefaults.colors(

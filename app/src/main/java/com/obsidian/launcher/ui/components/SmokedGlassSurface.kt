@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.obsidian.launcher.ui.theme.ObsidianColors
+import com.obsidian.launcher.ui.theme.obsidianPressScale
 
 @Composable
 fun SmokedGlassSurface(
@@ -38,11 +39,13 @@ fun SmokedGlassSurface(
     }
 
     val clickableModifier = if (onClick != null) {
-        Modifier.clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-            onClick = onClick
-        )
+        Modifier
+            .obsidianPressScale(true)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            )
     } else {
         Modifier
     }

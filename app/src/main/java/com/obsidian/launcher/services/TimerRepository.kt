@@ -1,5 +1,8 @@
 package com.obsidian.launcher.services
 
+import android.content.Context
+import android.media.AudioManager
+import android.view.KeyEvent
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +25,11 @@ data class TimerState(
 object TimerRepository {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
+    private var appContext: Context? = null
+
+    fun init(context: Context) {
+        appContext = context.applicationContext
+    }
 
     private val _state = MutableStateFlow(TimerState())
     val state: StateFlow<TimerState> = _state.asStateFlow()
@@ -53,6 +61,9 @@ object TimerRepository {
                 val next = (_state.value.remainingMs - 1000L).coerceAtLeast(0L)
                 if (next == 0L) {
                     _state.value = TimerState()
+                    val am = appContext?.getSystemService(AudioManager::class.java)
+                    am?.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE))
+                    am?.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE))
                     break
                 } else {
                     _state.value = _state.value.copy(remainingMs = next)

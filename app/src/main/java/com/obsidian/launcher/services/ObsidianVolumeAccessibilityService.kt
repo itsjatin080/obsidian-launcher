@@ -95,6 +95,7 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         instance = this
         audioManager = getSystemService(AudioManager::class.java)
+        VolumeSyncRepository.init(this)
         windowManager = getSystemService(WindowManager::class.java)
         lifecycleOwner.onCreate()
         lifecycleOwner.onResume()
@@ -174,8 +175,8 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
     }
 
     private fun adjustMusicVolume(direction: Int) {
-        audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0)
-        volumePercent = readMusicVolumePercent()
+        VolumeSyncRepository.adjustStream(this, AudioManager.STREAM_MUSIC, direction)
+        volumePercent = VolumeSyncRepository.musicPercent.value
         showOverlay()
         overlayView?.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
@@ -289,9 +290,7 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
     }
 
     private fun setMusicVolumePercent(percent: Int) {
-        val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-        val target = ((percent.coerceIn(0, 100) / 100f) * max).roundToInt()
-        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+        VolumeSyncRepository.setStreamPercent(this, AudioManager.STREAM_MUSIC, percent)
     }
 
     private class ServiceLifecycleOwner : LifecycleOwner, SavedStateRegistryOwner {

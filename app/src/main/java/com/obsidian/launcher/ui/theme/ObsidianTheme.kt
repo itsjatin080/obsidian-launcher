@@ -7,9 +7,11 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.R
 
 object ObsidianColors {
     val PitchBlack = Color(0xFF050505)
@@ -32,7 +34,12 @@ private val ObsidianColorScheme = darkColorScheme(
     outline = ObsidianColors.HairlineSilver
 )
 
-private val CleanSansFamily = FontFamily(Typeface.create("sans-serif", Typeface.NORMAL))
+private val CleanSansFamily = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Light),
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_regular, FontWeight.Medium),
+    Font(R.font.inter_regular, FontWeight.Bold)
+)
 
 private val ObsidianTypography = Typography(
     displayLarge = TextStyle(

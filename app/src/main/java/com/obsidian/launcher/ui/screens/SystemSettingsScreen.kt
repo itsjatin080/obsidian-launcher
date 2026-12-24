@@ -1,10 +1,16 @@
 package com.obsidian.launcher.ui.screens
 
+import android.Manifest
+import android.app.NotificationManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +59,8 @@ import com.obsidian.launcher.services.DialSide
 import com.obsidian.launcher.services.DoubleTapAction
 import com.obsidian.launcher.services.EyeDistanceGuard
 import com.obsidian.launcher.services.FaceProfileManager
+import com.obsidian.launcher.services.LauncherLockStore
+import com.obsidian.launcher.services.ObsidianCameraHub
 import com.obsidian.launcher.services.ObsidianKeepAliveService
 import com.obsidian.launcher.services.ObsidianSettingsRepository
 import com.obsidian.launcher.services.ObsidianVolumeAccessibilityService
@@ -80,6 +88,20 @@ fun SystemSettingsScreen(
     val myLinkId by ObsidianLinkStore.myId.collectAsState()
     val faceProfiles by FaceProfileManager.profiles.collectAsState()
     val ownerSettingsLock by FaceProfileManager.ownerOnlySettingsLock.collectAsState()
+    val launcherLockEnabled by LauncherLockStore.lockEnabledFlow.collectAsState()
+    val camState by ObsidianCameraHub.state.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val camPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            EyeDistanceGuard.setEnabled(true)
+            ObsidianCameraHub.start(context, lifecycleOwner)
+        } else {
+            EyeDistanceGuard.setEnabled(false)
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -407,6 +429,25 @@ fun SystemSettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Text("Post-Unlock Launcher Lock", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Switch(
+                        checked = launcherLockEnabled,
+                        onCheckedChange = { enable ->
+                            if (!enable) {
+                                LauncherLockStore.disableLock(context)
+                            } else if (LauncherLockStore.hasPinSet(context)) {
+                                LauncherLockStore.enableLock(context)
+                            } else {
+                                LauncherLockStore.setPin(context, "0000", true)
+                            }
+                        }
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text("Strict Biometric Mode", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
                     Switch(checked = strictBio, onCheckedChange = { AppLockRepository.setStrictBiometric(it) })
                 }
@@ -431,8 +472,32 @@ fun SystemSettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Eye Distance Guard", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
-                    Switch(checked = eyeState.enabled, onCheckedChange = { EyeDistanceGuard.setEnabled(it) })
+                    Switch(
+                        checked = eyeState.enabled,
+                        onCheckedChange = { enable ->
+                            if (!enable) {
+                                EyeDistanceGuard.setEnabled(false)
+                                ObsidianCameraHub.stop()
+                            } else {
+                                val granted = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.CAMERA
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (granted) {
+                                    EyeDistanceGuard.setEnabled(true)
+                                    ObsidianCameraHub.start(context, lifecycleOwner)
+                                } else {
+                                    camPermLauncher.launch(Manifest.permission.CAMERA)
+                                }
+                            }
+                        }
+                    )
                 }
+                Text(
+                    text = "Camera: ${if (camState.isCameraActive) "ON" else "OFF"} • Faces: ${camState.faceCount} • Ratio: ${"%.2f".format(camState.maxFaceWidthRatio)} • TFLite: ${if (camState.modelLoaded) "YES" else "NO"}",
+                    color = ObsidianColors.HairlineSilver,
+                    fontSize = 10.sp
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -462,7 +527,14 @@ fun SystemSettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Pocket Mistouch Guard", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
-                    Switch(checked = privacyState.pocketGuard, onCheckedChange = { PrivacySettingsRepository.setPocketGuard(it) })
+                    Switch(
+                        checked = privacyState.pocketGuard,
+                        onCheckedChange = { enable ->
+                            PrivacySettingsRepository.setPocketGuard(enable)
+                            if (enable) SensorGuardManager.start(context)
+                            else if (!privacyState.flipToDnd) SensorGuardManager.stop()
+                        }
+                    )
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -470,7 +542,24 @@ fun SystemSettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Flip-to-DND", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
-                    Switch(checked = privacyState.flipToDnd, onCheckedChange = { PrivacySettingsRepository.setFlipToDnd(it) })
+                    Switch(
+                        checked = privacyState.flipToDnd,
+                        onCheckedChange = { enable ->
+                            if (enable) {
+                                val nm = context.getSystemService(NotificationManager::class.java)
+                                if (nm?.isNotificationPolicyAccessGranted == true) {
+                                    PrivacySettingsRepository.setFlipToDnd(true)
+                                    SensorGuardManager.start(context)
+                                } else {
+                                    Toast.makeText(context, "Grant Do Not Disturb access", Toast.LENGTH_SHORT).show()
+                                    context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                                }
+                            } else {
+                                PrivacySettingsRepository.setFlipToDnd(false)
+                                if (!privacyState.pocketGuard) SensorGuardManager.stop()
+                            }
+                        }
+                    )
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -519,14 +608,19 @@ fun SystemSettingsScreen(
                     onClick = { context.startActivity(Intent(context, LauncherLockActivity::class.java)) }
                 ) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Test Launcher Lock Screen", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
+                        Text("Test / Change PIN Lock", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
                     }
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 SmokedGlassSurface(
                     modifier = Modifier.fillMaxWidth().height(40.dp),
                     shape = CircleShape,
-                    onClick = { ObsidianVolumeAccessibilityService.lockScreen() }
+                    onClick = {
+                        if (!ObsidianVolumeAccessibilityService.lockScreen()) {
+                            Toast.makeText(context, "Enable Obsidian Accessibility first", Toast.LENGTH_SHORT).show()
+                            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        }
+                    }
                 ) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("Instant Screen Lock", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)

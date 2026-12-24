@@ -31,6 +31,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.services.ObsidianHaptics
+import com.obsidian.launcher.services.VolumeSyncRepository
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlinx.coroutines.delay
 import kotlin.math.PI
@@ -74,12 +76,12 @@ fun RotaryVolumeDial(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val audioManager = remember { context.getSystemService(AudioManager::class.java) }
     val haptics = LocalHapticFeedback.current
     var secondsLeft by remember(holdSeconds) { mutableIntStateOf(holdSeconds) }
     var mixerExpanded by remember { mutableStateOf(false) }
     var fastHideAfterDrag by remember { mutableStateOf(false) }
-    val currentVolume by rememberUpdatedState(volumePercent)
+    val syncedMusic by VolumeSyncRepository.musicPercent.collectAsState()
+    val currentVolume by rememberUpdatedState(if (visible) syncedMusic else volumePercent)
 
     // Auto-hide timer: holdSeconds on hardware press, 1800ms after finger drag release
     LaunchedEffect(visible, interactionTrigger, holdSeconds, fastHideAfterDrag) {
@@ -153,14 +155,11 @@ fun RotaryVolumeDial(
                     MixerSlider(
                         label = "Media",
                         stream = AudioManager.STREAM_MUSIC,
-                        audioManager = audioManager,
-                        externalPercent = volumePercent,
-                        onExternalChange = onVolumeChange,
                         onInteraction = onInteraction
                     )
-                    MixerSlider("Ring", AudioManager.STREAM_RING, audioManager, onInteraction = onInteraction)
-                    MixerSlider("Alarm", AudioManager.STREAM_ALARM, audioManager, onInteraction = onInteraction)
-                    MixerSlider("Notif", AudioManager.STREAM_NOTIFICATION, audioManager, onInteraction = onInteraction)
+                    MixerSlider("Ring", AudioManager.STREAM_RING, onInteraction = onInteraction)
+                    MixerSlider("Alarm", AudioManager.STREAM_ALARM, onInteraction = onInteraction)
+                    MixerSlider("Notif", AudioManager.STREAM_NOTIFICATION, onInteraction = onInteraction)
                 }
             }
         }
@@ -307,18 +306,11 @@ fun RotaryVolumeDial(
 private fun MixerSlider(
     label: String,
     stream: Int,
-    audioManager: AudioManager?,
-    externalPercent: Int? = null,
-    onExternalChange: ((Int) -> Unit)? = null,
     onInteraction: () -> Unit
 ) {
+    val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
-    val max = remember(stream) { audioManager?.getStreamMaxVolume(stream)?.coerceAtLeast(1) ?: 15 }
-    var localPct by remember(stream) {
-        val cur = audioManager?.getStreamVolume(stream) ?: 0
-        mutableIntStateOf(((cur.toFloat() / max.toFloat()) * 100f).roundToInt().coerceIn(0, 100))
-    }
-    val pct = externalPercent ?: localPct
+    val pct by VolumeSyncRepository.flowForStream(stream).collectAsState()
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -335,13 +327,7 @@ private fun MixerSlider(
                 val nextPct = (v * 100f).roundToInt().coerceIn(0, 100)
                 if (nextPct != pct) {
                     ObsidianHaptics.tick(haptics)
-                    if (onExternalChange != null) {
-                        onExternalChange(nextPct)
-                    } else {
-                        localPct = nextPct
-                        val target = ((nextPct / 100f) * max).roundToInt().coerceIn(0, max)
-                        runCatching { audioManager?.setStreamVolume(stream, target, 0) }
-                    }
+                    VolumeSyncRepository.setStreamPercent(context, stream, nextPct)
                 }
             },
             modifier = Modifier.height(24.dp),

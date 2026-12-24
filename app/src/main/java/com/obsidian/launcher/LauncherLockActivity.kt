@@ -256,20 +256,6 @@ class LauncherLockActivity : FragmentActivity() {
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                                 )
                             }
-                            SmokedGlassSurface(
-                                shape = CircleShape,
-                                onClick = {
-                                    mode = LockMode.RECOVERY_CODE
-                                    errorMsg = ""
-                                }
-                            ) {
-                                Text(
-                                    text = "Use Recovery Code",
-                                    color = ObsidianColors.HairlineSilver,
-                                    fontSize = 12.sp,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                                )
-                            }
                         }
                     }
                 }

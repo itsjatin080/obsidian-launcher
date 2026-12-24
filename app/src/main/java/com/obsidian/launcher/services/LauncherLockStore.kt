@@ -3,6 +3,9 @@ package com.obsidian.launcher.services
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Base64
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
@@ -17,10 +20,33 @@ object LauncherLockStore {
     @Volatile
     var lastUserPresentMs: Long = 0L
 
+    private val _lockEnabledFlow = MutableStateFlow(false)
+    val lockEnabledFlow: StateFlow<Boolean> = _lockEnabledFlow.asStateFlow()
+
     fun init(context: Context) {
         if (prefs == null) {
-            prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val sp = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            prefs = sp
+            _lockEnabledFlow.value = sp.getBoolean("lock_enabled", false)
         }
+    }
+
+    fun hasPinSet(context: Context): Boolean {
+        init(context)
+        return prefs?.getString("pin_hash", null) != null
+    }
+
+    fun enableLock(context: Context) {
+        init(context)
+        _lockEnabledFlow.value = true
+        prefs?.edit()?.putBoolean("lock_enabled", true)?.apply()
+    }
+
+    fun disableLock(context: Context) {
+        init(context)
+        isSessionUnlocked = true
+        _lockEnabledFlow.value = false
+        prefs?.edit()?.putBoolean("lock_enabled", false)?.apply()
     }
 
     fun isLockEnabled(context: Context): Boolean {
@@ -42,6 +68,7 @@ object LauncherLockStore {
         init(context)
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val hash = pbkdf2(pin, salt)
+        _lockEnabledFlow.value = true
         prefs?.edit()
             ?.putString("pin_hash", Base64.encodeToString(hash, Base64.NO_WRAP))
             ?.putString("pin_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
