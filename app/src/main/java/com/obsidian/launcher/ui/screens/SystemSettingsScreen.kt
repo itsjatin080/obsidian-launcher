@@ -50,6 +50,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.obsidian.launcher.apps.AppNavSettingsStore
+import com.obsidian.launcher.apps.MotionMode
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.LauncherLockActivity
 import com.obsidian.launcher.link.ObsidianLinkStore
@@ -281,6 +283,64 @@ fun SystemSettingsScreen(
                     )
                 }
                 Text("Open", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
+            }
+        }
+
+        // Motion & Animations
+        val navSettings by AppNavSettingsStore.settings.collectAsState()
+        SmokedGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Motion & Animations", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    MotionMode.entries.forEach { mode ->
+                        val selected = navSettings.motionMode == mode
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (selected) ObsidianColors.LuminousWhite.copy(alpha = 0.16f) else Color(0xFF0A0A0C))
+                                .border(
+                                    0.8.dp,
+                                    if (selected) ObsidianColors.LuminousWhite else ObsidianColors.HairlineSilver.copy(alpha = 0.35f),
+                                    RoundedCornerShape(10.dp)
+                                )
+                                .clickable { AppNavSettingsStore.update { it.copy(motionMode = mode) } }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = mode.label,
+                                color = if (selected) ObsidianColors.LuminousWhite else ObsidianColors.HairlineSilver,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text("Follow Android Reduce Motion", color = ObsidianColors.LuminousWhite, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Auto-instant when system animations are 0x", color = ObsidianColors.HairlineSilver, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Switch(
+                        checked = navSettings.respectSystemReduceMotion,
+                        onCheckedChange = { v -> AppNavSettingsStore.update { it.copy(respectSystemReduceMotion = v) } }
+                    )
+                }
             }
         }
 

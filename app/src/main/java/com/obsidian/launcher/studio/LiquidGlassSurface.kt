@@ -30,8 +30,11 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import com.obsidian.launcher.apps.AppNavSettingsStore
+import com.obsidian.launcher.apps.MotionMode
 import com.obsidian.launcher.layout.GlassStyle
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlinx.coroutines.launch
@@ -96,6 +99,12 @@ fun Modifier.liquidGlassTap(
     shimmerEnabled: Boolean = true,
     hapticsEnabled: Boolean = true
 ): Modifier = composed {
+    val context = LocalContext.current
+    val navSettings by AppNavSettingsStore.settings.collectAsState()
+    val motionMode = navSettings.effectiveMotionMode(context)
+    val isInstant = motionMode == MotionMode.OFF_INSTANT
+    val allowShimmer = shimmerEnabled && motionMode == MotionMode.FULL_120HZ
+
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     var pressed by remember { mutableStateOf(false) }
@@ -103,19 +112,21 @@ fun Modifier.liquidGlassTap(
     val shimmerAnim = remember { Animatable(0f) }
 
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1.0f,
-        animationSpec = spring(dampingRatio = 0.68f, stiffness = 520f),
+        targetValue = if (pressed && !isInstant) 0.96f else 1.0f,
+        animationSpec = if (isInstant) tween(0) else spring(dampingRatio = 0.68f, stiffness = 520f),
         label = "liquidScale"
     )
 
     this
         .graphicsLayer {
-            scaleX = scale
-            scaleY = scale
+            if (!isInstant) {
+                scaleX = scale
+                scaleY = scale
+            }
         }
         .drawWithContent {
             drawContent()
-            if (shimmerEnabled && shimmerAnim.value > 0f && shimmerAnim.value < 1f) {
+            if (allowShimmer && shimmerAnim.value > 0f && shimmerAnim.value < 1f) {
                 val r = size.maxDimension * shimmerAnim.value * 1.1f
                 drawCircle(
                     brush = Brush.radialGradient(
@@ -128,13 +139,13 @@ fun Modifier.liquidGlassTap(
                 )
             }
         }
-        .pointerInput(shimmerEnabled, hapticsEnabled) {
+        .pointerInput(allowShimmer, hapticsEnabled, isInstant) {
             detectTapGestures(
                 onPress = { offset ->
                     pressed = true
                     tapOffset = offset
                     if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    if (shimmerEnabled) {
+                    if (allowShimmer) {
                         scope.launch {
                             shimmerAnim.snapTo(0.01f)
                             shimmerAnim.animateTo(1f, tween(320, easing = FastOutSlowInEasing))

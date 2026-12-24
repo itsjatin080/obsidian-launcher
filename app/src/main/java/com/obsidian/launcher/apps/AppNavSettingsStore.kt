@@ -2,6 +2,7 @@ package com.obsidian.launcher.apps
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.provider.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -56,6 +57,12 @@ enum class GestureAction(val label: String) {
     OPEN_STUDIO("Obsidian Studio")
 }
 
+enum class MotionMode(val label: String) {
+    OFF_INSTANT("Off (Instant)"),
+    REDUCED("Minimal"),
+    FULL_120HZ("120Hz Smooth")
+}
+
 data class AppFolder(
     val id: String,
     val name: String,
@@ -80,8 +87,19 @@ data class AppNavSettings(
     val doubleTapAction: GestureAction = GestureAction.LOCK_SCREEN,
     val disableAllSwipes: Boolean = false,
     val showDedicatedAppsButtonOnHome: Boolean = true,
-    val foldersJson: String = "[]"
+    val foldersJson: String = "[]",
+    val motionMode: MotionMode = MotionMode.FULL_120HZ,
+    val respectSystemReduceMotion: Boolean = true
 ) {
+    fun effectiveMotionMode(context: Context): MotionMode {
+        if (respectSystemReduceMotion) {
+            val scale = runCatching {
+                Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+            }.getOrDefault(1f)
+            if (scale <= 0f) return MotionMode.OFF_INSTANT
+        }
+        return motionMode
+    }
     fun parsedFolders(): List<AppFolder> = runCatching {
         val arr = JSONArray(foldersJson)
         List(arr.length()) { idx ->
@@ -115,6 +133,8 @@ data class AppNavSettings(
         put("disableAllSwipes", disableAllSwipes)
         put("showDedicatedAppsButtonOnHome", showDedicatedAppsButtonOnHome)
         put("foldersJson", foldersJson)
+        put("motionMode", motionMode.name)
+        put("respectSystemReduceMotion", respectSystemReduceMotion)
     }.toString()
 
     companion object {
@@ -148,7 +168,10 @@ data class AppNavSettings(
                         .getOrDefault(GestureAction.LOCK_SCREEN),
                     disableAllSwipes = obj.optBoolean("disableAllSwipes", false),
                     showDedicatedAppsButtonOnHome = obj.optBoolean("showDedicatedAppsButtonOnHome", true),
-                    foldersJson = obj.optString("foldersJson", "[]")
+                    foldersJson = obj.optString("foldersJson", "[]"),
+                    motionMode = runCatching { MotionMode.valueOf(obj.optString("motionMode")) }
+                        .getOrDefault(MotionMode.FULL_120HZ),
+                    respectSystemReduceMotion = obj.optBoolean("respectSystemReduceMotion", true)
                 )
             }.getOrElse { AppNavSettings() }
         }

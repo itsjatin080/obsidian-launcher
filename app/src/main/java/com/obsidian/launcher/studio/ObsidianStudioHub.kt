@@ -41,7 +41,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.apps.AppNavSettingsStore
 import com.obsidian.launcher.apps.AppsNavStudioScreen
+import com.obsidian.launcher.apps.MotionMode
 import com.obsidian.launcher.clock.ClockStudioScreen
 import com.obsidian.launcher.layout.GlassStyle
 import com.obsidian.launcher.layout.LayoutStudioScreen
@@ -189,11 +191,16 @@ fun ObsidianStudioHub(
                     .height(50.dp),
                 shape = CircleShape,
                 onClick = {
-                    scope.launch {
-                        sweepAnim.snapTo(0.01f)
-                        sweepAnim.animateTo(1f, tween(350, easing = FastOutSlowInEasing))
-                        sweepAnim.snapTo(0f)
+                    val isInstant = AppNavSettingsStore.settings.value.effectiveMotionMode(context) == MotionMode.OFF_INSTANT
+                    if (isInstant) {
                         onDismiss()
+                    } else {
+                        scope.launch {
+                            sweepAnim.snapTo(0.01f)
+                            sweepAnim.animateTo(1f, tween(350, easing = FastOutSlowInEasing))
+                            sweepAnim.snapTo(0f)
+                            onDismiss()
+                        }
                     }
                 }
             ) {

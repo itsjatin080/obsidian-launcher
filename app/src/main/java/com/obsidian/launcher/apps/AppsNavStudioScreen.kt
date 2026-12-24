@@ -321,6 +321,28 @@ fun AppsNavStudioScreen() {
         Text("Motion & Typography", color = ObsidianColors.HairlineSilver, fontSize = 12.sp)
         LiquidGlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Motion & Animations", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    MotionMode.entries.forEach { mode ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            ChipPill(
+                                label = mode.label,
+                                selected = s.motionMode == mode,
+                                onClick = { AppNavSettingsStore.update { it.copy(motionMode = mode) } }
+                            )
+                        }
+                    }
+                }
+                ToggleRow(
+                    title = "Follow Android Reduce Motion",
+                    subtitle = "Auto-instant if system animations are off",
+                    checked = s.respectSystemReduceMotion,
+                    onCheckedChange = { v -> AppNavSettingsStore.update { it.copy(respectSystemReduceMotion = v) } }
+                )
+
                 Text("Transition Style", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),

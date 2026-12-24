@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -44,6 +45,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.obsidian.launcher.apps.AppNavSettingsStore
+import com.obsidian.launcher.apps.MotionMode
 import com.obsidian.launcher.ui.components.SmokedGlassSurface
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlinx.coroutines.delay
@@ -76,6 +79,9 @@ fun CustomClockRenderer(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val navSettings by AppNavSettingsStore.settings.collectAsState()
+    val isInstant = navSettings.effectiveMotionMode(context) == MotionMode.OFF_INSTANT
+    val spec = if (isInstant) spec.copy(smoothSweep = false, pulseColon = false) else spec
     val lifecycleOwner = LocalLifecycleOwner.current
     var isVisible by remember { mutableStateOf(true) }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }

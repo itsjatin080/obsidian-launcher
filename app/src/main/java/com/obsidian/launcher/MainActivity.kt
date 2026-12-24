@@ -21,6 +21,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -54,6 +56,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.obsidian.launcher.apps.AppNavSettingsStore
 import com.obsidian.launcher.apps.GestureAction
+import com.obsidian.launcher.apps.MotionMode
 import com.obsidian.launcher.clock.ClockPresetStore
 import com.obsidian.launcher.clock.ClockStudioScreen
 import com.obsidian.launcher.layout.LayoutPresetStore
@@ -359,14 +362,21 @@ class MainActivity : FragmentActivity() {
                                     onMediaClick = { overlay = HomeOverlay.MUSIC_PLAYER }
                                 )
 
+                                val motionMode = navSettings.effectiveMotionMode(this@MainActivity)
                                 val animScale = navSettings.animationSpeed
                                 AnimatedContent(
                                     targetState = overlay,
                                     transitionSpec = {
-                                        val inDur = (200 * animScale).toInt().coerceAtLeast(0)
-                                        val outDur = (180 * animScale).toInt().coerceAtLeast(0)
-                                        fadeIn(tween(inDur, easing = FastOutSlowInEasing)) togetherWith
-                                            fadeOut(tween(outDur, easing = FastOutSlowInEasing))
+                                        when (motionMode) {
+                                            MotionMode.OFF_INSTANT -> EnterTransition.None togetherWith ExitTransition.None
+                                            MotionMode.REDUCED -> fadeIn(tween(100)) togetherWith fadeOut(tween(100))
+                                            MotionMode.FULL_120HZ -> {
+                                                val inDur = (200 * animScale).toInt().coerceAtLeast(0)
+                                                val outDur = (180 * animScale).toInt().coerceAtLeast(0)
+                                                fadeIn(tween(inDur, easing = FastOutSlowInEasing)) togetherWith
+                                                    fadeOut(tween(outDur, easing = FastOutSlowInEasing))
+                                            }
+                                        }
                                     },
                                     label = "overlayTransition"
                                 ) { currentOverlay ->
