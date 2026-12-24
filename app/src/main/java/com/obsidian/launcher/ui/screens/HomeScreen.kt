@@ -187,27 +187,6 @@ fun HomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             CustomClockRenderer(spec = activeClock, batteryPct = batteryPct)
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = timeText,
-                color = ObsidianColors.LuminousWhite,
-                fontSize = 72.sp,
-                fontWeight = FontWeight.Light,
-                letterSpacing = (-1).sp,
-                style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "$dateText • $batteryPct%",
-                color = ObsidianColors.HairlineSilver,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Normal,
-                letterSpacing = 1.6.sp,
-                maxLines = 1,
-                softWrap = false,
-                style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
-            )
         }
 
         // Bottom Smoked-Glass Waveform Pill + Search Pill
