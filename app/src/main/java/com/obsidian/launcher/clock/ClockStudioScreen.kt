@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,10 +26,13 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,20 +51,20 @@ import com.obsidian.launcher.ui.theme.ObsidianColors
 fun ClockStudioScreen(
     onDismiss: () -> Unit
 ) {
-    val savedClocks by ClockPresetStore.clocks.collectAsState()
+    val customClocks by ClockPresetStore.customClocks.collectAsState()
     val activeHomeId by ClockPresetStore.activeHomeClockId.collectAsState()
     val activeStandbyId by ClockPresetStore.activeStandbyClockId.collectAsState()
 
+    var tabIndex by remember { mutableIntStateOf(0) }
     var prompt by remember { mutableStateOf("") }
     var previewSpec by remember { mutableStateOf(ClockPresetStore.getHomeClock()) }
 
     val examplePrompts = remember {
         listOf(
-            "Huge ultra thin digital clock",
+            "Huge ultra thin desk clock",
             "Minimal analog dial with ticks",
-            "Stacked vertical bold clock",
-            "Orbit ring battery clock",
-            "Compact glass card 12h seconds"
+            "Dot matrix retro 24h seconds",
+            "Word clock top left"
         )
     }
 
@@ -76,17 +82,17 @@ fun ClockStudioScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Prompt-to-Clock Studio", color = ObsidianColors.LuminousWhite, fontSize = 20.sp, fontWeight = FontWeight.Light)
+            Text("Clock Studio", color = ObsidianColors.LuminousWhite, fontSize = 20.sp, fontWeight = FontWeight.Light)
             IconButton(onClick = onDismiss) {
                 Icon(Icons.Rounded.Close, contentDescription = "Close", tint = ObsidianColors.HairlineSilver)
             }
         }
 
-        // Live Top Preview Box
+        // Top Live Preview Box
         SmokedGlassSurface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(170.dp),
+                .height(164.dp),
             shape = RoundedCornerShape(22.dp)
         ) {
             Box(
@@ -95,155 +101,199 @@ fun ClockStudioScreen(
                     .background(ObsidianColors.PitchBlack),
                 contentAlignment = Alignment.Center
             ) {
-                CustomClockRenderer(spec = previewSpec, batteryPct = 84)
+                CustomClockRenderer(spec = previewSpec.copy(sizeScale = previewSpec.sizeScale.coerceAtMost(1.0f)), batteryPct = 84)
             }
         }
 
-        // Prompt Input + Generate
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmokedGlassSurface(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp),
-                shape = CircleShape
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    if (prompt.isEmpty()) {
-                        Text("Describe any clock...", color = ObsidianColors.HairlineSilver, fontSize = 12.sp)
-                    }
-                    BasicTextField(
-                        value = prompt,
-                        onValueChange = { prompt = it },
-                        singleLine = true,
-                        textStyle = TextStyle(color = ObsidianColors.LuminousWhite, fontSize = 13.sp),
-                        cursorBrush = SolidColor(ObsidianColors.LuminousWhite),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-            SmokedGlassSurface(
-                modifier = Modifier.height(44.dp),
-                shape = CircleShape,
-                alpha = 0.92f,
-                onClick = { previewSpec = ClockPromptParser.parse(prompt) }
-            ) {
-                Box(modifier = Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                    Text("Generate", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
-                }
-            }
-        }
-
-        // Example Chips
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(examplePrompts) { ex ->
-                SmokedGlassSurface(
-                    shape = CircleShape,
-                    onClick = {
-                        prompt = ex
-                        previewSpec = ClockPromptParser.parse(ex)
-                    }
-                ) {
-                    Text(
-                        text = ex,
-                        color = ObsidianColors.HairlineSilver,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
-                }
-            }
-        }
-
-        // Fine-tune toggles
+        // 3 Segmented Tabs
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(
-                "24h" to { previewSpec = previewSpec.copy(is24Hour = !previewSpec.is24Hour) },
-                "Sec" to { previewSpec = previewSpec.copy(showSeconds = !previewSpec.showSeconds) },
-                "Glass" to { previewSpec = previewSpec.copy(showGlassCard = !previewSpec.showGlassCard) },
-                "Ring" to { previewSpec = previewSpec.copy(showBatteryRing = !previewSpec.showBatteryRing) }
-            ).forEach { (label, act) ->
-                SmokedGlassSurface(modifier = Modifier.weight(1f), shape = CircleShape, onClick = act) {
-                    Box(modifier = Modifier.padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-                        Text(label, color = ObsidianColors.LuminousWhite, fontSize = 11.sp)
+            listOf("16 Templates", "Prompt Builder", "My Clocks").forEachIndexed { idx, label ->
+                SmokedGlassSurface(
+                    modifier = Modifier.weight(1f),
+                    shape = CircleShape,
+                    alpha = if (tabIndex == idx) 0.95f else 0.55f,
+                    onClick = { tabIndex = idx }
+                ) {
+                    Box(modifier = Modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = label,
+                            color = if (tabIndex == idx) ObsidianColors.LuminousWhite else ObsidianColors.HairlineSilver,
+                            fontSize = 11.sp,
+                            maxLines = 1
+                        )
                     }
                 }
             }
         }
 
-        // Save & Apply Actions
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmokedGlassSurface(
-                modifier = Modifier.weight(1f).height(40.dp),
-                shape = CircleShape,
-                onClick = { ClockPresetStore.saveClock(previewSpec) }
-            ) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Save", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
+        Box(modifier = Modifier.weight(1f)) {
+            when (tabIndex) {
+                0 -> {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(ClockTemplates.ALL, key = { it.id }) { tpl ->
+                            val isSelected = previewSpec.id == tpl.id
+                            SmokedGlassSurface(
+                                shape = RoundedCornerShape(16.dp),
+                                alpha = if (isSelected) 0.95f else 0.65f,
+                                onClick = { previewSpec = tpl }
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = tpl.name,
+                                        color = ObsidianColors.LuminousWhite,
+                                        fontSize = 12.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = tpl.style.name.replace("_", " "),
+                                        color = ObsidianColors.HairlineSilver,
+                                        fontSize = 9.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                1 -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SmokedGlassSurface(modifier = Modifier.weight(1f).height(44.dp), shape = CircleShape) {
+                                Box(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
+                                    if (prompt.isEmpty()) Text("Describe any clock...", color = ObsidianColors.HairlineSilver, fontSize = 12.sp)
+                                    BasicTextField(
+                                        value = prompt,
+                                        onValueChange = { prompt = it },
+                                        singleLine = true,
+                                        textStyle = TextStyle(color = ObsidianColors.LuminousWhite, fontSize = 13.sp),
+                                        cursorBrush = SolidColor(ObsidianColors.LuminousWhite),
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+                            SmokedGlassSurface(
+                                modifier = Modifier.height(44.dp),
+                                shape = CircleShape,
+                                alpha = 0.92f,
+                                onClick = { previewSpec = ClockPromptParser.parse(prompt) }
+                            ) {
+                                Box(modifier = Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                                    Text("Generate", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
+                                }
+                            }
+                        }
+
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(examplePrompts) { ex ->
+                                SmokedGlassSurface(shape = CircleShape, onClick = {
+                                    prompt = ex
+                                    previewSpec = ClockPromptParser.parse(ex)
+                                }) {
+                                    Text(ex, color = ObsidianColors.HairlineSilver, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                                }
+                            }
+                        }
+
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(
+                                "24h" to { previewSpec = previewSpec.copy(is24Hour = !previewSpec.is24Hour) },
+                                "Sec" to { previewSpec = previewSpec.copy(showSeconds = !previewSpec.showSeconds) },
+                                "Date" to { previewSpec = previewSpec.copy(showDate = !previewSpec.showDate) },
+                                "Ring" to { previewSpec = previewSpec.copy(showBatteryRing = !previewSpec.showBatteryRing) }
+                            ).forEach { (label, act) ->
+                                SmokedGlassSurface(modifier = Modifier.weight(1f), shape = CircleShape, onClick = act) {
+                                    Box(modifier = Modifier.padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+                                        Text(label, color = ObsidianColors.LuminousWhite, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
+
+                        Text("Size", color = ObsidianColors.HairlineSilver, fontSize = 11.sp)
+                        Slider(
+                            value = previewSpec.sizeScale,
+                            onValueChange = { previewSpec = previewSpec.copy(sizeScale = it) },
+                            valueRange = 0.6f..1.6f,
+                            colors = SliderDefaults.colors(thumbColor = ObsidianColors.LuminousWhite, activeTrackColor = ObsidianColors.LuminousWhite)
+                        )
+
+                        SmokedGlassSurface(
+                            modifier = Modifier.fillMaxWidth().height(40.dp),
+                            shape = CircleShape,
+                            onClick = { ClockPresetStore.saveCustomClock(previewSpec) }
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text("Save to My Clocks", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+
+                else -> {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(customClocks, key = { it.id }) { clk ->
+                            SmokedGlassSurface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp),
+                                onClick = { previewSpec = clk }
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(clk.name, color = ObsidianColors.LuminousWhite, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        val tag = buildList {
+                                            if (clk.id == activeHomeId) add("HOME")
+                                            if (clk.id == activeStandbyId) add("STANDBY")
+                                        }.joinToString(" • ")
+                                        if (tag.isNotEmpty()) Text(tag, color = ObsidianColors.HairlineSilver, fontSize = 10.sp)
+                                    }
+                                    IconButton(onClick = { ClockPresetStore.deleteClock(clk.id) }) {
+                                        Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = ObsidianColors.HairlineSilver)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
+        }
+
+        // Fixed Bottom Crystal-Glass Action Bar
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SmokedGlassSurface(
-                modifier = Modifier.weight(1f).height(40.dp),
+                modifier = Modifier.weight(1f).height(46.dp),
                 shape = CircleShape,
                 onClick = {
-                    ClockPresetStore.saveClock(previewSpec)
+                    if (!previewSpec.isBuiltIn) ClockPresetStore.saveCustomClock(previewSpec)
                     ClockPresetStore.setHomeClock(previewSpec.id)
                 }
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Set Home", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
+                    Text("Apply to Home", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
                 }
             }
             SmokedGlassSurface(
-                modifier = Modifier.weight(1f).height(40.dp),
+                modifier = Modifier.weight(1f).height(46.dp),
                 shape = CircleShape,
                 onClick = {
-                    ClockPresetStore.saveClock(previewSpec)
+                    if (!previewSpec.isBuiltIn) ClockPresetStore.saveCustomClock(previewSpec)
                     ClockPresetStore.setStandbyClock(previewSpec.id)
                 }
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Set Standby", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
-                }
-            }
-        }
-
-        // Saved Clocks Library
-        LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(savedClocks, key = { it.id }) { clk ->
-                SmokedGlassSurface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    onClick = { previewSpec = clk }
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = clk.name,
-                                color = ObsidianColors.LuminousWhite,
-                                fontSize = 13.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            val tag = buildList {
-                                if (clk.id == activeHomeId) add("HOME")
-                                if (clk.id == activeStandbyId) add("STANDBY")
-                            }.joinToString(" • ")
-                            if (tag.isNotEmpty()) {
-                                Text(tag, color = ObsidianColors.HairlineSilver, fontSize = 10.sp)
-                            }
-                        }
-                        IconButton(onClick = { ClockPresetStore.deleteClock(clk.id) }) {
-                            Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = ObsidianColors.HairlineSilver)
-                        }
-                    }
+                    Text("Apply to Standby", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
                 }
             }
         }

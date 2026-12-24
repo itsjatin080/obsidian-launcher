@@ -11,78 +11,95 @@ object ClockPresetStore {
     private const val PREFS_NAME = "obsidian_clocks"
     private var prefs: SharedPreferences? = null
 
-    private val _clocks = MutableStateFlow<List<ClockSpec>>(emptyList())
-    val clocks: StateFlow<List<ClockSpec>> = _clocks.asStateFlow()
+    private val _customClocks = MutableStateFlow<List<ClockSpec>>(emptyList())
+    val customClocks: StateFlow<List<ClockSpec>> = _customClocks.asStateFlow()
 
-    private val _activeHomeClockId = MutableStateFlow("default_obsidian")
+    private val _activeHomeClockId = MutableStateFlow("tpl_obsidian_tabular")
     val activeHomeClockId: StateFlow<String> = _activeHomeClockId.asStateFlow()
 
-    private val _activeStandbyClockId = MutableStateFlow("standby_thin")
+    private val _activeStandbyClockId = MutableStateFlow("tpl_desk_standby_thin")
     val activeStandbyClockId: StateFlow<String> = _activeStandbyClockId.asStateFlow()
 
     fun init(context: Context) {
         if (prefs != null) return
         val sp = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs = sp
-        _activeHomeClockId.value = sp.getString("home_id", "default_obsidian") ?: "default_obsidian"
-        _activeStandbyClockId.value = sp.getString("standby_id", "standby_thin") ?: "standby_thin"
+        _activeHomeClockId.value = sp.getString("active_home_clock_id", "tpl_obsidian_tabular") ?: "tpl_obsidian_tabular"
+        _activeStandbyClockId.value = sp.getString("active_standby_clock_id", "tpl_desk_standby_thin") ?: "tpl_desk_standby_thin"
 
-        val raw = sp.getString("clocks", null)
-        if (raw == null) {
-            val seeded = seedDefaults()
-            _clocks.value = seeded
-            saveClocks(seeded)
-        } else {
+        val raw = sp.getString("custom_clocks_json", null)
+        if (raw != null) {
             runCatching {
                 val arr = JSONArray(raw)
-                val list = (0 until arr.length()).map { i -> ClockSpec.fromJson(arr.getJSONObject(i)) }
-                _clocks.value = if (list.isEmpty()) seedDefaults() else list
-            }.onFailure {
-                _clocks.value = seedDefaults()
+                _customClocks.value = (0 until arr.length()).mapNotNull { i ->
+                    ClockSpec.fromJson(arr.getString(i))
+                }
             }
         }
     }
 
+    fun allClocks(): List<ClockSpec> = ClockTemplates.ALL + _customClocks.value
+
     fun getHomeClock(): ClockSpec =
-        _clocks.value.firstOrNull { it.id == _activeHomeClockId.value } ?: _clocks.value.firstOrNull() ?: seedDefaults().first()
+        allClocks().firstOrNull { it.id == _activeHomeClockId.value } ?: ClockTemplates.ALL.first()
 
     fun getStandbyClock(): ClockSpec =
-        _clocks.value.firstOrNull { it.id == _activeStandbyClockId.value } ?: _clocks.value.lastOrNull() ?: seedDefaults().last()
+        allClocks().firstOrNull { it.id == _activeStandbyClockId.value } ?: ClockTemplates.ALL[13]
 
-    fun saveClock(spec: ClockSpec) {
-        val next = _clocks.value.filterNot { it.id == spec.id } + spec
-        _clocks.value = next
-        saveClocks(next)
+    fun saveCustomClock(spec: ClockSpec) {
+        val clean = spec.copy(isBuiltIn = false)
+        val next = _customClocks.value.filterNot { it.id == clean.id } + clean
+        _customClocks.value = next
+        persist(next)
+    }
+
+    fun duplicateClock(id: String) {
+        val orig = allClocks().firstOrNull { it.id == id } ?: return
+        val copy = orig.copy(
+            id = "clk_${System.currentTimeMillis()}",
+            name = "${orig.name} Copy",
+            isBuiltIn = false
+        )
+        saveCustomClock(copy)
+    }
+
+    fun renameClock(id: String, newName: String) {
+        val next = _customClocks.value.map {
+            if (it.id == id) it.copy(name = newName.trim().ifEmpty { it.name }) else it
+        }
+        _customClocks.value = next
+        persist(next)
     }
 
     fun deleteClock(id: String) {
-        if (_clocks.value.size <= 1) return
-        val next = _clocks.value.filterNot { it.id == id }
-        _clocks.value = next
-        saveClocks(next)
+        if (ClockTemplates.ALL.any { it.id == id }) return
+        val next = _customClocks.value.filterNot { it.id == id }
+        _customClocks.value = next
+        persist(next)
     }
 
     fun setHomeClock(id: String) {
         _activeHomeClockId.value = id
-        prefs?.edit()?.putString("home_id", id)?.apply()
+        prefs?.edit()?.putString("active_home_clock_id", id)?.apply()
     }
 
     fun setStandbyClock(id: String) {
         _activeStandbyClockId.value = id
-        prefs?.edit()?.putString("standby_id", id)?.apply()
+        prefs?.edit()?.putString("active_standby_clock_id", id)?.apply()
     }
 
-    private fun saveClocks(list: List<ClockSpec>) {
+    fun exportClockJson(id: String): String? =
+        allClocks().firstOrNull { it.id == id }?.toJson()
+
+    fun importClockJson(raw: String): Boolean {
+        val spec = ClockSpec.fromJson(raw) ?: return false
+        saveCustomClock(spec.copy(id = "clk_${System.currentTimeMillis()}", isBuiltIn = false))
+        return true
+    }
+
+    private fun persist(list: List<ClockSpec>) {
         val arr = JSONArray()
         list.forEach { arr.put(it.toJson()) }
-        prefs?.edit()?.putString("clocks", arr.toString())?.apply()
+        prefs?.edit()?.putString("custom_clocks_json", arr.toString())?.apply()
     }
-
-    private fun seedDefaults(): List<ClockSpec> = listOf(
-        ClockSpec(id = "default_obsidian", name = "Obsidian Default", promptText = "Clean digital horizontal clock"),
-        ClockSpec(id = "stacked_vert", name = "Stacked Vertical", promptText = "Stacked vertical bold clock", style = ClockStyle.DIGITAL_STACKED, fontWeight = 600),
-        ClockSpec(id = "minimal_analog", name = "Minimal Analog", promptText = "Minimal analog dial with ticks", style = ClockStyle.ANALOG_MINIMAL),
-        ClockSpec(id = "orbit_ring", name = "Orbit Ring", promptText = "Orbit ring battery clock", style = ClockStyle.ORBIT_RING, showBatteryRing = true),
-        ClockSpec(id = "standby_thin", name = "Desk Standby Thin", promptText = "Huge ultra thin desk clock", style = ClockStyle.DIGITAL_HORIZONTAL, sizeScale = 1.25f, fontWeight = 200)
-    )
 }
