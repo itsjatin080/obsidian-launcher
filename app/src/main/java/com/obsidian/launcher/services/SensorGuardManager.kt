@@ -24,6 +24,8 @@ object SensorGuardManager : SensorEventListener {
     val ultraDimAlpha: StateFlow<Float> = _ultraDimAlpha.asStateFlow()
 
     private var lastFlipMs = 0L
+    private var hasSeenFar = false
+    private var nearStartMs = 0L
 
     fun start(context: Context) {
         if (sensorManager != null) return
@@ -46,7 +48,7 @@ object SensorGuardManager : SensorEventListener {
     }
 
     fun setUltraDim(alpha: Float) {
-        _ultraDimAlpha.value = alpha.coerceIn(0f, 0.7f)
+        _ultraDimAlpha.value = alpha.coerceIn(0f, 0.72f)
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
@@ -57,8 +59,21 @@ object SensorGuardManager : SensorEventListener {
             Sensor.TYPE_PROXIMITY -> {
                 if (settings.pocketGuard) {
                     val maxRange = event.sensor.maximumRange
-                    _isPocketCovered.value = event.values[0] < maxRange
+                    val isNear = event.values[0] < maxRange
+                    if (!isNear) {
+                        hasSeenFar = true
+                        nearStartMs = 0L
+                        _isPocketCovered.value = false
+                    } else if (hasSeenFar) {
+                        val now = System.currentTimeMillis()
+                        if (nearStartMs == 0L) nearStartMs = now
+                        if (now - nearStartMs >= 1200L) {
+                            _isPocketCovered.value = true
+                        }
+                    }
                 } else {
+                    hasSeenFar = false
+                    nearStartMs = 0L
                     _isPocketCovered.value = false
                 }
             }
