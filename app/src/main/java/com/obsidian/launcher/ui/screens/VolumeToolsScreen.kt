@@ -71,11 +71,11 @@ fun VolumeToolsScreen(
                         }
                     }
 
-                    Text("Edge Trigger Position (${(settings.edgeTriggerYFrac * 100).roundToInt()}%)", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Text("Edge Trigger Position (${(settings.edgeTriggerFraction * 100).roundToInt()}%)", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
                     ObsidianSlider(
-                        value = settings.edgeTriggerYFrac,
-                        onValueChange = { ObsidianSettingsRepository.setEdgeTriggerYFrac(it) },
-                        valueRange = 0.2f..0.8f
+                        value = settings.edgeTriggerFraction,
+                        onValueChange = { ObsidianSettingsRepository.setEdgeTriggerFraction(it) },
+                        valueRange = 0.2f..0.9f
                     )
                 }
             }

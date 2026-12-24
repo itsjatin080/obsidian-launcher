@@ -311,7 +311,7 @@ fun FullSetupStudioScreen(
                                 LiquidGlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
                                     Row(Modifier.fillMaxWidth().padding(14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                                         Text(b.name, color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
-                                        Text(b.glassSettings.glassStyle.name, color = ObsidianColors.HairlineSilver, fontSize = 11.sp)
+                                        Text(GlassSettings.fromJson(b.glassSettingsJson).glassStyle.name, color = ObsidianColors.HairlineSilver, fontSize = 11.sp)
                                     }
                                 }
                             }
@@ -334,7 +334,7 @@ fun FullSetupStudioScreen(
                     }
                     GlassSettingsStore.update { it.copy(glassStyle = selectedPreset.glassStyle) }
                     MotionPresetStore.applyPack(selectedPreset.motionPack)
-                    LayoutPresetStore.updateActive(LayoutTemplates.ALL.first().copy(blocks = blocks))
+                    LayoutPresetStore.applyLayout(context, LayoutTemplates.ALL.first().copy(blocks = blocks), autoMatchAssets = false)
                     ObsidianStateBus.bumpRevision("Full Setup Applied \u2713")
                     onDismiss()
                 },

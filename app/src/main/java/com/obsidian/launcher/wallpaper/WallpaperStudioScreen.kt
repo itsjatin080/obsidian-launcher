@@ -81,8 +81,8 @@ fun WallpaperStudioScreen(
     }
 
     LaunchedEffect(previewSpec) {
-        val next = withContext(Dispatchers.Default) {
-            WallpaperGenerator.renderBitmap(160, 356, previewSpec)
+        val next = withContext<Bitmap>(Dispatchers.Default) {
+            WallpaperGenerator.generateBitmap(previewSpec, 160, 356)
         }
         val old = previewBmp
         previewBmp = next
