@@ -67,6 +67,7 @@ import com.obsidian.launcher.fonts.FontSettingsStore
 import com.obsidian.launcher.fonts.FontsStudioScreen
 import com.obsidian.launcher.motion.MotionPresetStore
 import com.obsidian.launcher.motion.MotionShopScreen
+import com.obsidian.launcher.studio.FullSetupStudioScreen
 import com.obsidian.launcher.layout.LayoutPresetStore
 import com.obsidian.launcher.layout.LayoutStudioScreen
 import com.obsidian.launcher.link.ObsidianLinkScreen
@@ -163,7 +164,8 @@ private enum class HomeOverlay {
     WELCOME_STUDIO,
     FONTS_STUDIO,
     COLORS_STUDIO,
-    MOTION_SHOP
+    MOTION_SHOP,
+    FULL_SETUP_STUDIO
 }
 
 class MainActivity : FragmentActivity() {
@@ -533,6 +535,10 @@ class MainActivity : FragmentActivity() {
 
                                     HomeOverlay.MOTION_SHOP -> {
                                         MotionShopScreen(onDismiss = { overlay = HomeOverlay.NONE })
+                                    }
+
+                                    HomeOverlay.FULL_SETUP_STUDIO -> {
+                                        FullSetupStudioScreen(onDismiss = { overlay = HomeOverlay.NONE })
                                     }
 
                                     HomeOverlay.LOCKED_NOTES -> {

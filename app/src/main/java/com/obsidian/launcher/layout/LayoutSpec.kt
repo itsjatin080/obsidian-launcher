@@ -13,7 +13,8 @@ enum class BlockType {
     QUICK_APPS,
     FOCUS_TIMER,
     MINI_TOGGLES,
-    COMPASS
+    COMPASS,
+    CUSTOM_LABEL
 }
 
 enum class GlassStyle {
