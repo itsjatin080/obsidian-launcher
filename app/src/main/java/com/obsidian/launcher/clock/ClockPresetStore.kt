@@ -2,6 +2,7 @@ package com.obsidian.launcher.clock
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.obsidian.launcher.studio.ObsidianStateBus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -81,11 +82,13 @@ object ClockPresetStore {
     fun setHomeClock(id: String) {
         _activeHomeClockId.value = id
         prefs?.edit()?.putString("active_home_clock_id", id)?.apply()
+        ObsidianStateBus.bumpRevision("Applied to Home \u2713")
     }
 
     fun setStandbyClock(id: String) {
         _activeStandbyClockId.value = id
         prefs?.edit()?.putString("active_standby_clock_id", id)?.apply()
+        ObsidianStateBus.bumpRevision("Applied to Standby \u2713")
     }
 
     fun exportClockJson(id: String): String? =
