@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -76,9 +79,20 @@ import com.obsidian.launcher.services.ObsidianVolumeAccessibilityService
 import com.obsidian.launcher.services.PrivacySettingsRepository
 import com.obsidian.launcher.services.SensorGuardManager
 import com.obsidian.launcher.services.TimerRepository
+import com.obsidian.launcher.studio.LiquidGlassCard
 import com.obsidian.launcher.ui.components.SmokedGlassSurface
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlinx.coroutines.launch
+
+private enum class SettingsCategory(val title: String, val keywords: List<String>) {
+    STUDIO("Obsidian Studio", listOf("studio", "layout", "clock", "wallpaper", "glass", "compass", "welcome")),
+    AUDIO_ISLAND("Volume & Dynamic Island", listOf("volume", "dial", "mixer", "island", "notification")),
+    SECURITY("Security & Privacy", listOf("lock", "pin", "biometric", "owner", "notes", "aes", "theft")),
+    GUARDS("Sensors & Screen Guards", listOf("pocket", "eye", "peek", "tint", "night", "guard", "sensor")),
+    APPS_MOTION("Apps, Navigation & Motion", listOf("apps", "swipe", "motion", "animation", "text", "scale")),
+    LINK("Obsidian Link P2P", listOf("link", "p2p", "call", "chat", "id", "qr")),
+    SYSTEM("System, Keep-Alive & Safety", listOf("accessibility", "game", "free fire", "keep", "boot", "diagnostics", "safe", "reset", "update"))
+}
 
 @Composable
 fun SystemSettingsScreen(
@@ -131,6 +145,13 @@ fun SystemSettingsScreen(
         if (uri != null) ObsidianSettingsRepository.importConfigFromUri(context, uri)
     }
 
+    var activeCategory by remember { mutableStateOf<SettingsCategory?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
+
+    BackHandler(enabled = activeCategory != null) {
+        activeCategory = null
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -146,12 +167,26 @@ fun SystemSettingsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "System",
-                color = ObsidianColors.LuminousWhite,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Light
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (activeCategory != null) {
+                    IconButton(onClick = { activeCategory = null }) {
+                        Icon(
+                            imageVector = Icons.Rounded.ArrowBack,
+                            contentDescription = "Back",
+                            tint = ObsidianColors.LuminousWhite
+                        )
+                    }
+                }
+                Text(
+                    text = activeCategory?.title ?: "System",
+                    color = ObsidianColors.LuminousWhite,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Light
+                )
+            }
             IconButton(onClick = onDismiss) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
@@ -159,6 +194,83 @@ fun SystemSettingsScreen(
                     tint = ObsidianColors.HairlineSilver
                 )
             }
+        }
+
+        if (activeCategory == null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF0A0A0C))
+                    .border(0.8.dp, ObsidianColors.HairlineSilver.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+            ) {
+                if (searchQuery.isEmpty()) {
+                    Text("Search settings...", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
+                }
+                androidx.compose.foundation.text.BasicTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    textStyle = TextStyle(color = ObsidianColors.LuminousWhite, fontSize = 13.sp),
+                    cursorBrush = SolidColor(ObsidianColors.LuminousWhite),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            val q = searchQuery.trim().lowercase()
+            val visibleCategories = SettingsCategory.entries.filter { cat ->
+                q.isEmpty() || cat.title.lowercase().contains(q) || cat.keywords.any { it.contains(q) }
+            }
+
+            visibleCategories.forEach { cat ->
+                val subtitle = when (cat) {
+                    SettingsCategory.STUDIO -> "Layouts • Clocks • Wallpapers • Compass • Welcome"
+                    SettingsCategory.AUDIO_ISLAND -> "Dial ${settings.dialSide.name} (${settings.dialHoldSeconds}s) • Dynamic Island"
+                    SettingsCategory.SECURITY -> "PIN / Biometric • App Lock • Locked Notes"
+                    SettingsCategory.GUARDS -> "Default OFF • 3x Vol Down Kill Switch"
+                    SettingsCategory.APPS_MOTION -> "${AppNavSettingsStore.settings.collectAsState().value.motionMode.label} • No-Slide"
+                    SettingsCategory.LINK -> "ID: $myLinkId"
+                    SettingsCategory.SYSTEM -> "Accessibility • Game Mode • Safe Mode"
+                }
+                LiquidGlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    onClick = { activeCategory = cat }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(
+                                text = cat.title,
+                                color = ObsidianColors.LuminousWhite,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = subtitle,
+                                color = ObsidianColors.HairlineSilver,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = ObsidianColors.HairlineSilver
+                        )
+                    }
+                }
+            }
+            return@Column
         }
 
         // Dial Side
