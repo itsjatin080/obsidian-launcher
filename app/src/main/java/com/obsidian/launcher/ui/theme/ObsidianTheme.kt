@@ -1,10 +1,11 @@
 package com.obsidian.launcher.ui.theme
 
-import android.graphics.Typeface
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -34,56 +35,48 @@ private val ObsidianColorScheme = darkColorScheme(
     outline = ObsidianColors.HairlineSilver
 )
 
-private val CleanSansFamily = FontFamily(
+val InterFontFamily = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Thin),
     Font(R.font.inter_regular, FontWeight.Light),
     Font(R.font.inter_regular, FontWeight.Normal),
     Font(R.font.inter_regular, FontWeight.Medium),
+    Font(R.font.inter_regular, FontWeight.SemiBold),
     Font(R.font.inter_regular, FontWeight.Bold)
 )
 
+private val BaseInterStyle = TextStyle(
+    fontFamily = InterFontFamily,
+    color = ObsidianColors.LuminousWhite,
+    fontFeatureSettings = "tnum"
+)
+
 private val ObsidianTypography = Typography(
-    displayLarge = TextStyle(
-        fontFamily = CleanSansFamily,
-        fontWeight = FontWeight.Light,
-        fontSize = 68.sp,
-        letterSpacing = (-1.5).sp,
-        color = ObsidianColors.LuminousWhite
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = CleanSansFamily,
-        fontWeight = FontWeight.Light,
-        fontSize = 26.sp,
-        letterSpacing = 0.5.sp,
-        color = ObsidianColors.LuminousWhite
-    ),
-    titleMedium = TextStyle(
-        fontFamily = CleanSansFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        letterSpacing = 0.2.sp,
-        color = ObsidianColors.LuminousWhite
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = CleanSansFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        letterSpacing = 0.2.sp,
-        color = ObsidianColors.HairlineSilver
-    ),
-    labelMedium = TextStyle(
-        fontFamily = CleanSansFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        letterSpacing = 1.2.sp,
-        color = ObsidianColors.HairlineSilver
-    )
+    displayLarge = BaseInterStyle.copy(fontWeight = FontWeight.Light, fontSize = 68.sp, letterSpacing = (-1.5).sp),
+    displayMedium = BaseInterStyle.copy(fontWeight = FontWeight.Light, fontSize = 48.sp, letterSpacing = (-0.5).sp),
+    displaySmall = BaseInterStyle.copy(fontWeight = FontWeight.Light, fontSize = 36.sp),
+    headlineLarge = BaseInterStyle.copy(fontWeight = FontWeight.Light, fontSize = 32.sp),
+    headlineMedium = BaseInterStyle.copy(fontWeight = FontWeight.Light, fontSize = 26.sp, letterSpacing = 0.5.sp),
+    headlineSmall = BaseInterStyle.copy(fontWeight = FontWeight.Normal, fontSize = 22.sp),
+    titleLarge = BaseInterStyle.copy(fontWeight = FontWeight.Medium, fontSize = 20.sp),
+    titleMedium = BaseInterStyle.copy(fontWeight = FontWeight.Normal, fontSize = 16.sp, letterSpacing = 0.2.sp),
+    titleSmall = BaseInterStyle.copy(fontWeight = FontWeight.Medium, fontSize = 14.sp),
+    bodyLarge = BaseInterStyle.copy(fontWeight = FontWeight.Normal, fontSize = 15.sp),
+    bodyMedium = BaseInterStyle.copy(fontWeight = FontWeight.Normal, fontSize = 14.sp, color = ObsidianColors.HairlineSilver),
+    bodySmall = BaseInterStyle.copy(fontWeight = FontWeight.Normal, fontSize = 12.sp, color = ObsidianColors.HairlineSilver),
+    labelLarge = BaseInterStyle.copy(fontWeight = FontWeight.Medium, fontSize = 13.sp),
+    labelMedium = BaseInterStyle.copy(fontWeight = FontWeight.Normal, fontSize = 12.sp, letterSpacing = 1.2.sp, color = ObsidianColors.HairlineSilver),
+    labelSmall = BaseInterStyle.copy(fontWeight = FontWeight.Normal, fontSize = 11.sp, color = ObsidianColors.HairlineSilver)
 )
 
 @Composable
 fun ObsidianTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = ObsidianColorScheme,
-        typography = ObsidianTypography,
-        content = content
-    )
+        typography = ObsidianTypography
+    ) {
+        CompositionLocalProvider(
+            LocalTextStyle provides BaseInterStyle,
+            content = content
+        )
+    }
 }

@@ -104,6 +104,7 @@ import com.obsidian.launcher.ui.screens.HomeScreen
 import com.obsidian.launcher.ui.screens.LockedNotesScreen
 import com.obsidian.launcher.ui.screens.MusicPlayerScreen
 import com.obsidian.launcher.welcome.WelcomeGreetingOverlay
+import com.obsidian.launcher.welcome.WelcomeSessionGate
 import com.obsidian.launcher.welcome.WelcomeSettingsStore
 import com.obsidian.launcher.welcome.WelcomeStudioScreen
 import com.obsidian.launcher.ui.screens.NotesClipboardScreen
@@ -351,7 +352,11 @@ class MainActivity : FragmentActivity() {
                                 val welcomeSpec by WelcomeSettingsStore.spec.collectAsState()
                                 val motionMode = navSettings.effectiveMotionMode(this@MainActivity)
                                 var showWelcome by remember {
-                                    mutableStateOf(welcomeSpec.enabled && motionMode != MotionMode.OFF_INSTANT)
+                                    val shouldShow = welcomeSpec.enabled &&
+                                        motionMode != MotionMode.OFF_INSTANT &&
+                                        !WelcomeSessionGate.hasShownThisProcess
+                                    if (shouldShow) WelcomeSessionGate.hasShownThisProcess = true
+                                    mutableStateOf(shouldShow)
                                 }
                                 val handleGesture: (GestureAction) -> Unit = { action ->
                                     when (action) {
@@ -380,7 +385,8 @@ class MainActivity : FragmentActivity() {
                                     },
                                     onSearchClick = { overlay = HomeOverlay.FUZZY_SEARCH },
                                     onMediaClick = { overlay = HomeOverlay.MUSIC_PLAYER },
-                                    onCompassClick = { overlay = HomeOverlay.COMPASS_STUDIO }
+                                    onCompassClick = { overlay = HomeOverlay.COMPASS_STUDIO },
+                                    isModalOpen = overlay != HomeOverlay.NONE
                                 )
 
                                 val animScale = navSettings.animationSpeed

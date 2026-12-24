@@ -77,6 +77,11 @@ data class WelcomeSpec(
     }
 }
 
+object WelcomeSessionGate {
+    @Volatile
+    var hasShownThisProcess: Boolean = false
+}
+
 object WelcomeSettingsStore {
     private const val PREFS_NAME = "obsidian_welcome_prefs"
     private const val KEY_SPEC = "welcome_spec_json"

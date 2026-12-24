@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.compass.CompassPresetStore
 import com.obsidian.launcher.compass.CompassRenderer
+import com.obsidian.launcher.studio.ObsidianStateBus
 import com.obsidian.launcher.services.ActiveNotificationItem
 import com.obsidian.launcher.services.MediaState
 import com.obsidian.launcher.ui.components.DynamicIslandPill
@@ -69,9 +70,11 @@ fun HomeScreen(
     onSwipeUp: () -> Unit,
     onSearchClick: () -> Unit,
     onMediaClick: () -> Unit,
-    onCompassClick: () -> Unit = {}
+    onCompassClick: () -> Unit = {},
+    isModalOpen: Boolean = false
 ) {
     val compassSpec by CompassPresetStore.activeSpec.collectAsState()
+    val configRevision by ObsidianStateBus.configRevision.collectAsState()
     val context = LocalContext.current
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var batteryPct by remember { mutableIntStateOf(readBatteryLevel(context)) }
@@ -146,13 +149,16 @@ fun HomeScreen(
         )
 
         // Top-right ~0.5 cm Hardware Micro Compass + Live Direction beside it
-        CompassRenderer(
-            spec = compassSpec,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 4.dp),
-            onClick = onCompassClick
-        )
+        // Hidden & sensor unregistered whenever any full-screen modal/settings/studio is open
+        if (!isModalOpen) {
+            CompassRenderer(
+                spec = compassSpec,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 4.dp),
+                onClick = onCompassClick
+            )
+        }
 
         // Centered Clock + Date & Battery
         Column(

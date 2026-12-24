@@ -191,6 +191,7 @@ fun ObsidianStudioHub(
                     .height(50.dp),
                 shape = CircleShape,
                 onClick = {
+                    ObsidianStateBus.bumpRevision("Applied to Home \u2713")
                     val isInstant = AppNavSettingsStore.settings.value.effectiveMotionMode(context) == MotionMode.OFF_INSTANT
                     if (isInstant) {
                         onDismiss()
