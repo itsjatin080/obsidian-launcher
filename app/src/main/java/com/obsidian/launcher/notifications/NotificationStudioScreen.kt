@@ -35,6 +35,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,10 +65,12 @@ fun NotificationStudioScreen(
     val s by NotificationSettingsStore.settings.collectAsState()
     val listenerGranted = remember(s.enabled) { ObsidianNotificationListenerService.isListenerEnabled(context) }
     var appQuery by remember { mutableStateOf("") }
-    val filteredApps = remember(apps, appQuery) {
-        val q = appQuery.trim().lowercase()
-        if (q.isEmpty()) apps.take(25)
-        else apps.filter { it.label.lowercase().contains(q) || it.packageName.lowercase().contains(q) }.take(25)
+    val filteredApps by remember(apps) {
+        derivedStateOf {
+            val q = appQuery.trim().lowercase()
+            if (q.isEmpty()) apps.take(25)
+            else apps.filter { it.label.lowercase().contains(q) || it.packageName.lowercase().contains(q) }.take(25)
+        }
     }
 
     Box(
