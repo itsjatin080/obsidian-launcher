@@ -79,6 +79,7 @@ fun SystemSettingsScreen(
     onOpenLockedNotes: () -> Unit = {},
     onOpenClockStudio: () -> Unit = {},
     onOpenWallpaperStudio: () -> Unit = {},
+    onOpenLayoutStudio: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -246,6 +247,27 @@ fun SystemSettingsScreen(
             ) {
                 Text("Focus / Detox Mode", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
                 Text("Configure", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
+            }
+        }
+
+        // Layout Studio
+        SmokedGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            onClick = onOpenLayoutStudio
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Layout Studio", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
+                    Text("16 Templates • Drag & Drop Editor", color = ObsidianColors.HairlineSilver, fontSize = 11.sp)
+                }
+                Text("Open", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
             }
         }
 

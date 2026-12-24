@@ -54,6 +54,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.obsidian.launcher.clock.ClockPresetStore
 import com.obsidian.launcher.clock.ClockStudioScreen
+import com.obsidian.launcher.layout.LayoutPresetStore
+import com.obsidian.launcher.layout.LayoutStudioScreen
 import com.obsidian.launcher.link.ObsidianLinkScreen
 import com.obsidian.launcher.wallpaper.WallpaperPresetStore
 import com.obsidian.launcher.wallpaper.WallpaperStudioScreen
@@ -129,7 +131,8 @@ private enum class HomeOverlay {
     OBSIDIAN_LINK,
     LOCKED_NOTES,
     CLOCK_STUDIO,
-    WALLPAPER_STUDIO
+    WALLPAPER_STUDIO,
+    LAYOUT_STUDIO
 }
 
 class MainActivity : FragmentActivity() {
@@ -166,6 +169,7 @@ class MainActivity : FragmentActivity() {
         ObsidianLinkStore.init(this)
         ClockPresetStore.init(this)
         WallpaperPresetStore.init(this)
+        LayoutPresetStore.init(this)
         ObsidianKeepAliveService.start(this)
         mediaRepository = MediaSessionRepository(this)
         mediaRepository.start()
@@ -388,6 +392,7 @@ class MainActivity : FragmentActivity() {
                                             onOpenLockedNotes = { overlay = HomeOverlay.LOCKED_NOTES },
                                             onOpenClockStudio = { overlay = HomeOverlay.CLOCK_STUDIO },
                                             onOpenWallpaperStudio = { overlay = HomeOverlay.WALLPAPER_STUDIO },
+                                            onOpenLayoutStudio = { overlay = HomeOverlay.LAYOUT_STUDIO },
                                             onDismiss = { overlay = HomeOverlay.NONE }
                                         )
                                     }
@@ -398,6 +403,10 @@ class MainActivity : FragmentActivity() {
 
                                     HomeOverlay.WALLPAPER_STUDIO -> {
                                         WallpaperStudioScreen(onDismiss = { overlay = HomeOverlay.NONE })
+                                    }
+
+                                    HomeOverlay.LAYOUT_STUDIO -> {
+                                        LayoutStudioScreen(onDismiss = { overlay = HomeOverlay.NONE })
                                     }
 
                                     HomeOverlay.LOCKED_NOTES -> {
