@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.obsidian.launcher.apps.AppNavSettingsStore
 import com.obsidian.launcher.apps.MotionMode
+import com.obsidian.launcher.notifications.NotificationSettingsStore
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.LauncherLockActivity
 import com.obsidian.launcher.link.ObsidianLinkStore
@@ -83,6 +84,7 @@ fun SystemSettingsScreen(
     onOpenWallpaperStudio: () -> Unit = {},
     onOpenLayoutStudio: () -> Unit = {},
     onOpenObsidianStudio: () -> Unit = {},
+    onOpenNotificationStudio: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -341,6 +343,34 @@ fun SystemSettingsScreen(
                         onCheckedChange = { v -> AppNavSettingsStore.update { it.copy(respectSystemReduceMotion = v) } }
                     )
                 }
+            }
+        }
+
+        // Notifications Studio
+        val notifSettings by NotificationSettingsStore.settings.collectAsState()
+        SmokedGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            onClick = onOpenNotificationStudio
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Notifications Studio", color = ObsidianColors.LuminousWhite, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = "${if (notifSettings.enabled) "ON" else "OFF"} • ${notifSettings.visualStyle.label}",
+                        color = ObsidianColors.HairlineSilver,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text("Open", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
             }
         }
 

@@ -62,6 +62,9 @@ import com.obsidian.launcher.clock.ClockStudioScreen
 import com.obsidian.launcher.layout.LayoutPresetStore
 import com.obsidian.launcher.layout.LayoutStudioScreen
 import com.obsidian.launcher.link.ObsidianLinkScreen
+import com.obsidian.launcher.notifications.NotificationSettingsStore
+import com.obsidian.launcher.notifications.NotificationStudioScreen
+import com.obsidian.launcher.notifications.ObsidianNotificationCenter
 import com.obsidian.launcher.studio.GlassSettingsStore
 import com.obsidian.launcher.studio.ObsidianStudioHub
 import com.obsidian.launcher.studio.StudioProfileStore
@@ -141,7 +144,9 @@ private enum class HomeOverlay {
     CLOCK_STUDIO,
     WALLPAPER_STUDIO,
     LAYOUT_STUDIO,
-    OBSIDIAN_STUDIO
+    OBSIDIAN_STUDIO,
+    NOTIFICATION_STUDIO,
+    NOTIFICATION_CENTER
 }
 
 class MainActivity : FragmentActivity() {
@@ -182,6 +187,7 @@ class MainActivity : FragmentActivity() {
         GlassSettingsStore.init(this)
         StudioProfileStore.init(this)
         AppNavSettingsStore.init(this)
+        NotificationSettingsStore.init(this)
         ObsidianKeepAliveService.start(this)
         mediaRepository = MediaSessionRepository(this)
         mediaRepository.start()
@@ -436,6 +442,7 @@ class MainActivity : FragmentActivity() {
                                             onOpenWallpaperStudio = { overlay = HomeOverlay.WALLPAPER_STUDIO },
                                             onOpenLayoutStudio = { overlay = HomeOverlay.LAYOUT_STUDIO },
                                             onOpenObsidianStudio = { overlay = HomeOverlay.OBSIDIAN_STUDIO },
+                                            onOpenNotificationStudio = { overlay = HomeOverlay.NOTIFICATION_STUDIO },
                                             onDismiss = { overlay = HomeOverlay.NONE }
                                         )
                                     }
@@ -454,6 +461,17 @@ class MainActivity : FragmentActivity() {
 
                                     HomeOverlay.OBSIDIAN_STUDIO -> {
                                         ObsidianStudioHub(onDismiss = { overlay = HomeOverlay.NONE })
+                                    }
+
+                                    HomeOverlay.NOTIFICATION_STUDIO -> {
+                                        NotificationStudioScreen(
+                                            apps = apps,
+                                            onDismiss = { overlay = HomeOverlay.NONE }
+                                        )
+                                    }
+
+                                    HomeOverlay.NOTIFICATION_CENTER -> {
+                                        ObsidianNotificationCenter(onDismiss = { overlay = HomeOverlay.NONE })
                                     }
 
                                     HomeOverlay.LOCKED_NOTES -> {
