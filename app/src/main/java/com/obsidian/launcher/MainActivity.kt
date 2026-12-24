@@ -52,6 +52,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.obsidian.launcher.clock.ClockPresetStore
+import com.obsidian.launcher.clock.ClockStudioScreen
 import com.obsidian.launcher.link.ObsidianLinkScreen
 import com.obsidian.launcher.link.ObsidianLinkStore
 import com.obsidian.launcher.services.AntiPeekAnalyzer
@@ -123,7 +125,8 @@ private enum class HomeOverlay {
     VOICE_MEMOS,
     UTILITY_LIGHT,
     OBSIDIAN_LINK,
-    LOCKED_NOTES
+    LOCKED_NOTES,
+    CLOCK_STUDIO
 }
 
 class MainActivity : FragmentActivity() {
@@ -158,6 +161,7 @@ class MainActivity : FragmentActivity() {
         NotificationFilterRepository.init(this)
         PrivacySettingsRepository.init(this)
         ObsidianLinkStore.init(this)
+        ClockPresetStore.init(this)
         ObsidianKeepAliveService.start(this)
         mediaRepository = MediaSessionRepository(this)
         mediaRepository.start()
@@ -378,8 +382,13 @@ class MainActivity : FragmentActivity() {
                                             onOpenDiagnostics = { overlay = HomeOverlay.DIAGNOSTICS },
                                             onOpenObsidianLink = { overlay = HomeOverlay.OBSIDIAN_LINK },
                                             onOpenLockedNotes = { overlay = HomeOverlay.LOCKED_NOTES },
+                                            onOpenClockStudio = { overlay = HomeOverlay.CLOCK_STUDIO },
                                             onDismiss = { overlay = HomeOverlay.NONE }
                                         )
+                                    }
+
+                                    HomeOverlay.CLOCK_STUDIO -> {
+                                        ClockStudioScreen(onDismiss = { overlay = HomeOverlay.NONE })
                                     }
 
                                     HomeOverlay.LOCKED_NOTES -> {

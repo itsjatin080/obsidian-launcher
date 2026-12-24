@@ -77,6 +77,7 @@ fun SystemSettingsScreen(
     onOpenDiagnostics: () -> Unit = {},
     onOpenObsidianLink: () -> Unit = {},
     onOpenLockedNotes: () -> Unit = {},
+    onOpenClockStudio: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -259,7 +260,14 @@ fun SystemSettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("Clock Style", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
-                    Text(settings.clockStyle.name, color = ObsidianColors.HairlineSilver, fontSize = 12.sp)
+                    SmokedGlassSurface(shape = CircleShape, onClick = onOpenClockStudio) {
+                        Text(
+                            text = "Clock Studio",
+                            color = ObsidianColors.LuminousWhite,
+                            fontSize = 11.sp,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ClockStyle.entries.forEach { style ->
