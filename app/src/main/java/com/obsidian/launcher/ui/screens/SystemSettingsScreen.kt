@@ -724,5 +724,12 @@ fun SystemSettingsScreen(
                 Text("Check Update", color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
             }
         }
+
+        Text(
+            text = "Obsidian v2.0 • safe-fix",
+            color = ObsidianColors.HairlineSilver.copy(alpha = 0.5f),
+            fontSize = 10.sp,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
     }
 }
