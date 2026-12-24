@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import com.obsidian.launcher.studio.ObsidianStateBus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -74,6 +75,7 @@ object WallpaperPresetStore {
         if (!spec.isBuiltIn) saveCustomWallpaper(spec)
         _activeWallpaperId.value = spec.id
         prefs?.edit()?.putString("active_wallpaper_id", spec.id)?.apply()
+        ObsidianStateBus.bumpRevision("Wallpaper Applied \u2713")
         scope.launch {
             val file = WallpaperGenerator.saveActiveWallpaper(context, spec)
             if (file != null && file.exists()) {

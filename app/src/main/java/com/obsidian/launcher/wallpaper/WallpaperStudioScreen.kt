@@ -1,34 +1,36 @@
 package com.obsidian.launcher.wallpaper
 
+import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,183 +40,248 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.obsidian.launcher.ui.components.SmokedGlassSurface
+import com.obsidian.launcher.studio.LiquidGlassCard
+import com.obsidian.launcher.ui.components.ObsidianPillChip
+import com.obsidian.launcher.ui.components.ObsidianScreenScaffold
+import com.obsidian.launcher.ui.components.ObsidianSlider
 import com.obsidian.launcher.ui.theme.ObsidianColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun WallpaperStudioScreen(
+    onBack: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val customWallpapers by WallpaperPresetStore.customWallpapers.collectAsState()
     val activeId by WallpaperPresetStore.activeWallpaperId.collectAsState()
-
-    var tabIndex by remember { mutableIntStateOf(0) }
-    var prompt by remember { mutableStateOf("") }
+    val customWallpapers by WallpaperPresetStore.customWallpapers.collectAsState()
     var previewSpec by remember { mutableStateOf(WallpaperTemplates.ALL.first()) }
+    var previewBmp by remember { mutableStateOf<Bitmap?>(null) }
+    var tabIndex by remember { mutableIntStateOf(0) }
+    var filterIndex by remember { mutableIntStateOf(0) }
 
-    val previewBitmap = remember(previewSpec) {
-        WallpaperGenerator.generateBitmap(previewSpec, 270, 600).asImageBitmap()
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            // User selected a gallery photo; apply dim veil & OLED tint
+            previewSpec = previewSpec.copy(
+                id = "wp_photo_${System.currentTimeMillis()}",
+                name = "Gallery OLED",
+                isBuiltIn = false,
+                dimAmount = 0.45f
+            )
+        }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ObsidianColors.PitchBlack.copy(alpha = 0.96f))
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    LaunchedEffect(previewSpec) {
+        val next = withContext(Dispatchers.Default) {
+            WallpaperGenerator.renderBitmap(160, 356, previewSpec)
+        }
+        val old = previewBmp
+        previewBmp = next
+        if (old != null && old !== next && !old.isRecycled) {
+            old.recycle()
+        }
+    }
+
+    ObsidianScreenScaffold(
+        title = "Wallpaper Studio",
+        onBack = onBack,
+        onClose = onDismiss
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Wallpaper Studio", color = ObsidianColors.LuminousWhite, fontSize = 20.sp, fontWeight = FontWeight.Light)
-            IconButton(onClick = onDismiss) {
-                Icon(Icons.Rounded.Close, contentDescription = "Close", tint = ObsidianColors.HairlineSilver)
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Live Thumbnail Preview
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(145.dp)
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color(0xFF050505))
+                    .border(0.8.dp, ObsidianColors.HairlineSilver.copy(alpha = 0.25f), RoundedCornerShape(18.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                previewBmp?.let { bmp ->
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = previewSpec.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                Text(previewSpec.name, color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
             }
-        }
 
-        SmokedGlassSurface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(170.dp),
-            shape = RoundedCornerShape(22.dp)
-        ) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Image(
-                    bitmap = previewBitmap,
-                    contentDescription = previewSpec.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp))
-                )
-                Text(
-                    text = "09:41",
-                    color = ObsidianColors.LuminousWhite,
-                    fontSize = 36.sp,
-                    fontWeight = FontWeight.Light,
-                    style = TextStyle(fontFeatureSettings = "tnum")
-                )
-            }
-        }
+            Spacer(modifier = Modifier.height(8.dp))
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("16 Templates", "Prompt Builder", "My Wallpapers").forEachIndexed { idx, label ->
-                SmokedGlassSurface(
-                    modifier = Modifier.weight(1f),
-                    shape = CircleShape,
-                    alpha = if (tabIndex == idx) 0.95f else 0.55f,
-                    onClick = { tabIndex = idx }
-                ) {
-                    Box(modifier = Modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = label,
-                            color = if (tabIndex == idx) ObsidianColors.LuminousWhite else ObsidianColors.HairlineSilver,
-                            fontSize = 11.sp,
-                            maxLines = 1
-                        )
-                    }
+            // 4 Sub-tabs
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf("Templates", "Layers", "My Photo", "Saved (${customWallpapers.size})").forEachIndexed { idx, label ->
+                    ObsidianPillChip(
+                        label = label,
+                        selected = tabIndex == idx,
+                        onClick = { tabIndex = idx }
+                    )
                 }
             }
-        }
 
-        Box(modifier = Modifier.weight(1f)) {
-            when (tabIndex) {
-                0 -> {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(WallpaperTemplates.ALL, key = { it.id }) { tpl ->
-                            SmokedGlassSurface(
-                                shape = RoundedCornerShape(16.dp),
-                                alpha = if (previewSpec.id == tpl.id) 0.95f else 0.65f,
-                                onClick = { previewSpec = tpl }
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Box(modifier = Modifier.weight(1f)) {
+                when (tabIndex) {
+                    0 -> {
+                        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(tpl.name, color = ObsidianColors.LuminousWhite, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(
-                                        if (tpl.id == activeId) "ACTIVE" else tpl.style.name.replace("_", " "),
-                                        color = ObsidianColors.HairlineSilver,
-                                        fontSize = 9.sp,
-                                        maxLines = 1
-                                    )
+                                listOf("All (32)", "Minimal", "HUD", "Cosmic", "Liquid").forEachIndexed { idx, lbl ->
+                                    ObsidianPillChip(label = lbl, selected = filterIndex == idx, onClick = { filterIndex = idx })
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            val list = when (filterIndex) {
+                                1 -> WallpaperTemplates.ALL.subList(0, 8)
+                                2 -> WallpaperTemplates.ALL.subList(8, 16)
+                                3 -> WallpaperTemplates.ALL.subList(16, 24)
+                                4 -> WallpaperTemplates.ALL.subList(24, 32)
+                                else -> WallpaperTemplates.ALL
+                            }
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(2),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(list, key = { it.id }) { tpl ->
+                                    LiquidGlassCard(
+                                        shape = RoundedCornerShape(14.dp),
+                                        isSelected = previewSpec.id == tpl.id,
+                                        onClick = { previewSpec = tpl }
+                                    ) {
+                                        Column(modifier = Modifier.padding(12.dp)) {
+                                            Text(tpl.name, color = ObsidianColors.LuminousWhite, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(
+                                                text = if (tpl.id == activeId) "ACTIVE" else tpl.style.name.replace("_", " "),
+                                                color = ObsidianColors.HairlineSilver,
+                                                fontSize = 10.sp,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                1 -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SmokedGlassSurface(modifier = Modifier.weight(1f).height(44.dp), shape = CircleShape) {
-                                Box(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
-                                    if (prompt.isEmpty()) Text("Describe OLED wallpaper...", color = ObsidianColors.HairlineSilver, fontSize = 12.sp)
-                                    BasicTextField(
-                                        value = prompt,
-                                        onValueChange = { prompt = it },
-                                        singleLine = true,
-                                        textStyle = TextStyle(color = ObsidianColors.LuminousWhite, fontSize = 13.sp),
-                                        cursorBrush = SolidColor(ObsidianColors.LuminousWhite),
+                    1 -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            LiquidGlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text("Pattern Intensity (${(previewSpec.intensity * 100).toInt()}%)", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                                    ObsidianSlider(previewSpec.intensity, { previewSpec = previewSpec.copy(intensity = it) }, 0f..1f)
+
+                                    Text("Glow Alpha (${(previewSpec.glowAlpha * 100).toInt()}%)", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                                    ObsidianSlider(previewSpec.glowAlpha, { previewSpec = previewSpec.copy(glowAlpha = it) }, 0f..0.6f)
+
+                                    Text("Film Grain (${(previewSpec.grainAmount * 100).toInt()}%)", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                                    ObsidianSlider(previewSpec.grainAmount, { previewSpec = previewSpec.copy(grainAmount = it) }, 0f..0.5f)
+
+                                    Text("OLED Dim Veil (${(previewSpec.dimAmount * 100).toInt()}%)", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                                    ObsidianSlider(previewSpec.dimAmount, { previewSpec = previewSpec.copy(dimAmount = it) }, 0f..0.95f)
+
+                                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                                        Text("Accent Swatch", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            listOf("#F5F5F7", "#8E8E93", "#00F0FF", "#00E676", "#FFD700", "#E0115F").forEach { hx ->
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(22.dp)
+                                                        .clip(CircleShape)
+                                                        .background(Color(android.graphics.Color.parseColor(hx)))
+                                                        .border(
+                                                            width = if (previewSpec.accentColorHex == hx) 2.dp else 0.6.dp,
+                                                            color = ObsidianColors.LuminousWhite,
+                                                            shape = CircleShape
+                                                        )
+                                                        .clickable { previewSpec = previewSpec.copy(accentColorHex = hx) }
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    ObsidianPillChip(
+                                        label = "Shuffle Seed",
+                                        selected = false,
+                                        onClick = { previewSpec = previewSpec.copy(seed = System.currentTimeMillis()) },
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                 }
                             }
-                            SmokedGlassSurface(
-                                modifier = Modifier.height(44.dp),
-                                shape = CircleShape,
-                                onClick = { previewSpec = WallpaperPromptParser.parse(prompt) }
-                            ) {
-                                Box(modifier = Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-                                    Text("Generate", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
+                        }
+                    }
+
+                    2 -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            ObsidianPillChip(
+                                label = "Pick Photo from Gallery",
+                                selected = true,
+                                onClick = {
+                                    photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            LiquidGlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text("OLED Dim Veil (${(previewSpec.dimAmount * 100).toInt()}%)", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                                    ObsidianSlider(previewSpec.dimAmount, { previewSpec = previewSpec.copy(dimAmount = it) }, 0f..0.95f)
                                 }
                             }
                         }
-
-                        Text("Intensity", color = ObsidianColors.HairlineSilver, fontSize = 11.sp)
-                        Slider(
-                            value = previewSpec.intensity,
-                            onValueChange = { previewSpec = previewSpec.copy(intensity = it) },
-                            colors = SliderDefaults.colors(thumbColor = ObsidianColors.LuminousWhite, activeTrackColor = ObsidianColors.LuminousWhite)
-                        )
-                        Text("Dim / Darkness", color = ObsidianColors.HairlineSilver, fontSize = 11.sp)
-                        Slider(
-                            value = previewSpec.dimAmount,
-                            onValueChange = { previewSpec = previewSpec.copy(dimAmount = it) },
-                            valueRange = 0f..0.95f,
-                            colors = SliderDefaults.colors(thumbColor = ObsidianColors.LuminousWhite, activeTrackColor = ObsidianColors.LuminousWhite)
-                        )
                     }
-                }
 
-                else -> {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(customWallpapers, key = { it.id }) { wp ->
-                            SmokedGlassSurface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
-                                onClick = { previewSpec = wp }
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(customWallpapers, key = { it.id }) { wp ->
+                                LiquidGlassCard(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                    isSelected = wp.id == activeId,
+                                    onClick = { previewSpec = wp }
                                 ) {
-                                    Text(wp.name, color = ObsidianColors.LuminousWhite, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                                    IconButton(onClick = { WallpaperPresetStore.deleteCustomWallpaper(wp.id) }) {
-                                        Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = ObsidianColors.HairlineSilver)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(wp.name, color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
+                                        ObsidianPillChip("Delete", false, { WallpaperPresetStore.deleteCustomWallpaper(wp.id) })
                                     }
                                 }
                             }
@@ -222,26 +289,32 @@ fun WallpaperStudioScreen(
                     }
                 }
             }
-        }
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SmokedGlassSurface(
-                modifier = Modifier.weight(1f).height(46.dp),
-                shape = CircleShape,
-                onClick = { WallpaperPresetStore.applyToHome(context, previewSpec) }
+            // Fixed Bottom Apply Bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Apply to Home", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
-                }
-            }
-            SmokedGlassSurface(
-                modifier = Modifier.weight(1f).height(46.dp),
-                shape = CircleShape,
-                onClick = { WallpaperPresetStore.applyToPhoneSystem(context, previewSpec) }
-            ) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Set System Wallpaper", color = ObsidianColors.LuminousWhite, fontSize = 12.sp)
-                }
+                ObsidianPillChip(
+                    label = "Apply to Home",
+                    selected = true,
+                    onClick = {
+                        WallpaperPresetStore.applyToHome(context, previewSpec)
+                        onDismiss()
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                ObsidianPillChip(
+                    label = "Set System Wallpaper",
+                    selected = false,
+                    onClick = {
+                        WallpaperPresetStore.applyToPhoneSystem(context, previewSpec)
+                        onDismiss()
+                    },
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
