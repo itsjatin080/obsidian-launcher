@@ -1,7 +1,11 @@
 package com.obsidian.launcher.ui.screens
 
+import android.app.role.RoleManager
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.link.ObsidianLinkStore
 import com.obsidian.launcher.services.ObsidianVolumeAccessibilityService
 import com.obsidian.launcher.studio.LiquidGlassCard
+import com.obsidian.launcher.studio.ObsidianBackupManager
 import com.obsidian.launcher.ui.components.ObsidianPillChip
 import com.obsidian.launcher.ui.components.ObsidianScreenScaffold
 import com.obsidian.launcher.ui.theme.ObsidianColors
@@ -37,6 +42,25 @@ fun SystemDiagnosticsHubScreen(
     val context = LocalContext.current
     val myLinkId by ObsidianLinkStore.myId.collectAsState()
     val accActive = ObsidianVolumeAccessibilityService.instance != null
+
+    val homeRoleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(ObsidianBackupManager.exportBackupJson().toByteArray(Charsets.UTF_8))
+                }
+            }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                if (raw != null) ObsidianBackupManager.importBackupJson(raw)
+            }
+        }
+    }
 
     ObsidianScreenScaffold(
         title = "System & Diagnostics",
@@ -93,6 +117,45 @@ fun SystemDiagnosticsHubScreen(
                     Text("Open", color = ObsidianColors.HairlineSilver, fontSize = 12.sp)
                 }
             }
+
+            ObsidianPillChip(
+                label = "Set as Default Launcher",
+                selected = false,
+                onClick = {
+                    runCatching {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            val rm = context.getSystemService(RoleManager::class.java)
+                            if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
+                                homeRoleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_HOME))
+                                return@runCatching
+                            }
+                        }
+                        context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            ObsidianPillChip(
+                label = "Export Backup (.json)",
+                selected = false,
+                onClick = { exportLauncher.launch("obsidian_backup.json") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            ObsidianPillChip(
+                label = "Import Backup (.json)",
+                selected = false,
+                onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            ObsidianPillChip(
+                label = "Reset Studio to Defaults",
+                selected = false,
+                onClick = { ObsidianBackupManager.resetAllToDefaults() },
+                modifier = Modifier.fillMaxWidth()
+            )
 
             ObsidianPillChip(
                 label = "Restore Phone Defaults",

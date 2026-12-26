@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import com.obsidian.launcher.notifications.NotificationSettingsStore
 import com.obsidian.launcher.services.ActiveNotificationItem
 import com.obsidian.launcher.services.NotificationRepository
 import com.obsidian.launcher.services.NotificationVaultRepository
@@ -74,6 +75,7 @@ fun DynamicIslandPill(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val privacyState by PrivacySettingsRepository.state.collectAsState()
+    val notifSettings by NotificationSettingsStore.settings.collectAsState()
     val top = notifications.firstOrNull()
     val detectedOtp = remember(top?.key) {
         top?.let { NotificationVaultRepository.extractOtp("${it.title} ${it.text}") }

@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.apps.AppNavSettingsStore
 import com.obsidian.launcher.apps.MotionMode
+import com.obsidian.launcher.ui.theme.InterFontFamily
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -87,7 +88,7 @@ fun CompassRenderer(
                 color = ObsidianColors.LuminousWhite,
                 fontSize = (spec.sizeDp * 0.34f).coerceIn(11f, 16f).sp,
                 fontWeight = FontWeight.Medium,
-                style = TextStyle(fontFeatureSettings = "tnum"),
+                style = TextStyle(fontFamily = InterFontFamily, fontFeatureSettings = "tnum"),
                 maxLines = 1,
                 softWrap = false
             )

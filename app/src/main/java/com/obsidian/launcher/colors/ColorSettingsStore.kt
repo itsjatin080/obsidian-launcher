@@ -3,6 +3,7 @@ package com.obsidian.launcher.colors
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.ui.graphics.Color
+import androidx.core.graphics.ColorUtils
 import com.obsidian.launcher.studio.ObsidianStateBus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -79,7 +80,7 @@ data class ColorSettings(
 
     fun hasLowContrast(): Boolean {
         if (!autoContrastGuard) return false
-        return ColorSettingsStore.contrastRatio(primaryTextHex, backgroundHex) < 3.0f
+        return ColorSettingsStore.contrastRatio(primaryTextHex, backgroundHex) < 2.2f
     }
 
     fun toJson(): String = JSONObject().apply {
@@ -188,10 +189,10 @@ object ColorSettingsStore {
     }.getOrDefault(fallback)
 
     fun contrastRatio(fgHex: String, bgHex: String): Float {
-        val fg = parseColor(fgHex, Color.White)
-        val bg = parseColor(bgHex, Color.Black)
-        val l1 = 0.2126f * fg.red + 0.7152f * fg.green + 0.0722f * fg.blue + 0.05f
-        val l2 = 0.2126f * bg.red + 0.7152f * bg.green + 0.0722f * bg.blue + 0.05f
-        return max(l1, l2) / min(l1, l2)
+        return runCatching {
+            val fg = android.graphics.Color.parseColor(fgHex)
+            val bg = android.graphics.Color.parseColor(bgHex)
+            ColorUtils.calculateContrast(fg, bg).toFloat()
+        }.getOrDefault(21f)
     }
 }

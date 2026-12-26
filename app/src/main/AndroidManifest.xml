@@ -53,6 +53,18 @@
         </activity>
 
         <activity
+            android:name=".StudioActivity"
+            android:exported="true"
+            android:label="Obsidian Studio"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.ObsidianLauncher">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name=".LauncherLockActivity"
             android:excludeFromRecents="true"
             android:exported="false"

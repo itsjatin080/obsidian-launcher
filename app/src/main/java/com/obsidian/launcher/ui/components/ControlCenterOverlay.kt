@@ -60,6 +60,7 @@ import com.obsidian.launcher.services.AntiPeekMode
 import com.obsidian.launcher.services.MediaState
 import com.obsidian.launcher.services.ShizukuHelper
 import com.obsidian.launcher.services.VolumeSyncRepository
+import com.obsidian.launcher.ui.components.ObsidianSlider
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlin.math.roundToInt
 
@@ -237,7 +238,7 @@ fun ControlCenterOverlay(
                     tint = ObsidianColors.LuminousWhite,
                     modifier = Modifier.size(20.dp)
                 )
-                Slider(
+                ObsidianSlider(
                     value = brightness,
                     onValueChange = { value ->
                         if (Settings.System.canWrite(context)) {
@@ -255,12 +256,7 @@ fun ControlCenterOverlay(
                             context.startActivity(intent)
                         }
                     },
-                    modifier = Modifier.weight(1f),
-                    colors = SliderDefaults.colors(
-                        thumbColor = ObsidianColors.LuminousWhite,
-                        activeTrackColor = ObsidianColors.LuminousWhite,
-                        inactiveTrackColor = ObsidianColors.HairlineSilver.copy(alpha = 0.25f)
-                    )
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -283,7 +279,7 @@ fun ControlCenterOverlay(
                     tint = ObsidianColors.LuminousWhite,
                     modifier = Modifier.size(20.dp)
                 )
-                Slider(
+                ObsidianSlider(
                     value = volumePct / 100f,
                     onValueChange = { value ->
                         VolumeSyncRepository.setStreamPercent(
@@ -292,12 +288,7 @@ fun ControlCenterOverlay(
                             (value * 100f).roundToInt()
                         )
                     },
-                    modifier = Modifier.weight(1f),
-                    colors = SliderDefaults.colors(
-                        thumbColor = ObsidianColors.LuminousWhite,
-                        activeTrackColor = ObsidianColors.LuminousWhite,
-                        inactiveTrackColor = ObsidianColors.HairlineSilver.copy(alpha = 0.25f)
-                    )
+                    modifier = Modifier.weight(1f)
                 )
             }
         }

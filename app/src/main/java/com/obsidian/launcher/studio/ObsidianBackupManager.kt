@@ -1,0 +1,77 @@
+package com.obsidian.launcher.studio
+
+import com.obsidian.launcher.apps.AppNavSettings
+import com.obsidian.launcher.apps.AppNavSettingsStore
+import com.obsidian.launcher.colors.ColorSettings
+import com.obsidian.launcher.colors.ColorSettingsStore
+import com.obsidian.launcher.compass.CompassPresetStore
+import com.obsidian.launcher.compass.CompassSpec
+import com.obsidian.launcher.fonts.FontSettings
+import com.obsidian.launcher.fonts.FontSettingsStore
+import com.obsidian.launcher.motion.MotionPresetStore
+import com.obsidian.launcher.motion.MotionSettings
+import com.obsidian.launcher.notifications.NotificationSettings
+import com.obsidian.launcher.notifications.NotificationSettingsStore
+import com.obsidian.launcher.welcome.WelcomeSettingsStore
+import com.obsidian.launcher.welcome.WelcomeSpec
+import org.json.JSONObject
+
+object ObsidianBackupManager {
+    private const val SCHEMA_VERSION = 1
+
+    fun exportBackupJson(): String = JSONObject().apply {
+        put("schemaVersion", SCHEMA_VERSION)
+        put("exportedAt", System.currentTimeMillis())
+        put("font", FontSettingsStore.settings.value.toJson())
+        put("color", ColorSettingsStore.settings.value.toJson())
+        put("glass", GlassSettingsStore.settings.value.toJson())
+        put("motion", MotionPresetStore.settings.value.toJson())
+        put("appNav", AppNavSettingsStore.settings.value.toJson())
+        put("notif", NotificationSettingsStore.settings.value.toJson())
+        put("compass", CompassPresetStore.activeSpec.value.toJson())
+        put("welcome", WelcomeSettingsStore.spec.value.toJson())
+    }.toString(2)
+
+    fun importBackupJson(raw: String): Boolean = runCatching {
+        val root = JSONObject(raw)
+        if (root.optInt("schemaVersion", 0) < 1) return false
+        root.optString("font").takeIf { it.isNotBlank() }?.let { j ->
+            FontSettingsStore.update { FontSettings.fromJson(j) }
+        }
+        root.optString("color").takeIf { it.isNotBlank() }?.let { j ->
+            ColorSettingsStore.update { ColorSettings.fromJson(j) }
+        }
+        root.optString("glass").takeIf { it.isNotBlank() }?.let { j ->
+            GlassSettingsStore.update { GlassSettings.fromJson(j) }
+        }
+        root.optString("motion").takeIf { it.isNotBlank() }?.let { j ->
+            MotionPresetStore.update { MotionSettings.fromJson(j) }
+        }
+        root.optString("appNav").takeIf { it.isNotBlank() }?.let { j ->
+            AppNavSettingsStore.update { AppNavSettings.fromJson(j) }
+        }
+        root.optString("notif").takeIf { it.isNotBlank() }?.let { j ->
+            NotificationSettingsStore.update { NotificationSettings.fromJson(j) }
+        }
+        root.optString("compass").takeIf { it.isNotBlank() }?.let { j ->
+            CompassPresetStore.update { CompassSpec.fromJson(j) }
+        }
+        root.optString("welcome").takeIf { it.isNotBlank() }?.let { j ->
+            WelcomeSettingsStore.update { WelcomeSpec.fromJson(j) }
+        }
+        ObsidianStateBus.bumpRevision("Backup Restored \u2713")
+        true
+    }.getOrDefault(false)
+
+    fun resetAllToDefaults() {
+        FontSettingsStore.update { FontSettings() }
+        ColorSettingsStore.resetToMonochrome()
+        GlassSettingsStore.update { GlassSettings() }
+        MotionPresetStore.update { MotionSettings() }
+        AppNavSettingsStore.reset()
+        NotificationSettingsStore.update { NotificationSettings() }
+        CompassPresetStore.update { CompassSpec() }
+        WelcomeSettingsStore.update { WelcomeSpec() }
+        ObsidianStateBus.bumpRevision("Reset to Defaults \u2713")
+    }
+}

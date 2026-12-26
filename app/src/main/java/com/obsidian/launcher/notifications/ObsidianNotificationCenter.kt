@@ -52,6 +52,7 @@ fun ObsidianNotificationCenter(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val notifSettings by NotificationSettingsStore.settings.collectAsState()
     val active by ObsidianNotificationListenerService.activeNotifications.collectAsState()
     val digest by ObsidianNotificationListenerService.digestNotifications.collectAsState()
     val history by ObsidianNotificationListenerService.historyNotifications.collectAsState()

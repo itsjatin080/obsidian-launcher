@@ -2,7 +2,9 @@ package com.obsidian.launcher.studio
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -21,6 +23,7 @@ import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.WavingHand
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,6 +37,7 @@ import com.obsidian.launcher.fonts.FontsStudioScreen
 import com.obsidian.launcher.motion.MotionShopScreen
 import com.obsidian.launcher.notifications.NotificationStudioScreen
 import com.obsidian.launcher.services.AppEntry
+import com.obsidian.launcher.ui.components.ObsidianPillChip
 import com.obsidian.launcher.ui.components.ObsidianScreenScaffold
 import com.obsidian.launcher.ui.components.ObsidianSectionCard
 import com.obsidian.launcher.ui.screens.SystemDiagnosticsHubScreen
@@ -50,6 +54,7 @@ fun ObsidianStudioHub(
     onDismiss: () -> Unit
 ) {
     var route by remember { mutableStateOf<StudioRoute>(StudioRoute.Hub) }
+    var hubTab by remember { mutableIntStateOf(0) }
 
     when (route) {
         StudioRoute.Hub -> {
@@ -58,13 +63,27 @@ fun ObsidianStudioHub(
                 onClose = onDismiss,
                 statusPill = "v3.0"
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ObsidianPillChip("Templates & Customize", hubTab == 0, { hubTab = 0 }, modifier = Modifier.weight(1f))
+                        ObsidianPillChip("Drag & Drop Builder", hubTab == 1, { hubTab = 1 }, modifier = Modifier.weight(1f))
+                    }
+
+                    if (hubTab == 1) {
+                        FullSetupStudioScreen(onBack = { hubTab = 0 }, onDismiss = onDismiss)
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                     ObsidianSectionCard(Icons.Rounded.AutoAwesome, "Full Setup Studio", "20 Bundles • 10-Block Drag Canvas", { route = StudioRoute.FullSetup })
                     ObsidianSectionCard(Icons.Rounded.Schedule, "Clock Studio", "32 Templates • Drag Builder", { route = StudioRoute.Clocks })
                     ObsidianSectionCard(Icons.Rounded.Wallpaper, "Wallpaper Studio", "32 Procedural OLED • Layers • Photo", { route = StudioRoute.Wallpapers })
@@ -77,6 +96,8 @@ fun ObsidianStudioHub(
                     ObsidianSectionCard(Icons.Rounded.WavingHand, "Welcome Greeting", "Once-Only • 6 Fonts • 5 Animations", { route = StudioRoute.Welcome })
                     ObsidianSectionCard(Icons.Rounded.Tune, "Volume & Tools", "Dial Side • Edge Slider • Focus", { route = StudioRoute.VolumeTools })
                     ObsidianSectionCard(Icons.Rounded.Settings, "System & Diagnostics", "Accessibility • Link P2P • Reset", { route = StudioRoute.SystemDiag })
+                        }
+                    }
                 }
             }
         }

@@ -127,6 +127,7 @@ fun FullSetupStudioScreen(
     val redoStack = remember { mutableStateListOf<List<BlockPlacement>>() }
     var selectedBlock by remember { mutableStateOf(BlockType.CLOCK) }
     var gridMode by remember { mutableIntStateOf(0) } // 0=Off, 1=4x8, 2=8x16
+    var activePage by remember { mutableIntStateOf(0) } // 0=Page 1, 1=Page 2, 2=Dock
     var canvasSize by remember { mutableStateOf(IntSize(1, 1)) }
     var isDragging by remember { mutableStateOf(false) }
 
@@ -183,6 +184,9 @@ fun FullSetupStudioScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("Page 1", "Page 2", "Dock").forEachIndexed { idx, lbl ->
+                                    ObsidianPillChip(lbl, activePage == idx, { activePage = idx })
+                                }
                                 ObsidianPillChip("Grid: ${listOf("Off", "4x8", "8x16")[gridMode]}", gridMode > 0, { gridMode = (gridMode + 1) % 3 })
                                 ObsidianPillChip("Undo (${undoStack.size})", false, {
                                     if (undoStack.isNotEmpty()) {

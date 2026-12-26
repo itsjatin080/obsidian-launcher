@@ -56,6 +56,19 @@ jobs:
             echo "Skipping release build (KEYSTORE_BASE64 not configured)."
           fi
 
+      - name: Sign Release APK (if secrets configured)
+        uses: ilharp/sign-android-release@v2
+        if: env.HAS_SIGNING_KEY == 'true'
+        env:
+          HAS_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY != '' }}
+        with:
+          releaseDirectory: app/build/outputs/apk/release
+          signingKeyBase64: ${{ secrets.ANDROID_SIGNING_KEY }}
+          alias: ${{ secrets.ANDROID_KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          buildToolsVersion: 36.0.0
+
       - name: Upload Quality Reports
         uses: actions/upload-artifact@v4
         if: always()

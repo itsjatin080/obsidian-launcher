@@ -315,6 +315,21 @@ fun AppsDrawerScreen(
                                         .size(navSettings.iconSizeDp.dp.coerceIn(28.dp, 48.dp))
                                         .clip(iconShape)
                                 )
+                            } else if (navSettings.iconStyle != IconStyle.TEXT_ONLY) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(navSettings.iconSizeDp.dp.coerceIn(28.dp, 48.dp))
+                                        .clip(CircleShape)
+                                        .background(ObsidianColors.SmokedGlass),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = app.label.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
+                                        color = ObsidianColors.LuminousWhite,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
                             }
                             if (navSettings.showAppLabels || navSettings.iconStyle == IconStyle.TEXT_ONLY) {
                                 Text(

@@ -70,9 +70,9 @@ fun WallpaperStudioScreen(
 
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
-            // User selected a gallery photo; apply dim veil & OLED tint
+            WallpaperPresetStore.applyGalleryPhoto(context, uri)
             previewSpec = previewSpec.copy(
-                id = "wp_photo_${System.currentTimeMillis()}",
+                id = "wp_user_photo",
                 name = "Gallery OLED",
                 isBuiltIn = false,
                 dimAmount = 0.45f
