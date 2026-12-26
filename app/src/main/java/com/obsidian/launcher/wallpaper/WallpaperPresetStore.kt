@@ -91,6 +91,25 @@ object WallpaperPresetStore {
         }
     }
 
+    fun applyAssetWallpaper(context: Context, assetPath: String, onDone: () -> Unit = {}) {
+        _activeWallpaperId.value = assetPath
+        prefs?.edit()?.putString("active_wallpaper_id", assetPath)?.apply()
+        scope.launch {
+            runCatching {
+                val bmp = context.assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
+                if (bmp != null) {
+                    val outFile = File(context.filesDir, "obsidian_user_wallpaper.jpg")
+                    FileOutputStream(outFile).use { fos ->
+                        bmp.compress(Bitmap.CompressFormat.JPEG, 92, fos)
+                    }
+                    _activeWallpaperBitmap.value = bmp.asImageBitmap()
+                    ObsidianStateBus.bumpRevision("Wallpaper Applied \u2713")
+                    onDone()
+                }
+            }
+        }
+    }
+
     fun applyGalleryPhoto(context: Context, uri: Uri) {
         _activeWallpaperId.value = "wp_user_photo"
         prefs?.edit()?.putString("active_wallpaper_id", "wp_user_photo")?.apply()
