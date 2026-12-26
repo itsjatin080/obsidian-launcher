@@ -53,9 +53,12 @@ import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.apps.AppNavSettingsStore
 import com.obsidian.launcher.clock.ClockPresetStore
 import com.obsidian.launcher.clock.CustomClockRenderer
+import com.obsidian.launcher.colors.ColorSettingsStore
 import com.obsidian.launcher.compass.CompassPresetStore
 import com.obsidian.launcher.compass.CompassRenderer
+import com.obsidian.launcher.fonts.FontSettingsStore
 import com.obsidian.launcher.layout.LayoutPresetStore
+import com.obsidian.launcher.studio.GlassSettingsStore
 import com.obsidian.launcher.studio.ObsidianStateBus
 import com.obsidian.launcher.wallpaper.WallpaperPresetStore
 import com.obsidian.launcher.services.ActiveNotificationItem
@@ -86,7 +89,11 @@ fun HomeScreen(
     val activeHomeClockId by ClockPresetStore.activeHomeClockId.collectAsState()
     val activeLayoutId by LayoutPresetStore.activeLayoutId.collectAsState()
     val navSettings by AppNavSettingsStore.settings.collectAsState()
+    val colorSettings by ColorSettingsStore.settings.collectAsState()
+    val fontSettings by FontSettingsStore.settings.collectAsState()
+    val glassSettings by GlassSettingsStore.settings.collectAsState()
     val activeClock = remember(activeHomeClockId, configRevision) { ClockPresetStore.getHomeClock() }
+    val bgColor = remember(colorSettings.backgroundHex) { ColorSettingsStore.parseColor(colorSettings.backgroundHex, ObsidianColors.PitchBlack) }
     val context = LocalContext.current
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var batteryPct by remember { mutableIntStateOf(readBatteryLevel(context)) }
