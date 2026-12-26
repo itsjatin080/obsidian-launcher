@@ -99,8 +99,6 @@ import com.obsidian.launcher.services.ObsidianSettingsRepository
 import com.obsidian.launcher.services.ObsidianVolumeAccessibilityService
 import com.obsidian.launcher.services.PrivacySettingsRepository
 import com.obsidian.launcher.services.ShakeTorchDetector
-import com.obsidian.launcher.theme.ObsidianThemeController
-import com.obsidian.launcher.theme.ObsidianThemeProvider
 import com.obsidian.launcher.ui.components.ControlCenterOverlay
 import com.obsidian.launcher.ui.components.EdgeQuickActionArc
 import com.obsidian.launcher.ui.components.RotaryVolumeDial
@@ -335,8 +333,6 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            val themeController = remember { ObsidianThemeController(applicationContext) }
-            ObsidianThemeProvider(controller = themeController) {
             ObsidianTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
                     AnimatedContent(
@@ -702,7 +698,6 @@ class MainActivity : FragmentActivity() {
                         }
                     }
                 }
-            }
             }
         }
     }
