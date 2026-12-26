@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -102,10 +104,25 @@ object WallpaperPresetStore {
                     sample *= 2
                 }
                 val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-                val bmp = context.contentResolver.openInputStream(uri)?.use {
+                val decoded = context.contentResolver.openInputStream(uri)?.use {
                     BitmapFactory.decodeStream(it, null, opts)
                 }
-                if (bmp != null) {
+                if (decoded != null) {
+                    val orientation = context.contentResolver.openInputStream(uri)?.use {
+                        ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+                    } ?: ExifInterface.ORIENTATION_NORMAL
+                    val deg = when (orientation) {
+                        ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                        ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                        ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                        else -> 0f
+                    }
+                    val bmp = if (deg != 0f) {
+                        val m = Matrix().apply { postRotate(deg) }
+                        Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, m, true).also {
+                            if (it !== decoded && !decoded.isRecycled) decoded.recycle()
+                        }
+                    } else decoded
                     val outFile = File(context.filesDir, "obsidian_user_wallpaper.jpg")
                     FileOutputStream(outFile).use { fos ->
                         bmp.compress(Bitmap.CompressFormat.JPEG, 90, fos)

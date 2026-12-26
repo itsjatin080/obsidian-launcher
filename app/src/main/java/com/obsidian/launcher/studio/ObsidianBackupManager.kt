@@ -2,16 +2,19 @@ package com.obsidian.launcher.studio
 
 import com.obsidian.launcher.apps.AppNavSettings
 import com.obsidian.launcher.apps.AppNavSettingsStore
+import com.obsidian.launcher.clock.ClockPresetStore
 import com.obsidian.launcher.colors.ColorSettings
 import com.obsidian.launcher.colors.ColorSettingsStore
 import com.obsidian.launcher.compass.CompassPresetStore
 import com.obsidian.launcher.compass.CompassSpec
 import com.obsidian.launcher.fonts.FontSettings
 import com.obsidian.launcher.fonts.FontSettingsStore
+import com.obsidian.launcher.layout.LayoutPresetStore
 import com.obsidian.launcher.motion.MotionPresetStore
 import com.obsidian.launcher.motion.MotionSettings
 import com.obsidian.launcher.notifications.NotificationSettings
 import com.obsidian.launcher.notifications.NotificationSettingsStore
+import com.obsidian.launcher.wallpaper.WallpaperPresetStore
 import com.obsidian.launcher.welcome.WelcomeSettingsStore
 import com.obsidian.launcher.welcome.WelcomeSpec
 import org.json.JSONObject
@@ -30,6 +33,9 @@ object ObsidianBackupManager {
         put("notif", NotificationSettingsStore.settings.value.toJson())
         put("compass", CompassPresetStore.activeSpec.value.toJson())
         put("welcome", WelcomeSettingsStore.spec.value.toJson())
+        put("activeHomeClockId", ClockPresetStore.activeHomeClockId.value)
+        put("activeWallpaperId", WallpaperPresetStore.activeWallpaperId.value)
+        put("activeLayoutId", LayoutPresetStore.activeLayoutId.value)
     }.toString(2)
 
     fun importBackupJson(raw: String): Boolean = runCatching {
@@ -58,6 +64,9 @@ object ObsidianBackupManager {
         }
         root.optString("welcome").takeIf { it.isNotBlank() }?.let { j ->
             WelcomeSettingsStore.update { WelcomeSpec.fromJson(j) }
+        }
+        root.optString("activeHomeClockId").takeIf { it.isNotBlank() }?.let { id ->
+            ClockPresetStore.setHomeClock(id)
         }
         ObsidianStateBus.bumpRevision("Backup Restored \u2713")
         true

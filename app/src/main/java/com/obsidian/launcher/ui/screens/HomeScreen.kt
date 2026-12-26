@@ -57,7 +57,9 @@ import com.obsidian.launcher.colors.ColorSettingsStore
 import com.obsidian.launcher.compass.CompassPresetStore
 import com.obsidian.launcher.compass.CompassRenderer
 import com.obsidian.launcher.fonts.FontSettingsStore
+import com.obsidian.launcher.layout.LayoutCanvasRenderer
 import com.obsidian.launcher.layout.LayoutPresetStore
+import com.obsidian.launcher.layout.LayoutTemplates
 import com.obsidian.launcher.studio.GlassSettingsStore
 import com.obsidian.launcher.studio.ObsidianStateBus
 import com.obsidian.launcher.wallpaper.WallpaperPresetStore
@@ -88,6 +90,9 @@ fun HomeScreen(
     val activeWallpaperBitmap by WallpaperPresetStore.activeWallpaperBitmap.collectAsState()
     val activeHomeClockId by ClockPresetStore.activeHomeClockId.collectAsState()
     val activeLayoutId by LayoutPresetStore.activeLayoutId.collectAsState()
+    val activeLayout = remember(activeLayoutId, configRevision) {
+        (LayoutTemplates.ALL + LayoutPresetStore.customLayouts.value).firstOrNull { it.id == activeLayoutId }
+    }
     val navSettings by AppNavSettingsStore.settings.collectAsState()
     val colorSettings by ColorSettingsStore.settings.collectAsState()
     val fontSettings by FontSettingsStore.settings.collectAsState()
@@ -188,12 +193,24 @@ fun HomeScreen(
             )
         }
 
-        // Centered Clock + Date & Battery
-        Column(
-            modifier = Modifier.align(Alignment.Center),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            CustomClockRenderer(spec = activeClock, batteryPct = batteryPct)
+        // Centered Clock + Date & Battery (or active LayoutCanvasRenderer)
+        if (activeLayout != null && !activeLayout.isBuiltIn && activeLayout.blocks.isNotEmpty()) {
+            LayoutCanvasRenderer(
+                spec = activeLayout,
+                editMode = false,
+                selectedBlock = null,
+                gridSnapEnabled = false,
+                onSelectBlock = {},
+                onMoveBlock = { _, _, _ -> },
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Column(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                CustomClockRenderer(spec = activeClock, batteryPct = batteryPct)
+            }
         }
 
         // Bottom Smoked-Glass Waveform Pill + Search Pill
