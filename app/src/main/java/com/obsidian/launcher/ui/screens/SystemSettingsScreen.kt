@@ -65,8 +65,6 @@ import com.obsidian.launcher.compass.CompassPresetStore
 import com.obsidian.launcher.link.ObsidianLinkScreen
 import com.obsidian.launcher.notifications.NotificationSettingsStore
 import com.obsidian.launcher.studio.ObsidianStudioHub
-import com.obsidian.launcher.theme.ObsidianThemeController
-import com.obsidian.launcher.theme.ThemeSettingsSection
 import com.obsidian.launcher.welcome.WelcomeSettingsStore
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.LauncherLockActivity
@@ -319,9 +317,6 @@ fun SystemSettingsScreen(
             }
             else -> Unit
         }
-
-        val themeController = remember { ObsidianThemeController(context.applicationContext) }
-        ThemeSettingsSection(controller = themeController)
 
         // Dial Side
         SmokedGlassSurface(

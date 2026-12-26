@@ -77,6 +77,8 @@ import com.obsidian.launcher.notifications.ObsidianNotificationCenter
 import com.obsidian.launcher.studio.GlassSettingsStore
 import com.obsidian.launcher.studio.ObsidianStudioHub
 import com.obsidian.launcher.studio.StudioProfileStore
+import com.obsidian.launcher.theme.ObsidianThemeController
+import com.obsidian.launcher.theme.ObsidianThemeProvider
 import com.obsidian.launcher.wallpaper.WallpaperPresetStore
 import com.obsidian.launcher.wallpaper.WallpaperStudioScreen
 import com.obsidian.launcher.link.ObsidianLinkStore
@@ -295,6 +297,7 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
+            }
 
             val cameraPermissionLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.RequestPermission()
@@ -333,6 +336,8 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
+            val themeController = remember { ObsidianThemeController(applicationContext) }
+            ObsidianThemeProvider(controller = themeController) {
             ObsidianTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
                     AnimatedContent(
@@ -698,6 +703,7 @@ class MainActivity : FragmentActivity() {
                         }
                     }
                 }
+            }
             }
         }
     }
