@@ -59,9 +59,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.obsidian.launcher.apps.AppNavSettingsStore
+import com.obsidian.launcher.apps.AppsNavStudioScreen
 import com.obsidian.launcher.apps.MotionMode
 import com.obsidian.launcher.compass.CompassPresetStore
+import com.obsidian.launcher.link.ObsidianLinkScreen
 import com.obsidian.launcher.notifications.NotificationSettingsStore
+import com.obsidian.launcher.studio.ObsidianStudioHub
 import com.obsidian.launcher.welcome.WelcomeSettingsStore
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.LauncherLockActivity
@@ -272,6 +275,47 @@ fun SystemSettingsScreen(
                 }
             }
             return@Column
+        }
+
+        when (activeCategory) {
+            SettingsCategory.STUDIO -> {
+                ObsidianStudioHub(
+                    onOpenFocusMode = onOpenFocusMode,
+                    onOpenDiagnostics = onOpenDiagnostics,
+                    onOpenObsidianLink = onOpenObsidianLink,
+                    onDismiss = { activeCategory = null }
+                )
+                return@Column
+            }
+            SettingsCategory.AUDIO_ISLAND -> {
+                VolumeToolsScreen(
+                    onOpenFocusMode = onOpenFocusMode,
+                    onBack = { activeCategory = null },
+                    onDismiss = onDismiss
+                )
+                return@Column
+            }
+            SettingsCategory.APPS_MOTION -> {
+                AppsNavStudioScreen(
+                    onBack = { activeCategory = null },
+                    onDismiss = onDismiss
+                )
+                return@Column
+            }
+            SettingsCategory.LINK -> {
+                ObsidianLinkScreen(onDismiss = { activeCategory = null })
+                return@Column
+            }
+            SettingsCategory.SYSTEM -> {
+                SystemDiagnosticsHubScreen(
+                    onOpenDiagnostics = onOpenDiagnostics,
+                    onOpenObsidianLink = onOpenObsidianLink,
+                    onBack = { activeCategory = null },
+                    onDismiss = onDismiss
+                )
+                return@Column
+            }
+            else -> Unit
         }
 
         // Dial Side

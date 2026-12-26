@@ -184,7 +184,7 @@ fun FullSetupStudioScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                listOf("Page 1", "Page 2", "Dock").forEachIndexed { idx, lbl ->
+                                listOf("Page 1 (Home)", "Page 2 (Apps)", "Dock", "Control Center").forEachIndexed { idx, lbl ->
                                     ObsidianPillChip(lbl, activePage == idx, { activePage = idx })
                                 }
                                 ObsidianPillChip("Grid: ${listOf("Off", "4x8", "8x16")[gridMode]}", gridMode > 0, { gridMode = (gridMode + 1) % 3 })

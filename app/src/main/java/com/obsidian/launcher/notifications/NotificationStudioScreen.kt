@@ -167,33 +167,30 @@ fun NotificationStudioScreen(
                                 }
                             }
                         }
-                        NotifVisualStyle.MINIMAL_LINE -> {
-                            Row(
+                        NotifVisualStyle.TEXT_MINIMAL -> {
+                            Text("$previewTitle • $previewText", color = ObsidianColors.LuminousWhite, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        NotifVisualStyle.SOLID_OLED -> {
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .border(0.8.dp, ObsidianColors.HairlineSilver.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color(0xFF0A0A0C))
+                                    .padding(12.dp)
                             ) {
-                                Text(previewTitle, color = ObsidianColors.LuminousWhite, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                                Text(previewText, color = ObsidianColors.HairlineSilver, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Column {
+                                    Text(previewTitle, color = ObsidianColors.LuminousWhite, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                    Text(previewText, color = ObsidianColors.HairlineSilver, fontSize = 12.sp)
+                                }
                             }
                         }
-                        NotifVisualStyle.EXPANDED_GLASS_CARD -> {
+                        else -> {
                             LiquidGlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text(previewTitle, color = ObsidianColors.LuminousWhite, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                                     Text(previewText, color = ObsidianColors.HairlineSilver, fontSize = 12.sp)
                                 }
                             }
-                        }
-                        NotifVisualStyle.BADGE_DOT_ONLY -> {
-                            Box(
-                                modifier = Modifier
-                                    .size(14.dp)
-                                    .clip(CircleShape)
-                                    .background(ObsidianColors.LuminousWhite)
-                            )
                         }
                     }
                 }

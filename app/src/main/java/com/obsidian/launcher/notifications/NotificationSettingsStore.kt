@@ -2,6 +2,7 @@ package com.obsidian.launcher.notifications
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.obsidian.launcher.studio.ObsidianStateBus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -10,9 +11,22 @@ import org.json.JSONObject
 
 enum class NotifVisualStyle(val label: String) {
     COMPACT_PILL("Compact Pill"),
-    MINIMAL_LINE("Minimal Line"),
-    EXPANDED_GLASS_CARD("Glass Card"),
-    BADGE_DOT_ONLY("Dot Only")
+    GLASS_CARD("Glass Card"),
+    SOLID_OLED("Solid OLED"),
+    HAIRLINE_OUTLINE("Hairline Outline"),
+    EDGE_ACCENT("Edge Accent"),
+    DOT_MATRIX("Dot Matrix"),
+    STACKED_DECK("Stacked Deck"),
+    TEXT_MINIMAL("Text Minimal")
+}
+
+enum class NotifAnimStyle(val label: String) {
+    SLIDE_DOWN("Slide Down"),
+    SPRING_POP("Spring Pop"),
+    FADE_EXPAND("Fade Expand"),
+    EDGE_WIPE("Edge Wipe"),
+    MORPH_DROP("Morph Drop"),
+    INSTANT_0MS("Instant 0ms")
 }
 
 enum class NotifAppRule(val label: String) {
@@ -32,6 +46,7 @@ enum class NotifPrivacyMode(val label: String) {
 data class NotificationSettings(
     val enabled: Boolean = false,
     val visualStyle: NotifVisualStyle = NotifVisualStyle.COMPACT_PILL,
+    val animStyle: NotifAnimStyle = NotifAnimStyle.SPRING_POP,
     val privacyMode: NotifPrivacyMode = NotifPrivacyMode.SHOW_ALL,
     val requireOwnerGateToReveal: Boolean = false,
     val islandDurationMs: Long = 3500L,
@@ -124,6 +139,11 @@ object NotificationSettingsStore {
         val next = transform(_settings.value)
         _settings.value = next
         prefs?.edit()?.putString(KEY_SETTINGS, next.toJson())?.apply()
+    }
+
+    fun applyAndNotify() {
+        prefs?.edit()?.putString(KEY_SETTINGS, _settings.value.toJson())?.apply()
+        ObsidianStateBus.bumpRevision("Notifications Applied \u2713")
     }
 
     fun setAppRule(packageName: String, rule: NotifAppRule) {

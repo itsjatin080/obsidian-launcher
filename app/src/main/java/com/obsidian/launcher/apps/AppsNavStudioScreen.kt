@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -63,6 +65,54 @@ fun AppsNavStudioScreen(
         onClose = onDismiss
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
+            // Sticky Live Mini App Drawer Preview
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(110.dp)
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFF0A0A0C))
+                    .border(0.8.dp, ObsidianColors.HairlineSilver.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+                    .padding(10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val previewShape = when (s.iconShape) {
+                        IconShape.CIRCLE -> CircleShape
+                        IconShape.SQUIRCLE -> RoundedCornerShape(12.dp)
+                        IconShape.ROUNDED_SQUARE -> RoundedCornerShape(7.dp)
+                        IconShape.SHARP_SQUARE -> RoundedCornerShape(2.dp)
+                        IconShape.PILL -> RoundedCornerShape(50)
+                        IconShape.HEXAGON -> RoundedCornerShape(9.dp)
+                        IconShape.DIAMOND_CUT -> RoundedCornerShape(4.dp)
+                    }
+                    listOf("Phone", "Camera", "Notes", "Music").take(s.gridColumns.coerceIn(3, 4)).forEach { appName ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (s.iconStyle != IconStyle.TEXT_ONLY) {
+                                Box(
+                                    modifier = Modifier
+                                        .size((s.iconSizeDp * 0.65f).dp.coerceIn(22.dp, 40.dp))
+                                        .clip(previewShape)
+                                        .background(ObsidianColors.SmokedGlass)
+                                        .border(0.8.dp, ObsidianColors.HairlineSilver.copy(alpha = 0.5f), previewShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(appName.take(1), color = ObsidianColors.LuminousWhite, fontSize = 11.sp)
+                                }
+                            }
+                            if (s.showAppLabels || s.iconStyle == IconStyle.TEXT_ONLY) {
+                                Text(appName, color = ObsidianColors.HairlineSilver, fontSize = 10.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

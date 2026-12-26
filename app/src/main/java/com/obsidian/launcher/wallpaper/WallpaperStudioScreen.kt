@@ -62,6 +62,7 @@ fun WallpaperStudioScreen(
 ) {
     val context = LocalContext.current
     val activeId by WallpaperPresetStore.activeWallpaperId.collectAsState()
+    val activeUserBmp by WallpaperPresetStore.activeWallpaperBitmap.collectAsState()
     val customWallpapers by WallpaperPresetStore.customWallpapers.collectAsState()
     var previewSpec by remember { mutableStateOf(WallpaperTemplates.ALL.first()) }
     var previewBmp by remember { mutableStateOf<Bitmap?>(null) }
@@ -108,13 +109,29 @@ fun WallpaperStudioScreen(
                     .border(0.8.dp, ObsidianColors.HairlineSilver.copy(alpha = 0.25f), RoundedCornerShape(18.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                previewBmp?.let { bmp ->
-                    Image(
-                        bitmap = bmp.asImageBitmap(),
-                        contentDescription = previewSpec.name,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                if (previewSpec.id == "wp_user_photo" && activeUserBmp != null) {
+                    activeUserBmp?.let { ub ->
+                        Image(
+                            bitmap = ub,
+                            contentDescription = previewSpec.name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = previewSpec.dimAmount))
                     )
+                } else {
+                    previewBmp?.let { bmp ->
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = previewSpec.name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
                 Text(previewSpec.name, color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
             }

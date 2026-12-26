@@ -114,29 +114,96 @@ fun MotionShopScreen(
 
                     1 -> {
                         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            // Live Preview Stage
+                            // Contextual Mini-Phone Live Preview Stage
+                            val playsOn = when (shopCategory) {
+                                0 -> "Plays on: All Buttons & Glass Cards"
+                                1 -> "Plays on: Screen & Studio Transitions"
+                                2 -> "Plays on: App Drawer Open"
+                                3 -> "Plays on: Home & Standby Clock"
+                                4 -> "Plays on: Top Dynamic Island Pill"
+                                5 -> "Plays on: Side Volume Dial & Control Center"
+                                6 -> "Plays on: Studio Apply & Wallpaper"
+                                else -> "Plays on: Top-Right Micro Compass"
+                            }
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(100.dp)
+                                    .height(120.dp)
                                     .clip(RoundedCornerShape(16.dp))
                                     .background(Color(0xFF0A0A0C))
-                                    .border(0.8.dp, ObsidianColors.HairlineSilver.copy(alpha = 0.3f), RoundedCornerShape(16.dp)),
-                                contentAlignment = Alignment.Center
+                                    .border(0.8.dp, ObsidianColors.HairlineSilver.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
+                                    .padding(12.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .graphicsLayer {
-                                            val p = demoAnim.value
-                                            scaleX = 0.7f + 0.3f * p
-                                            scaleY = 0.7f + 0.3f * p
-                                            alpha = 0.4f + 0.6f * p
+                                Text(playsOn, color = ObsidianColors.HairlineSilver, fontSize = 10.sp, modifier = Modifier.align(Alignment.TopStart))
+                                ObsidianPillChip("Replay", false, { demoTrigger++ }, modifier = Modifier.align(Alignment.TopEnd))
+                                val p = demoAnim.value
+                                Box(modifier = Modifier.align(Alignment.Center)) {
+                                    when (shopCategory) {
+                                        0 -> Box(
+                                            modifier = Modifier
+                                                .graphicsLayer { scaleX = 0.85f + 0.15f * p; scaleY = 0.85f + 0.15f * p }
+                                                .clip(RoundedCornerShape(20.dp))
+                                                .background(ObsidianColors.LuminousWhite.copy(alpha = 0.15f))
+                                                .border(0.8.dp, ObsidianColors.LuminousWhite, RoundedCornerShape(20.dp))
+                                                .padding(horizontal = 18.dp, vertical = 8.dp)
+                                        ) { Text("Obsidian Pill", color = ObsidianColors.LuminousWhite, fontSize = 12.sp) }
+                                        1 -> Box(
+                                            modifier = Modifier
+                                                .size(64.dp, 40.dp)
+                                                .graphicsLayer { translationX = (1f - p) * 28f; alpha = 0.3f + 0.7f * p }
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(ObsidianColors.SmokedGlass)
+                                                .border(0.8.dp, ObsidianColors.LuminousWhite, RoundedCornerShape(8.dp))
+                                        )
+                                        2 -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            repeat(4) { i ->
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(20.dp)
+                                                        .graphicsLayer { translationY = (1f - p) * (12f + i * 6f); alpha = p }
+                                                        .clip(RoundedCornerShape(6.dp))
+                                                        .background(ObsidianColors.LuminousWhite.copy(alpha = 0.25f))
+                                                )
+                                            }
                                         }
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(ObsidianColors.LuminousWhite.copy(alpha = 0.18f))
-                                        .border(0.8.dp, ObsidianColors.LuminousWhite, RoundedCornerShape(12.dp))
-                                )
+                                        3 -> Text(
+                                            "16:57",
+                                            color = ObsidianColors.LuminousWhite,
+                                            fontSize = 26.sp,
+                                            modifier = Modifier.graphicsLayer { alpha = 0.3f + 0.7f * p; scaleY = 0.8f + 0.2f * p }
+                                        )
+                                        4 -> Box(
+                                            modifier = Modifier
+                                                .size((40 + 80 * p).dp, 24.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(ObsidianColors.SmokedGlass)
+                                                .border(0.8.dp, ObsidianColors.LuminousWhite, RoundedCornerShape(12.dp))
+                                        )
+                                        5 -> Box(
+                                            modifier = Modifier
+                                                .size(16.dp, (16 + 34 * p).dp)
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(ObsidianColors.LuminousWhite)
+                                        )
+                                        6 -> Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(0.5f * p.coerceAtLeast(0.1f))
+                                                .height(6.dp)
+                                                .clip(RoundedCornerShape(3.dp))
+                                                .background(ObsidianColors.LuminousWhite)
+                                        )
+                                        else -> Box(
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .graphicsLayer { rotationZ = p * 214f }
+                                                .clip(RoundedCornerShape(16.dp))
+                                                .border(1.dp, ObsidianColors.LuminousWhite, RoundedCornerShape(16.dp)),
+                                            contentAlignment = Alignment.TopCenter
+                                        ) {
+                                            Box(Modifier.size(3.dp, 12.dp).background(ObsidianColors.LuminousWhite))
+                                        }
+                                    }
+                                }
                             }
 
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
