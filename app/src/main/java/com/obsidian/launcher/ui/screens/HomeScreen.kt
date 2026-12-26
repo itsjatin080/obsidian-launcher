@@ -199,7 +199,6 @@ fun HomeScreen(
                 spec = activeLayout,
                 editMode = false,
                 selectedBlock = null,
-                gridSnapEnabled = false,
                 onSelectBlock = {},
                 onMoveBlock = { _, _, _ -> },
                 modifier = Modifier.fillMaxSize()

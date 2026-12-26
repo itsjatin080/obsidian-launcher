@@ -70,7 +70,6 @@ import com.obsidian.launcher.motion.MotionShopScreen
 import com.obsidian.launcher.motion.ObsidianMotionEngine
 import com.obsidian.launcher.studio.FullSetupStudioScreen
 import com.obsidian.launcher.layout.LayoutPresetStore
-import com.obsidian.launcher.layout.LayoutStudioScreen
 import com.obsidian.launcher.link.ObsidianLinkScreen
 import com.obsidian.launcher.notifications.NotificationSettingsStore
 import com.obsidian.launcher.notifications.NotificationStudioScreen

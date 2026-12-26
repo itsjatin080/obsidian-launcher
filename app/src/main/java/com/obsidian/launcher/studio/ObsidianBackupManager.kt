@@ -48,7 +48,7 @@ object ObsidianBackupManager {
             ColorSettingsStore.update { ColorSettings.fromJson(j) }
         }
         root.optString("glass").takeIf { it.isNotBlank() }?.let { j ->
-            GlassSettingsStore.update { GlassSettings.fromJson(j) }
+            GlassSettings.fromJson(j)?.let { gs -> GlassSettingsStore.update { gs } }
         }
         root.optString("motion").takeIf { it.isNotBlank() }?.let { j ->
             MotionPresetStore.update { MotionSettings.fromJson(j) }
