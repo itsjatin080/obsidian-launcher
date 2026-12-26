@@ -1,0 +1,389 @@
+{
+  "schema_version": 1,
+  "aspect_ratio": "9:16",
+  "description": "20 signature themes x 5 real 9:16 wallpapers = 100 instant 1-tap full-screen combos.",
+  "total_themes": 20,
+  "total_combos": 100,
+  "themes": [
+    {
+      "theme_id": "theme_hypercars",
+      "theme_name": "Apex Carbon",
+      "category": "hypercars",
+      "category_label": "Hypercars",
+      "accent_hex": "#E63946",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_001",
+        "obs_002",
+        "obs_003",
+        "obs_004",
+        "obs_005"
+      ]
+    },
+    {
+      "theme_id": "theme_superbikes",
+      "theme_name": "Torque Noir",
+      "category": "superbikes",
+      "category_label": "Superbikes",
+      "accent_hex": "#FF6B35",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_006",
+        "obs_007",
+        "obs_008",
+        "obs_009",
+        "obs_010"
+      ]
+    },
+    {
+      "theme_id": "theme_gaming",
+      "theme_name": "Cyber Pulse",
+      "category": "gaming",
+      "category_label": "Gaming",
+      "accent_hex": "#00E5FF",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_011",
+        "obs_012",
+        "obs_013",
+        "obs_014",
+        "obs_015"
+      ]
+    },
+    {
+      "theme_id": "theme_cyber_3d",
+      "theme_name": "Smoked Liquid",
+      "category": "cyber_3d",
+      "category_label": "Cyber Dark 3D",
+      "accent_hex": "#A8DADC",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_016",
+        "obs_017",
+        "obs_018",
+        "obs_019",
+        "obs_020"
+      ]
+    },
+    {
+      "theme_id": "theme_software",
+      "theme_name": "Silicon Glass",
+      "category": "software",
+      "category_label": "Software & Code",
+      "accent_hex": "#38BDF8",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_021",
+        "obs_022",
+        "obs_023",
+        "obs_024",
+        "obs_025"
+      ]
+    },
+    {
+      "theme_id": "theme_desi_heritage",
+      "theme_name": "Royal Brass",
+      "category": "desi_heritage",
+      "category_label": "Desi & Heritage",
+      "accent_hex": "#D4AF37",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_026",
+        "obs_027",
+        "obs_028",
+        "obs_029",
+        "obs_030"
+      ]
+    },
+    {
+      "theme_id": "theme_doctor",
+      "theme_name": "Clinical Crystal",
+      "category": "doctor",
+      "category_label": "Doctor & Medical",
+      "accent_hex": "#22D3EE",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_031",
+        "obs_032",
+        "obs_033",
+        "obs_034",
+        "obs_035"
+      ]
+    },
+    {
+      "theme_id": "theme_farmer",
+      "theme_name": "Harvest OLED",
+      "category": "farmer",
+      "category_label": "Farmer & Nature",
+      "accent_hex": "#E9C46A",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_036",
+        "obs_037",
+        "obs_038",
+        "obs_039",
+        "obs_040"
+      ]
+    },
+    {
+      "theme_id": "theme_business",
+      "theme_name": "Executive Gold",
+      "category": "business",
+      "category_label": "Business & Luxury",
+      "accent_hex": "#F59E0B",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_041",
+        "obs_042",
+        "obs_043",
+        "obs_044",
+        "obs_045"
+      ]
+    },
+    {
+      "theme_id": "theme_kids_3d",
+      "theme_name": "Pocket Wonder",
+      "category": "kids_3d",
+      "category_label": "Kids Cute 3D",
+      "accent_hex": "#6EE7B7",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_046",
+        "obs_047",
+        "obs_048",
+        "obs_049",
+        "obs_050"
+      ]
+    },
+    {
+      "theme_id": "theme_legends",
+      "theme_name": "Iron Sovereign",
+      "category": "legends",
+      "category_label": "Legends & Grit",
+      "accent_hex": "#F97316",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_051",
+        "obs_052",
+        "obs_053",
+        "obs_054",
+        "obs_055"
+      ]
+    },
+    {
+      "theme_id": "theme_space",
+      "theme_name": "Deep Orbit",
+      "category": "space",
+      "category_label": "Space & Cosmos",
+      "accent_hex": "#94A3B8",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_056",
+        "obs_057",
+        "obs_058",
+        "obs_059",
+        "obs_060"
+      ]
+    },
+    {
+      "theme_id": "theme_sports",
+      "theme_name": "Night Arena",
+      "category": "sports",
+      "category_label": "Sports & Cricket",
+      "accent_hex": "#EF4444",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_061",
+        "obs_062",
+        "obs_063",
+        "obs_064",
+        "obs_065"
+      ]
+    },
+    {
+      "theme_id": "theme_gym",
+      "theme_name": "Raw Iron",
+      "category": "gym",
+      "category_label": "Gym & Fitness",
+      "accent_hex": "#FB7185",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_066",
+        "obs_067",
+        "obs_068",
+        "obs_069",
+        "obs_070"
+      ]
+    },
+    {
+      "theme_id": "theme_music",
+      "theme_name": "Studio Acoustic",
+      "category": "music",
+      "category_label": "Music & Audio",
+      "accent_hex": "#C084FC",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_071",
+        "obs_072",
+        "obs_073",
+        "obs_074",
+        "obs_075"
+      ]
+    },
+    {
+      "theme_id": "theme_architecture",
+      "theme_name": "Monolith Form",
+      "category": "architecture",
+      "category_label": "Architecture",
+      "accent_hex": "#CBD5E1",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_076",
+        "obs_077",
+        "obs_078",
+        "obs_079",
+        "obs_080"
+      ]
+    },
+    {
+      "theme_id": "theme_watch",
+      "theme_name": "Horology Glass",
+      "category": "watch",
+      "category_label": "Watch & Mech",
+      "accent_hex": "#14B8A6",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_081",
+        "obs_082",
+        "obs_083",
+        "obs_084",
+        "obs_085"
+      ]
+    },
+    {
+      "theme_id": "theme_storm",
+      "theme_name": "Nocturne Storm",
+      "category": "storm",
+      "category_label": "Storm & Night",
+      "accent_hex": "#10B981",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_086",
+        "obs_087",
+        "obs_088",
+        "obs_089",
+        "obs_090"
+      ]
+    },
+    {
+      "theme_id": "theme_minimal",
+      "theme_name": "Pure Obsidian",
+      "category": "minimal",
+      "category_label": "Minimal Abstract",
+      "accent_hex": "#E2E8F0",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_091",
+        "obs_092",
+        "obs_093",
+        "obs_094",
+        "obs_095"
+      ]
+    },
+    {
+      "theme_id": "theme_obsidian_logo",
+      "theme_name": "Obsidian Signature",
+      "category": "obsidian_logo",
+      "category_label": "Obsidian Logo Editions",
+      "accent_hex": "#38BDF8",
+      "surface_hex": "#050505",
+      "glass_alpha": 0.16,
+      "glass_blur_dp": 24,
+      "clock_style": "minimal_thin_inter",
+      "icon_tint": "monochrome_silver",
+      "wallpapers": [
+        "obs_096",
+        "obs_097",
+        "obs_098",
+        "obs_099",
+        "obs_100"
+      ]
+    }
+  ]
+}
