@@ -67,6 +67,7 @@ import com.obsidian.launcher.fonts.FontSettingsStore
 import com.obsidian.launcher.fonts.FontsStudioScreen
 import com.obsidian.launcher.motion.MotionPresetStore
 import com.obsidian.launcher.motion.MotionShopScreen
+import com.obsidian.launcher.motion.ObsidianMotionEngine
 import com.obsidian.launcher.studio.FullSetupStudioScreen
 import com.obsidian.launcher.layout.LayoutPresetStore
 import com.obsidian.launcher.layout.LayoutStudioScreen
@@ -408,20 +409,10 @@ class MainActivity : FragmentActivity() {
                                     isModalOpen = overlay != HomeOverlay.NONE
                                 )
 
-                                val animScale = navSettings.animationSpeed
                                 AnimatedContent(
                                     targetState = overlay,
                                     transitionSpec = {
-                                        when (motionMode) {
-                                            MotionMode.OFF_INSTANT -> EnterTransition.None togetherWith ExitTransition.None
-                                            MotionMode.REDUCED -> fadeIn(tween(100)) togetherWith fadeOut(tween(100))
-                                            MotionMode.FULL_120HZ -> {
-                                                val inDur = (200 * animScale).toInt().coerceAtLeast(0)
-                                                val outDur = (180 * animScale).toInt().coerceAtLeast(0)
-                                                fadeIn(tween(inDur, easing = FastOutSlowInEasing)) togetherWith
-                                                    fadeOut(tween(outDur, easing = FastOutSlowInEasing))
-                                            }
-                                        }
+                                        ObsidianMotionEngine.overlayTransition(motionSettings, motionMode)
                                     },
                                     label = "overlayTransition"
                                 ) { currentOverlay ->
