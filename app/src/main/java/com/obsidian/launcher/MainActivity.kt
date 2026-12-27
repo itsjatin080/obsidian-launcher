@@ -1,6 +1,7 @@
 package com.obsidian.launcher
 
 import android.Manifest
+import android.app.WallpaperManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -9,7 +10,10 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.media.AudioManager
 import android.os.BatteryManager
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import androidx.fragment.app.FragmentActivity
@@ -337,6 +341,22 @@ class MainActivity : FragmentActivity() {
             }
 
             val themeController = remember { ObsidianThemeController(applicationContext) }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                DisposableEffect(Unit) {
+                    val wm = WallpaperManager.getInstance(applicationContext)
+                    val listener = WallpaperManager.OnColorsChangedListener { _, which ->
+                        if ((which and WallpaperManager.FLAG_SYSTEM) != 0) {
+                            themeController.rescanWallpaper()
+                        }
+                    }
+                    try {
+                        wm.addOnColorsChangedListener(listener, Handler(Looper.getMainLooper()))
+                    } catch (_: Exception) {}
+                    onDispose {
+                        try { wm.removeOnColorsChangedListener(listener) } catch (_: Exception) {}
+                    }
+                }
+            }
             ObsidianThemeProvider(controller = themeController) {
             ObsidianTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
