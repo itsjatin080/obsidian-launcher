@@ -306,7 +306,6 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
-            }
 
             val cameraPermissionLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.RequestPermission()
@@ -728,6 +727,7 @@ class MainActivity : FragmentActivity() {
                         }
                     }
                 }
+            }
             }
         }
     }
