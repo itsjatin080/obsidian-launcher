@@ -47,6 +47,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.offline.OfflineSmartTools
 import com.obsidian.launcher.services.AppEntry
 import com.obsidian.launcher.services.AppRepository
 import com.obsidian.launcher.ui.components.SmokedGlassSurface
@@ -128,6 +129,15 @@ fun FuzzySearchScreen(
                         )
                     }
                 }
+            }
+            val smartRes = remember(query) { OfflineSmartTools.evaluateSmartQuery(query) }
+            if (smartRes != null) {
+                Text(
+                    text = "= $smartRes",
+                    color = ObsidianColors.LuminousWhite,
+                    fontSize = 15.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                )
             }
 
             IconButton(onClick = onDismiss) {

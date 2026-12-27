@@ -60,6 +60,7 @@ import com.obsidian.launcher.fonts.FontSettingsStore
 import com.obsidian.launcher.layout.LayoutCanvasRenderer
 import com.obsidian.launcher.layout.LayoutPresetStore
 import com.obsidian.launcher.layout.LayoutTemplates
+import com.obsidian.launcher.offline.OfflineSmartTools
 import com.obsidian.launcher.studio.GlassSettingsStore
 import com.obsidian.launcher.studio.ObsidianStateBus
 import com.obsidian.launcher.wallpaper.WallpaperPresetStore
@@ -180,6 +181,20 @@ fun HomeScreen(
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
         )
+
+        val todayQuote = remember { OfflineSmartTools.todayQuote() }
+        val todayHoliday = remember { OfflineSmartTools.todayHolidayOrNull() }
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (todayHoliday != null) {
+                Text(todayHoliday, color = ObsidianColors.LuminousWhite, fontSize = 11.sp)
+            }
+            Text(todayQuote, color = ObsidianColors.HairlineSilver.copy(alpha = 0.75f), fontSize = 11.sp, maxLines = 1)
+        }
 
         // Top-right ~0.5 cm Hardware Micro Compass + Live Direction beside it
         // Hidden & sensor unregistered whenever any full-screen modal/settings/studio is open

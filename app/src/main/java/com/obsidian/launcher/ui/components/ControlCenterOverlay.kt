@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.offline.OfflineDeviceStats
 import com.obsidian.launcher.services.AntiPeekMode
 import com.obsidian.launcher.services.MediaState
 import com.obsidian.launcher.services.ShizukuHelper
@@ -260,6 +261,14 @@ fun ControlCenterOverlay(
                 )
             }
         }
+
+        val devStats = remember { OfflineDeviceStats.read(context) }
+        Text(
+            text = "${devStats.ramSummary()} • ${devStats.storageSummary()}",
+            color = ObsidianColors.HairlineSilver,
+            fontSize = 11.sp,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
 
         // Volume Slider
         SmokedGlassSurface(
