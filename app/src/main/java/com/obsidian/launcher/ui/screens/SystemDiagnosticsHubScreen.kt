@@ -17,13 +17,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.obsidian.launcher.core.BuildInstanceIdManager
 import com.obsidian.launcher.link.ObsidianLinkStore
 import com.obsidian.launcher.services.ObsidianVolumeAccessibilityService
 import com.obsidian.launcher.studio.LiquidGlassCard
@@ -42,6 +47,10 @@ fun SystemDiagnosticsHubScreen(
     val context = LocalContext.current
     val myLinkId by ObsidianLinkStore.myId.collectAsState()
     val accActive = ObsidianVolumeAccessibilityService.instance != null
+    var buildId by remember { mutableStateOf("...") }
+    LaunchedEffect(Unit) {
+        buildId = BuildInstanceIdManager.getOrCreateBuildId(context)
+    }
 
     val homeRoleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -66,7 +75,7 @@ fun SystemDiagnosticsHubScreen(
         title = "System & Diagnostics",
         onBack = onBack,
         onClose = onDismiss,
-        statusPill = "Obsidian v3.0 • Studio"
+        statusPill = buildId
     ) {
         Column(
             modifier = Modifier

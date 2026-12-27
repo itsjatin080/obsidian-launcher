@@ -67,6 +67,7 @@ import com.obsidian.launcher.colors.ColorSettingsStore
 import com.obsidian.launcher.colors.ColorsStudioScreen
 import com.obsidian.launcher.compass.CompassPresetStore
 import com.obsidian.launcher.compass.CompassStudioScreen
+import com.obsidian.launcher.core.BuildInstanceIdManager
 import com.obsidian.launcher.fonts.FontSettingsStore
 import com.obsidian.launcher.fonts.FontsStudioScreen
 import com.obsidian.launcher.motion.MotionPresetStore
@@ -218,6 +219,9 @@ class MainActivity : FragmentActivity() {
         FontSettingsStore.init(this)
         ColorSettingsStore.init(this)
         MotionPresetStore.init(this)
+        lifecycleScope.launch {
+            BuildInstanceIdManager.getOrCreateBuildId(applicationContext)
+        }
         ObsidianKeepAliveService.start(this)
         mediaRepository = MediaSessionRepository(this)
         mediaRepository.start()
