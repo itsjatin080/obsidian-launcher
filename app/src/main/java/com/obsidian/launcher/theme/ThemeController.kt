@@ -75,7 +75,7 @@ class ObsidianThemeController(context: Context) {
     }
 
     fun applyExtractedPalette(palette: ExtractedWallpaperPalette) {
-        _extractedPalette.value = palette
+        _lastPalette.value = palette
     }
 
     fun setAutoMatch(enabled: Boolean) {
