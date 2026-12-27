@@ -728,7 +728,6 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
-            }
         }
     }
 
