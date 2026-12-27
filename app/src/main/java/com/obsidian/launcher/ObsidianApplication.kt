@@ -3,12 +3,14 @@ package com.obsidian.launcher
 import android.app.Application
 import android.content.Intent
 import android.util.Log
+import com.obsidian.launcher.core.ObsidianCrashGuard
 import com.obsidian.launcher.crash.CrashRecoveryActivity
 import kotlin.system.exitProcess
 
 class ObsidianApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        ObsidianCrashGuard.install(this)
         val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             val trace = throwable.stackTraceToString().take(2000)
