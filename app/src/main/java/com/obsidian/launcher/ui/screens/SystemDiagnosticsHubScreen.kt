@@ -66,7 +66,7 @@ fun SystemDiagnosticsHubScreen(
         if (uri != null) {
             runCatching {
                 val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                if (raw != null) ObsidianBackupManager.importBackupJson(raw)
+                if (raw != null) ObsidianBackupManager.importBackupJson(context, raw)
             }
         }
     }

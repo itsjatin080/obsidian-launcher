@@ -12,6 +12,8 @@ import com.obsidian.launcher.fonts.FontSettingsStore
 import com.obsidian.launcher.layout.LayoutPresetStore
 import com.obsidian.launcher.motion.MotionPresetStore
 import com.obsidian.launcher.notifications.NotificationSettingsStore
+import android.content.Intent
+import com.obsidian.launcher.link.ObsidianLinkStore
 import com.obsidian.launcher.studio.GlassSettingsStore
 import com.obsidian.launcher.studio.ObsidianStudioHub
 import com.obsidian.launcher.studio.StudioProfileStore
@@ -35,10 +37,23 @@ class StudioActivity : ComponentActivity() {
         FontSettingsStore.init(this)
         ColorSettingsStore.init(this)
         MotionPresetStore.init(this)
+        ObsidianLinkStore.init(this)
 
         setContent {
             ObsidianTheme {
+                val openOverlay: (String) -> Unit = { target ->
+                    startActivity(
+                        Intent(this, MainActivity::class.java).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            putExtra(MainActivity.EXTRA_OPEN_OVERLAY, target)
+                        }
+                    )
+                    finish()
+                }
                 ObsidianStudioHub(
+                    onOpenFocusMode = { openOverlay("FOCUS_MODE") },
+                    onOpenDiagnostics = { openOverlay("DIAGNOSTICS") },
+                    onOpenObsidianLink = { openOverlay("OBSIDIAN_LINK") },
                     onDismiss = { finish() }
                 )
             }

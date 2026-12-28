@@ -179,6 +179,15 @@ private enum class HomeOverlay {
 
 class MainActivity : FragmentActivity() {
 
+    companion object {
+        const val EXTRA_OPEN_OVERLAY = "extra_open_overlay"
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
     private lateinit var audioManager: AudioManager
     private lateinit var mediaRepository: MediaSessionRepository
 
@@ -236,6 +245,14 @@ class MainActivity : FragmentActivity() {
                 mutableStateOf(if (setupDone) LauncherRoute.HOME else LauncherRoute.SPLASH)
             }
             var overlay by remember { mutableStateOf(HomeOverlay.NONE) }
+            LaunchedEffect(intent?.getStringExtra(EXTRA_OPEN_OVERLAY)) {
+                when (intent?.getStringExtra(EXTRA_OPEN_OVERLAY)) {
+                    "FOCUS_MODE" -> overlay = HomeOverlay.FOCUS_MODE
+                    "DIAGNOSTICS" -> overlay = HomeOverlay.DIAGNOSTICS
+                    "OBSIDIAN_LINK" -> overlay = HomeOverlay.OBSIDIAN_LINK
+                }
+                intent?.removeExtra(EXTRA_OPEN_OVERLAY)
+            }
             var apps by remember { mutableStateOf<List<AppEntry>>(emptyList()) }
 
             var antiPeekEnabled by remember { mutableStateOf(false) }

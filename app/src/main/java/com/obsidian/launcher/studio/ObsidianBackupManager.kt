@@ -1,5 +1,8 @@
 package com.obsidian.launcher.studio
 
+import android.content.Context
+import com.obsidian.launcher.wallpaper.WallpaperTemplates
+
 import com.obsidian.launcher.apps.AppNavSettings
 import com.obsidian.launcher.apps.AppNavSettingsStore
 import com.obsidian.launcher.clock.ClockPresetStore
@@ -38,7 +41,7 @@ object ObsidianBackupManager {
         put("activeLayoutId", LayoutPresetStore.activeLayoutId.value)
     }.toString(2)
 
-    fun importBackupJson(raw: String): Boolean = runCatching {
+    fun importBackupJson(context: Context, raw: String): Boolean = runCatching {
         val root = JSONObject(raw)
         if (root.optInt("schemaVersion", 0) < 1) return false
         root.optString("font").takeIf { it.isNotBlank() }?.let { j ->
@@ -67,6 +70,19 @@ object ObsidianBackupManager {
         }
         root.optString("activeHomeClockId").takeIf { it.isNotBlank() }?.let { id ->
             ClockPresetStore.setHomeClock(id)
+        }
+        root.optString("activeWallpaperId").takeIf { it.isNotBlank() }?.let { id ->
+            val wp = WallpaperTemplates.ALL.firstOrNull { it.id == id }
+                ?: WallpaperPresetStore.customWallpapers.value.firstOrNull { it.id == id }
+            if (wp != null) {
+                WallpaperPresetStore.applyToHome(context, wp)
+            }
+        }
+        root.optString("activeLayoutId").takeIf { it.isNotBlank() }?.let { id ->
+            val layout = LayoutPresetStore.allLayouts().firstOrNull { it.id == id }
+            if (layout != null) {
+                LayoutPresetStore.applyLayout(context, layout, autoMatchAssets = false)
+            }
         }
         ObsidianStateBus.bumpRevision("Backup Restored \u2713")
         true
