@@ -10,8 +10,11 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import com.google.mlkit.common.MlKitException
+import com.google.mlkit.common.sdkinternal.MlKitContext
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.face.FaceDetector
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import java.util.concurrent.Executors
 
@@ -24,15 +27,36 @@ class AntiPeekAnalyzer(
     private val context: Context,
     private val onPeekDetected: () -> Unit
 ) {
+    private val appContext = context.applicationContext
     private val executor = Executors.newSingleThreadExecutor()
-    private val detector = FaceDetection.getClient(
-        FaceDetectorOptions.Builder()
-            .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
-            .build()
-    )
+
+    @Volatile
+    private var detector: FaceDetector? = null
+
+    @Volatile
+    private var mlKitUnavailable = false
 
     private var cameraProvider: ProcessCameraProvider? = null
     private var lastAnalyzedMs = 0L
+
+    private fun getOrInitDetector(): FaceDetector? {
+        detector?.let { return it }
+        if (mlKitUnavailable) return null
+        return synchronized(this) {
+            detector?.let { return@synchronized it }
+            if (mlKitUnavailable) return@synchronized null
+            runCatching {
+                MlKitContext.initializeIfNeeded(appContext)
+                FaceDetection.getClient(
+                    FaceDetectorOptions.Builder()
+                        .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+                        .build()
+                ).also { detector = it }
+            }.onFailure {
+                mlKitUnavailable = true
+            }.getOrNull()
+        }
+    }
 
     @SuppressLint("UnsafeOptInUsageError")
     fun start(lifecycleOwner: LifecycleOwner) {
@@ -69,11 +93,17 @@ class AntiPeekAnalyzer(
                     return@setAnalyzer
                 }
 
+                val activeDetector = getOrInitDetector()
+                if (activeDetector == null) {
+                    imageProxy.close()
+                    return@setAnalyzer
+                }
+
                 val inputImage = InputImage.fromMediaImage(
                     mediaImage,
                     imageProxy.imageInfo.rotationDegrees
                 )
-                detector.process(inputImage)
+                activeDetector.process(inputImage)
                     .addOnSuccessListener { faces ->
                         val maxRatio = faces.maxOfOrNull {
                             it.boundingBox.width().toFloat() / inputImage.width.toFloat().coerceAtLeast(1f)
@@ -105,7 +135,8 @@ class AntiPeekAnalyzer(
 
     fun release() {
         stop()
-        detector.close()
+        runCatching { detector?.close() }
+        detector = null
         executor.shutdown()
     }
 }

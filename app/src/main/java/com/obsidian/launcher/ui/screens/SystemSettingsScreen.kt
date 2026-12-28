@@ -156,6 +156,46 @@ fun SystemSettingsScreen(
         activeCategory = null
     }
 
+    if (activeCategory in listOf(
+            SettingsCategory.STUDIO,
+            SettingsCategory.AUDIO_ISLAND,
+            SettingsCategory.APPS_MOTION,
+            SettingsCategory.LINK,
+            SettingsCategory.SYSTEM
+        )
+    ) {
+        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF050505))) {
+            when (activeCategory) {
+                SettingsCategory.STUDIO -> ObsidianStudioHub(
+                    onOpenFocusMode = onOpenFocusMode,
+                    onOpenDiagnostics = onOpenDiagnostics,
+                    onOpenObsidianLink = onOpenObsidianLink,
+                    onDismiss = { activeCategory = null }
+                )
+                SettingsCategory.AUDIO_ISLAND -> VolumeToolsScreen(
+                    onOpenFocusMode = onOpenFocusMode,
+                    onBack = { activeCategory = null },
+                    onDismiss = onDismiss
+                )
+                SettingsCategory.APPS_MOTION -> AppsNavStudioScreen(
+                    onBack = { activeCategory = null },
+                    onDismiss = onDismiss
+                )
+                SettingsCategory.LINK -> ObsidianLinkScreen(
+                    onDismiss = { activeCategory = null }
+                )
+                SettingsCategory.SYSTEM -> SystemDiagnosticsHubScreen(
+                    onOpenDiagnostics = onOpenDiagnostics,
+                    onOpenObsidianLink = onOpenObsidianLink,
+                    onBack = { activeCategory = null },
+                    onDismiss = onDismiss
+                )
+                else -> Unit
+            }
+        }
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -275,47 +315,6 @@ fun SystemSettingsScreen(
                 }
             }
             return@Column
-        }
-
-        when (activeCategory) {
-            SettingsCategory.STUDIO -> {
-                ObsidianStudioHub(
-                    onOpenFocusMode = onOpenFocusMode,
-                    onOpenDiagnostics = onOpenDiagnostics,
-                    onOpenObsidianLink = onOpenObsidianLink,
-                    onDismiss = { activeCategory = null }
-                )
-                return@Column
-            }
-            SettingsCategory.AUDIO_ISLAND -> {
-                VolumeToolsScreen(
-                    onOpenFocusMode = onOpenFocusMode,
-                    onBack = { activeCategory = null },
-                    onDismiss = onDismiss
-                )
-                return@Column
-            }
-            SettingsCategory.APPS_MOTION -> {
-                AppsNavStudioScreen(
-                    onBack = { activeCategory = null },
-                    onDismiss = onDismiss
-                )
-                return@Column
-            }
-            SettingsCategory.LINK -> {
-                ObsidianLinkScreen(onDismiss = { activeCategory = null })
-                return@Column
-            }
-            SettingsCategory.SYSTEM -> {
-                SystemDiagnosticsHubScreen(
-                    onOpenDiagnostics = onOpenDiagnostics,
-                    onOpenObsidianLink = onOpenObsidianLink,
-                    onBack = { activeCategory = null },
-                    onDismiss = onDismiss
-                )
-                return@Column
-            }
-            else -> Unit
         }
 
         // Dial Side
