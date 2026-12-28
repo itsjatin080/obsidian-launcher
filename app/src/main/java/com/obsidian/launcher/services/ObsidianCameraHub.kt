@@ -72,9 +72,7 @@ object ObsidianCameraHub {
             context,
             Manifest.permission.CAMERA
         ) == PackageManager.PERMISSION_GRANTED
-        val hasTflite = runCatching {
-            context.assets.open("mobilefacenet.tflite").use { true }
-        }.getOrDefault(false)
+        val hasTflite = false
         _state.value = _state.value.copy(permissionGranted = granted, modelLoaded = hasTflite)
     }
 
