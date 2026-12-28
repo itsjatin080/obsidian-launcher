@@ -1,6 +1,7 @@
 package com.obsidian.launcher.wallpaper
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,11 +50,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.studio.LiquidGlassCard
+import com.obsidian.launcher.theme.SafeWallpaperApplier
+import com.obsidian.launcher.theme.WallpaperTarget
 import com.obsidian.launcher.ui.components.ObsidianPillChip
 import com.obsidian.launcher.ui.components.ObsidianScreenScaffold
 import com.obsidian.launcher.ui.components.ObsidianSlider
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -68,6 +73,25 @@ fun WallpaperStudioScreen(
     var previewBmp by remember { mutableStateOf<Bitmap?>(null) }
     var tabIndex by remember { mutableIntStateOf(0) }
     var filterIndex by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    var bundledWallpapers by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        bundledWallpapers = withContext(Dispatchers.IO) {
+            val out = mutableListOf<Pair<String, String>>()
+            runCatching {
+                val cats = context.assets.list("wallpapers") ?: emptyArray()
+                cats.sorted().forEach { cat ->
+                    val files = context.assets.list("wallpapers/$cat") ?: emptyArray()
+                    files.filter { it.endsWith("_thumb.webp") }.sorted().forEach { thumb ->
+                        val full = thumb.replace("_thumb.webp", ".webp")
+                        out.add("wallpapers/$cat/$thumb" to "wallpapers/$cat/$full")
+                    }
+                }
+            }
+            out
+        }
+    }
 
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
@@ -146,7 +170,7 @@ fun WallpaperStudioScreen(
                     .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf("Templates", "Layers", "My Photo", "Saved (${customWallpapers.size})").forEachIndexed { idx, label ->
+                listOf("100 OLED", "Templates", "Layers", "My Photo", "Saved").forEachIndexed { idx, label ->
                     ObsidianPillChip(
                         label = label,
                         selected = tabIndex == idx,
@@ -160,6 +184,42 @@ fun WallpaperStudioScreen(
             Box(modifier = Modifier.weight(1f)) {
                 when (tabIndex) {
                     0 -> {
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2),
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(bundledWallpapers, key = { it.first }) { (thumbPath, fullPath) ->
+                                var thumbBmp by remember(thumbPath) { mutableStateOf<Bitmap?>(null) }
+                                LaunchedEffect(thumbPath) {
+                                    thumbBmp = withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
+                                            context.assets.open(thumbPath).use { BitmapFactory.decodeStream(it, null, opts) }
+                                        }.getOrNull()
+                                    }
+                                }
+                                LiquidGlassCard(
+                                    shape = RoundedCornerShape(14.dp),
+                                    onClick = {
+                                        scope.launch {
+                                            SafeWallpaperApplier.applyFromAsset(context, fullPath, WallpaperTarget.BOTH)
+                                            onDismiss()
+                                        }
+                                    }
+                                ) {
+                                    Box(modifier = Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
+                                        thumbBmp?.let { bmp ->
+                                            Image(bitmap = bmp.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    1 -> {
                         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                             Row(
                                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -203,7 +263,7 @@ fun WallpaperStudioScreen(
                         }
                     }
 
-                    1 -> {
+                    2 -> {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -256,7 +316,7 @@ fun WallpaperStudioScreen(
                         }
                     }
 
-                    2 -> {
+                    3 -> {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()

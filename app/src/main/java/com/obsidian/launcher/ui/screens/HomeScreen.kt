@@ -139,7 +139,7 @@ fun HomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ObsidianColors.PitchBlack)
+            .background(Color.Transparent)
             .pointerInput(Unit) {
                 var totalDrag = 0f
                 var triggered = false
