@@ -141,7 +141,16 @@ fun DynamicIslandPill(
         }
     ) {
         if (top != null) {
+            val colorSettings by com.obsidian.launcher.color.ColorSettingsStore.settings.collectAsState()
+            val borderTint = remember(colorSettings.glassBorderHex, colorSettings.notifAccentHex) {
+                if (colorSettings.notifAccentHex != "#F5F5F7") {
+                    com.obsidian.launcher.color.ColorSettingsStore.parseColor(colorSettings.notifAccentHex, ObsidianColors.HairlineSilver)
+                } else {
+                    com.obsidian.launcher.color.ColorSettingsStore.parseColor(colorSettings.glassBorderHex, ObsidianColors.HairlineSilver)
+                }
+            }
             SmokedGlassSurface(
+                borderColor = borderTint.copy(alpha = 0.45f),
                 modifier = Modifier
                     .fillMaxWidth()
                     .graphicsLayer {

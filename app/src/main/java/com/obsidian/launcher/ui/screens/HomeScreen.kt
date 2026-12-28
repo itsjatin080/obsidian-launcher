@@ -101,6 +101,18 @@ fun HomeScreen(
     val glassSettings by GlassSettingsStore.settings.collectAsState()
     val activeClock = remember(activeHomeClockId, configRevision) { ClockPresetStore.getHomeClock() }
     val bgColor = remember(colorSettings.backgroundHex) { ColorSettingsStore.parseColor(colorSettings.backgroundHex, ObsidianColors.PitchBlack) }
+    val primaryTextColor = remember(colorSettings.primaryTextHex) {
+        ColorSettingsStore.parseColor(colorSettings.primaryTextHex, ObsidianColors.LuminousWhite)
+    }
+    val secondaryTextColor = remember(colorSettings.secondaryTextHex) {
+        ColorSettingsStore.parseColor(colorSettings.secondaryTextHex, ObsidianColors.HairlineSilver)
+    }
+    val iconTintColor = remember(colorSettings.iconTintHex) {
+        ColorSettingsStore.parseColor(colorSettings.iconTintHex, ObsidianColors.HairlineSilver)
+    }
+    val accentColor = remember(colorSettings.accentHex) {
+        ColorSettingsStore.parseColor(colorSettings.accentHex, ObsidianColors.LuminousWhite)
+    }
     val context = LocalContext.current
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var batteryPct by remember { mutableIntStateOf(readBatteryLevel(context)) }
