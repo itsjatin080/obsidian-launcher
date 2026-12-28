@@ -1,6 +1,7 @@
 package com.obsidian.launcher.motion
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -83,55 +84,55 @@ fun MotionShopScreen(
                 demoAnim.snapTo(1f)
             } else {
                 val dur = ObsidianMotionEngine.scaledDuration(340, s.speedMultiplier, false)
-                val spec: AnimationSpec<Float> = when (shopCategory) {
+                val animSpec: AnimationSpec<Float> = when (shopCategory) {
                     0 -> when (s.buttonTap) {
-                        ButtonTapAnim.MAGNETIC_PRESS, ButtonTapAnim.TILT_3D_SHEAR ->
-                            ObsidianMotionEngine.dynamicSpring(s.springDamping, s.springStiffness)
-                        ButtonTapAnim.SHIMMER_SWEEP -> tween(dur, easing = ObsidianMotionEngine.MercuryWeighted)
-                        else -> tween(dur, easing = ObsidianMotionEngine.CineticCut)
+                        ButtonTapAnim.MAGNETIC_PRESS, ButtonTapAnim.TILT_3D_SHEEN ->
+                            ObsidianMotionEngine.dynamicSpring<Float>(s.springDamping, s.springStiffness)
+                        ButtonTapAnim.SHIMMER_SWEEP -> tween<Float>(dur, easing = ObsidianMotionEngine.MercuryWeighted)
+                        else -> tween<Float>(dur, easing = ObsidianMotionEngine.CineticCut)
                     }
                     1 -> when (s.screenTrans) {
                         ScreenTransAnim.SLIDE_PARALLAX, ScreenTransAnim.DEPTH_ZOOM ->
-                            ObsidianMotionEngine.dynamicSpring(s.springDamping, s.springStiffness)
-                        ScreenTransAnim.SHUTTER_CUT -> tween(ObsidianMotionEngine.scaledDuration(140, s.speedMultiplier, false), easing = ObsidianMotionEngine.CyberSnap)
-                        ScreenTransAnim.VERTICAL_GLIDE -> tween(dur, easing = ObsidianMotionEngine.GravityFloat)
-                        else -> tween(dur, easing = ObsidianMotionEngine.CineticCut)
+                            ObsidianMotionEngine.dynamicSpring<Float>(s.springDamping, s.springStiffness)
+                        ScreenTransAnim.SHUTTER_CUT -> tween<Float>(ObsidianMotionEngine.scaledDuration(140, s.speedMultiplier, false), easing = ObsidianMotionEngine.CyberSnap)
+                        ScreenTransAnim.VERTICAL_GLIDE -> tween<Float>(dur, easing = ObsidianMotionEngine.GravityFloat)
+                        else -> tween<Float>(dur, easing = ObsidianMotionEngine.CineticCut)
                     }
                     2 -> when (s.drawerOpen) {
-                        DrawerOpenAnim.LIQUID_UNFOLD, DrawerOpenAnim.ZOOM_THROUGH ->
-                            ObsidianMotionEngine.dynamicSpring(s.springDamping, s.springStiffness)
-                        DrawerOpenAnim.SNAP_GRID -> tween(ObsidianMotionEngine.scaledDuration(150, s.speedMultiplier, false), easing = ObsidianMotionEngine.CyberSnap)
-                        else -> tween(dur, easing = ObsidianMotionEngine.GravityFloat)
+                        DrawerOpenAnim.ORIGIN_EXPAND, DrawerOpenAnim.FAN_ARC ->
+                            ObsidianMotionEngine.dynamicSpring<Float>(s.springDamping, s.springStiffness)
+                        DrawerOpenAnim.BLINDS_REVEAL -> tween<Float>(ObsidianMotionEngine.scaledDuration(150, s.speedMultiplier, false), easing = ObsidianMotionEngine.CyberSnap)
+                        else -> tween<Float>(dur, easing = ObsidianMotionEngine.GravityFloat)
                     }
                     3 -> when (s.clockSwap) {
-                        ClockSwapAnim.ELASTIC_SLIDE -> ObsidianMotionEngine.dynamicSpring(s.springDamping, s.springStiffness)
-                        ClockSwapAnim.DIGITAL_GLITCH -> tween(ObsidianMotionEngine.scaledDuration(130, s.speedMultiplier, false), easing = ObsidianMotionEngine.CyberSnap)
-                        else -> tween(dur, easing = ObsidianMotionEngine.CineticCut)
+                        ClockSwapAnim.BREATH_PULSE -> ObsidianMotionEngine.dynamicSpring<Float>(s.springDamping, s.springStiffness)
+                        ClockSwapAnim.MATRIX_FLICKER -> tween<Float>(ObsidianMotionEngine.scaledDuration(130, s.speedMultiplier, false), easing = ObsidianMotionEngine.CyberSnap)
+                        else -> tween<Float>(dur, easing = ObsidianMotionEngine.CineticCut)
                     }
                     4 -> when (s.islandNotif) {
-                        IslandNotifAnim.ELASTIC_CAPSULE, IslandNotifAnim.GLOW_EXPAND ->
-                            ObsidianMotionEngine.dynamicSpring(s.springDamping, s.springStiffness)
-                        IslandNotifAnim.MERCURY_SPLIT -> tween(dur, easing = ObsidianMotionEngine.MercuryWeighted)
-                        else -> tween(dur, easing = ObsidianMotionEngine.CineticCut)
+                        IslandNotifAnim.MORPH_EXPAND, IslandNotifAnim.MAGNETIC_PEEK ->
+                            ObsidianMotionEngine.dynamicSpring<Float>(s.springDamping, s.springStiffness)
+                        IslandNotifAnim.CENTER_UNFOLD -> tween<Float>(dur, easing = ObsidianMotionEngine.MercuryWeighted)
+                        else -> tween<Float>(dur, easing = ObsidianMotionEngine.CineticCut)
                     }
                     5 -> when (s.volumeCc) {
-                        VolumeCcAnim.SPRING_OVERLAY, VolumeCcAnim.DIAL_EXPAND ->
-                            ObsidianMotionEngine.dynamicSpring(s.springDamping, s.springStiffness)
-                        else -> tween(dur, easing = ObsidianMotionEngine.MercuryWeighted)
+                        VolumeCcAnim.EDGE_ELASTIC, VolumeCcAnim.ORBIT_POP ->
+                            ObsidianMotionEngine.dynamicSpring<Float>(s.springDamping, s.springStiffness)
+                        else -> tween<Float>(dur, easing = ObsidianMotionEngine.MercuryWeighted)
                     }
                     6 -> when (s.applyWallpaper) {
-                        ApplyWallpaperAnim.RADIAL_SHOCKWAVE -> ObsidianMotionEngine.dynamicSpring(s.springDamping, s.springStiffness)
-                        else -> tween(dur, easing = ObsidianMotionEngine.MercuryWeighted)
+                        ApplyWallpaperAnim.IRIS_CIRCLE_REVEAL -> ObsidianMotionEngine.dynamicSpring<Float>(s.springDamping, s.springStiffness)
+                        else -> tween<Float>(dur, easing = ObsidianMotionEngine.MercuryWeighted)
                     }
                     else -> when (s.compassNeedle) {
-                        CompassNeedleAnim.MICRO_OVERSHOOT -> ObsidianMotionEngine.dynamicSpring(0.55f, s.springStiffness)
+                        CompassNeedleAnim.MICRO_OVERSHOOT -> ObsidianMotionEngine.dynamicSpring<Float>(0.55f, s.springStiffness)
                         CompassNeedleAnim.FLUID_DAMPED, CompassNeedleAnim.GYRO_SMOOTH ->
-                            ObsidianMotionEngine.dynamicSpring(s.springDamping, s.springStiffness)
-                        CompassNeedleAnim.STEPPED_TICK -> tween(ObsidianMotionEngine.scaledDuration(140, s.speedMultiplier, false), easing = ObsidianMotionEngine.CyberSnap)
-                        else -> tween(dur, easing = ObsidianMotionEngine.CineticCut)
+                            ObsidianMotionEngine.dynamicSpring<Float>(s.springDamping, s.springStiffness)
+                        CompassNeedleAnim.STEPPED_TICK -> tween<Float>(ObsidianMotionEngine.scaledDuration(140, s.speedMultiplier, false), easing = ObsidianMotionEngine.CyberSnap)
+                        else -> tween<Float>(dur, easing = ObsidianMotionEngine.CineticCut)
                     }
                 }
-                demoAnim.animateTo(1f, spec)
+                demoAnim.animateTo(1f, animSpec)
             }
         }
     }
@@ -216,7 +217,7 @@ fun MotionShopScreen(
                                             modifier = Modifier
                                                 .graphicsLayer {
                                                     when (s.buttonTap) {
-                                                        ButtonTapAnim.TILT_3D_SHEAR -> {
+                                                        ButtonTapAnim.TILT_3D_SHEEN -> {
                                                             rotationX = (1f - p) * 24f
                                                             rotationY = (1f - p) * -18f
                                                             scaleX = 0.9f + 0.1f * p

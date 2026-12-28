@@ -310,7 +310,7 @@ class MainActivity : FragmentActivity() {
                     addAction(Intent.ACTION_POWER_CONNECTED)
                     addAction(Intent.ACTION_BATTERY_CHANGED)
                 }
-                ContextCompat.registerReceiver(this, powerReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+                ContextCompat.registerReceiver(this@MainActivity, powerReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
                 onDispose { unregisterReceiver(powerReceiver) }
             }
 

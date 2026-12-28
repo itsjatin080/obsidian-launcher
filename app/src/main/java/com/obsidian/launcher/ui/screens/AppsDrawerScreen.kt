@@ -40,6 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,8 @@ import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import com.obsidian.launcher.apps.MotionMode
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -272,8 +275,8 @@ fun AppsDrawerScreen(
                     .graphicsLayer {
                         alpha = dp
                         translationY = (1f - dp) * 28f
-                        if (drawerMotion.drawerOpen == com.obsidian.launcher.motion.DrawerOpenAnim.ZOOM_THROUGH ||
-                            drawerMotion.drawerOpen == com.obsidian.launcher.motion.DrawerOpenAnim.LIQUID_UNFOLD
+                        if (drawerMotion.drawerOpen == com.obsidian.launcher.motion.DrawerOpenAnim.ORIGIN_EXPAND ||
+                            drawerMotion.drawerOpen == com.obsidian.launcher.motion.DrawerOpenAnim.GLASS_RISE
                         ) {
                             val sVal = 0.94f + 0.06f * dp
                             scaleX = sVal
