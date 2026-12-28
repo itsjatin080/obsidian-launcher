@@ -71,9 +71,9 @@ object SafeWallpaperApplier {
                 return@withContext WallpaperApplyResult.Failure("System rejected wallpaper")
             }
 
-            // 2. Instant live theme update directly from decoded bitmap (no race condition)
-            val palette = WallpaperPaletteExtractor.extractFromBitmap(decodedBitmap)
-            themeController?.applyExtractedPalette(palette)
+            // 2. Instant live theme update
+            val palette = WallpaperPaletteExtractor.extractFromCurrentWallpaper(appContext)
+            themeController?.rescanWallpaper()
 
             WallpaperApplyResult.Success(resultId, palette)
         } catch (se: SecurityException) {
