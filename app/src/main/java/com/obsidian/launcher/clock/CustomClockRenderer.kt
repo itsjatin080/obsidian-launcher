@@ -109,14 +109,14 @@ fun CustomClockRenderer(
         }
     }
 
-    val colorSettings by com.obsidian.launcher.color.ColorSettingsStore.settings.collectAsState()
+    val colorSettings by com.obsidian.launcher.colors.ColorSettingsStore.settings.collectAsState()
     val primaryHex = if (colorSettings.clockColorHex != "#F5F5F7") colorSettings.clockColorHex else spec.primaryColorHex
     val secondaryHex = if (colorSettings.dateColorHex != "#8E8E93") colorSettings.dateColorHex else spec.secondaryColorHex
     val primaryColor = remember(primaryHex) {
-        com.obsidian.launcher.color.ColorSettingsStore.parseColor(primaryHex, ObsidianColors.LuminousWhite)
+        com.obsidian.launcher.colors.ColorSettingsStore.parseColor(primaryHex, ObsidianColors.LuminousWhite)
     }
     val secondaryColor = remember(secondaryHex) {
-        com.obsidian.launcher.color.ColorSettingsStore.parseColor(secondaryHex, ObsidianColors.HairlineSilver)
+        com.obsidian.launcher.colors.ColorSettingsStore.parseColor(secondaryHex, ObsidianColors.HairlineSilver)
     }
 
     val cal = remember(nowMs) { Calendar.getInstance().apply { timeInMillis = nowMs } }

@@ -76,10 +76,10 @@ fun CompassRenderer(
     )
     val drawAngle = if (isInstant || !spec.smoothNeedle) targetAngle else animatedAngle
 
-    val colorSettings by com.obsidian.launcher.color.ColorSettingsStore.settings.collectAsState()
+    val colorSettings by com.obsidian.launcher.colors.ColorSettingsStore.settings.collectAsState()
     val activeNeedleHex = if (colorSettings.compassNeedleHex != "#F5F5F7") colorSettings.compassNeedleHex else spec.needleAccentHex
     val northColor = remember(activeNeedleHex) {
-        com.obsidian.launcher.color.ColorSettingsStore.parseColor(activeNeedleHex, ObsidianColors.LuminousWhite)
+        com.obsidian.launcher.colors.ColorSettingsStore.parseColor(activeNeedleHex, ObsidianColors.LuminousWhite)
     }
     val southColor = ObsidianColors.HairlineSilver
     val ringColor = ObsidianColors.HairlineSilver.copy(alpha = 0.55f)
