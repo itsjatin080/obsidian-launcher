@@ -138,10 +138,25 @@ fun ObsidianNotificationCenter(
                         val timeStr = remember(notif.timestamp) {
                             SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(notif.timestamp))
                         }
+                        val highlightKeywords = remember(notifSettings.keywordsHighlightJson) {
+                            runCatching {
+                                val arr = org.json.JSONArray(notifSettings.keywordsHighlightJson)
+                                (0 until arr.length()).mapNotNull { idx ->
+                                    arr.optString(idx)?.trim()?.takeIf { it.isNotEmpty() }
+                                }
+                            }.getOrDefault(emptyList())
+                        }
+                        val isKeywordMatch = remember(notif.title, notif.text, highlightKeywords) {
+                            highlightKeywords.any { kw ->
+                                notif.title.contains(kw, ignoreCase = true) ||
+                                    notif.text.contains(kw, ignoreCase = true)
+                            }
+                        }
 
                         LiquidGlassCard(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
+                            isSelected = isKeywordMatch,
                             onClick = { ObsidianNotificationListenerService.openApp(context, notif) }
                         ) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -151,8 +166,8 @@ fun ObsidianNotificationCenter(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = notif.appLabel,
-                                        color = ObsidianColors.HairlineSilver,
+                                        text = if (isKeywordMatch) "${notif.appLabel} • PRIORITY" else notif.appLabel,
+                                        color = if (isKeywordMatch) ObsidianColors.LuminousWhite else ObsidianColors.HairlineSilver,
                                         fontSize = 11.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis

@@ -103,10 +103,10 @@ fun DynamicIslandPill(
         }
     }
 
-    // Hold for 4.5s (reset on interaction/drag), then collapse
-    LaunchedEffect(top?.key, interactionTrigger, isDragging) {
+    // Hold for configured duration (reset on interaction/drag), then collapse
+    LaunchedEffect(top?.key, interactionTrigger, isDragging, notifSettings.islandDurationMs) {
         if (top != null && !showReplyInput && !isDragging) {
-            delay(4500L)
+            delay(notifSettings.islandDurationMs.toLong().coerceIn(1500L, 15000L))
             NotificationRepository.dismiss(top.key)
         }
     }
@@ -118,9 +118,11 @@ fun DynamicIslandPill(
 
     AnimatedVisibility(
         visible = top != null,
-        modifier = modifier.animateContentSize(
-            animationSpec = if (isInstantIsland) snap() else ObsidianMotionEngine.dynamicSpring(motion.springDamping, motion.springStiffness)
-        ),
+        modifier = modifier
+            .padding(top = notifSettings.islandTopOffsetDp.dp)
+            .animateContentSize(
+                animationSpec = if (isInstantIsland) snap() else ObsidianMotionEngine.dynamicSpring(motion.springDamping, motion.springStiffness)
+            ),
         enter = if (isInstantIsland) {
             fadeIn(snap())
         } else {
