@@ -27,6 +27,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.apps.AppNavSettingsStore
 import com.obsidian.launcher.apps.MotionMode
+import com.obsidian.launcher.motion.CompassNeedleAnim
+import com.obsidian.launcher.motion.MotionPresetStore
+import com.obsidian.launcher.motion.ObsidianMotionEngine
 import com.obsidian.launcher.ui.theme.InterFontFamily
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlin.math.cos
@@ -43,13 +46,32 @@ fun CompassRenderer(
 
     val context = LocalContext.current
     val navSettings by AppNavSettingsStore.settings.collectAsState()
-    val isInstant = navSettings.effectiveMotionMode(context) == MotionMode.OFF_INSTANT
+    val motion by MotionPresetStore.settings.collectAsState()
+    val isInstant = navSettings.effectiveMotionMode(context) == MotionMode.OFF_INSTANT ||
+        motion.compassNeedle == CompassNeedleAnim.RAW_DIRECT
 
     val reading by rememberCompassReading(enabled = spec.enabled)
     val targetAngle = -reading.azimuthDeg
+    val needleSpec: androidx.compose.animation.core.AnimationSpec<Float> = when {
+        isInstant -> androidx.compose.animation.core.snap()
+        motion.compassNeedle == CompassNeedleAnim.FLUID_DAMPED ->
+            ObsidianMotionEngine.dynamicSpring(0.85f, 320f)
+        motion.compassNeedle == CompassNeedleAnim.TAUT_LOCK ->
+            ObsidianMotionEngine.dynamicSpring(0.92f, 680f)
+        motion.compassNeedle == CompassNeedleAnim.MICRO_OVERSHOOT ->
+            ObsidianMotionEngine.dynamicSpring(0.52f, 520f)
+        motion.compassNeedle == CompassNeedleAnim.STEPPED_TICK ->
+            androidx.compose.animation.core.tween(
+                ObsidianMotionEngine.scaledDuration(90, motion.speedMultiplier, false),
+                easing = ObsidianMotionEngine.CyberSnap
+            )
+        motion.compassNeedle == CompassNeedleAnim.GYRO_SMOOTH ->
+            ObsidianMotionEngine.dynamicSpring(0.78f, 240f)
+        else -> androidx.compose.animation.core.snap()
+    }
     val animatedAngle by animateFloatAsState(
         targetValue = targetAngle,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f),
+        animationSpec = needleSpec,
         label = "compassNeedle"
     )
     val drawAngle = if (isInstant || !spec.smoothNeedle) targetAngle else animatedAngle

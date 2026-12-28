@@ -55,11 +55,84 @@ fun MotionShopScreen(
     var demoTrigger by remember { mutableIntStateOf(0) }
     val demoAnim = remember { Animatable(0f) }
 
-    LaunchedEffect(demoTrigger) {
+    LaunchedEffect(
+        demoTrigger,
+        shopCategory,
+        s.buttonTap,
+        s.screenTrans,
+        s.drawerOpen,
+        s.clockSwap,
+        s.islandNotif,
+        s.volumeCc,
+        s.applyWallpaper,
+        s.compassNeedle
+    ) {
         if (demoTrigger > 0) {
             demoAnim.snapTo(0f)
-            val dur = ObsidianMotionEngine.scaledDuration(320, s.speedMultiplier, s.masterMode == MotionMode.OFF_INSTANT)
-            demoAnim.animateTo(1f, tween(dur, easing = ObsidianMotionEngine.CineticCut))
+            val isInstant = s.masterMode == MotionMode.OFF_INSTANT || when (shopCategory) {
+                0 -> s.buttonTap == ButtonTapAnim.INSTANT_FLASH
+                1 -> s.screenTrans == ScreenTransAnim.INSTANT_SNAP
+                2 -> s.drawerOpen == DrawerOpenAnim.INSTANT_POP
+                3 -> s.clockSwap == ClockSwapAnim.STATIC_CRISP
+                4 -> s.islandNotif == IslandNotifAnim.INSTANT_BADGE
+                5 -> s.volumeCc == VolumeCcAnim.INSTANT_PANEL
+                6 -> s.applyWallpaper == ApplyWallpaperAnim.INSTANT_APPLY
+                else -> s.compassNeedle == CompassNeedleAnim.RAW_DIRECT
+            }
+            if (isInstant) {
+                demoAnim.snapTo(1f)
+            } else {
+                val dur = ObsidianMotionEngine.scaledDuration(340, s.speedMultiplier, false)
+                val spec: AnimationSpec<Float> = when (shopCategory) {
+                    0 -> when (s.buttonTap) {
+                        ButtonTapAnim.MAGNETIC_PRESS, ButtonTapAnim.TILT_3D_SHEAR ->
+                            ObsidianMotionEngine.dynamicSpring(s.springDamping, s.springStiffness)
+                        ButtonTapAnim.SHIMMER_SWEEP -> tween(dur, easing = ObsidianMotionEngine.MercuryWeighted)
+                        else -> tween(dur, easing = ObsidianMotionEngine.CineticCut)
+                    }
+                    1 -> when (s.screenTrans) {
+                        ScreenTransAnim.SLIDE_PARALLAX, ScreenTransAnim.DEPTH_ZOOM ->
+                            ObsidianMotionEngine.dynamicSpring(s.springDamping, s.springStiffness)
+                        ScreenTransAnim.SHUTTER_CUT -> tween(ObsidianMotionEngine.scaledDuration(140, s.speedMultiplier, false), easing = ObsidianMotionEngine.CyberSnap)
+                        ScreenTransAnim.VERTICAL_GLIDE -> tween(dur, easing = ObsidianMotionEngine.GravityFloat)
+                        else -> tween(dur, easing = ObsidianMotionEngine.CineticCut)
+                    }
+                    2 -> when (s.drawerOpen) {
+                        DrawerOpenAnim.LIQUID_UNFOLD, DrawerOpenAnim.ZOOM_THROUGH ->
+                            ObsidianMotionEngine.dynamicSpring(s.springDamping, s.springStiffness)
+                        DrawerOpenAnim.SNAP_GRID -> tween(ObsidianMotionEngine.scaledDuration(150, s.speedMultiplier, false), easing = ObsidianMotionEngine.CyberSnap)
+                        else -> tween(dur, easing = ObsidianMotionEngine.GravityFloat)
+                    }
+                    3 -> when (s.clockSwap) {
+                        ClockSwapAnim.ELASTIC_SLIDE -> ObsidianMotionEngine.dynamicSpring(s.springDamping, s.springStiffness)
+                        ClockSwapAnim.DIGITAL_GLITCH -> tween(ObsidianMotionEngine.scaledDuration(130, s.speedMultiplier, false), easing = ObsidianMotionEngine.CyberSnap)
+                        else -> tween(dur, easing = ObsidianMotionEngine.CineticCut)
+                    }
+                    4 -> when (s.islandNotif) {
+                        IslandNotifAnim.ELASTIC_CAPSULE, IslandNotifAnim.GLOW_EXPAND ->
+                            ObsidianMotionEngine.dynamicSpring(s.springDamping, s.springStiffness)
+                        IslandNotifAnim.MERCURY_SPLIT -> tween(dur, easing = ObsidianMotionEngine.MercuryWeighted)
+                        else -> tween(dur, easing = ObsidianMotionEngine.CineticCut)
+                    }
+                    5 -> when (s.volumeCc) {
+                        VolumeCcAnim.SPRING_OVERLAY, VolumeCcAnim.DIAL_EXPAND ->
+                            ObsidianMotionEngine.dynamicSpring(s.springDamping, s.springStiffness)
+                        else -> tween(dur, easing = ObsidianMotionEngine.MercuryWeighted)
+                    }
+                    6 -> when (s.applyWallpaper) {
+                        ApplyWallpaperAnim.RADIAL_SHOCKWAVE -> ObsidianMotionEngine.dynamicSpring(s.springDamping, s.springStiffness)
+                        else -> tween(dur, easing = ObsidianMotionEngine.MercuryWeighted)
+                    }
+                    else -> when (s.compassNeedle) {
+                        CompassNeedleAnim.MICRO_OVERSHOOT -> ObsidianMotionEngine.dynamicSpring(0.55f, s.springStiffness)
+                        CompassNeedleAnim.FLUID_DAMPED, CompassNeedleAnim.GYRO_SMOOTH ->
+                            ObsidianMotionEngine.dynamicSpring(s.springDamping, s.springStiffness)
+                        CompassNeedleAnim.STEPPED_TICK -> tween(ObsidianMotionEngine.scaledDuration(140, s.speedMultiplier, false), easing = ObsidianMotionEngine.CyberSnap)
+                        else -> tween(dur, easing = ObsidianMotionEngine.CineticCut)
+                    }
+                }
+                demoAnim.animateTo(1f, spec)
+            }
         }
     }
 
@@ -141,7 +214,32 @@ fun MotionShopScreen(
                                     when (shopCategory) {
                                         0 -> Box(
                                             modifier = Modifier
-                                                .graphicsLayer { scaleX = 0.85f + 0.15f * p; scaleY = 0.85f + 0.15f * p }
+                                                .graphicsLayer {
+                                                    when (s.buttonTap) {
+                                                        ButtonTapAnim.TILT_3D_SHEAR -> {
+                                                            rotationX = (1f - p) * 24f
+                                                            rotationY = (1f - p) * -18f
+                                                            scaleX = 0.9f + 0.1f * p
+                                                            scaleY = 0.9f + 0.1f * p
+                                                        }
+                                                        ButtonTapAnim.MAGNETIC_PRESS -> {
+                                                            val sVal = 0.80f + 0.20f * p
+                                                            scaleX = sVal
+                                                            scaleY = sVal
+                                                        }
+                                                        ButtonTapAnim.SHIMMER_SWEEP -> {
+                                                            translationX = (1f - p) * -18f
+                                                            alpha = 0.4f + 0.6f * p
+                                                        }
+                                                        ButtonTapAnim.INSTANT_FLASH -> {
+                                                            alpha = 1f
+                                                        }
+                                                        else -> {
+                                                            scaleX = 0.85f + 0.15f * p
+                                                            scaleY = 0.85f + 0.15f * p
+                                                        }
+                                                    }
+                                                }
                                                 .clip(RoundedCornerShape(20.dp))
                                                 .background(ObsidianColors.LuminousWhite.copy(alpha = 0.15f))
                                                 .border(0.8.dp, ObsidianColors.LuminousWhite, RoundedCornerShape(20.dp))
@@ -150,7 +248,33 @@ fun MotionShopScreen(
                                         1 -> Box(
                                             modifier = Modifier
                                                 .size(64.dp, 40.dp)
-                                                .graphicsLayer { translationX = (1f - p) * 28f; alpha = 0.3f + 0.7f * p }
+                                                .graphicsLayer {
+                                                    when (s.screenTrans) {
+                                                        ScreenTransAnim.SLIDE_PARALLAX -> {
+                                                            translationX = (1f - p) * 48f
+                                                            alpha = 0.3f + 0.7f * p
+                                                        }
+                                                        ScreenTransAnim.DEPTH_ZOOM -> {
+                                                            scaleX = 0.72f + 0.28f * p
+                                                            scaleY = 0.72f + 0.28f * p
+                                                            alpha = 0.3f + 0.7f * p
+                                                        }
+                                                        ScreenTransAnim.VERTICAL_GLIDE -> {
+                                                            translationY = (1f - p) * 28f
+                                                            alpha = 0.3f + 0.7f * p
+                                                        }
+                                                        ScreenTransAnim.SHUTTER_CUT -> {
+                                                            scaleY = 0.2f + 0.8f * p
+                                                            alpha = 0.4f + 0.6f * p
+                                                        }
+                                                        ScreenTransAnim.INSTANT_SNAP -> {
+                                                            alpha = 1f
+                                                        }
+                                                        else -> {
+                                                            alpha = 0.2f + 0.8f * p
+                                                        }
+                                                    }
+                                                }
                                                 .clip(RoundedCornerShape(8.dp))
                                                 .background(ObsidianColors.SmokedGlass)
                                                 .border(0.8.dp, ObsidianColors.LuminousWhite, RoundedCornerShape(8.dp))

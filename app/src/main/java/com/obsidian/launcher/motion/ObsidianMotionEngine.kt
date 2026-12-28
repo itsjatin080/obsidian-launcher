@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import com.obsidian.launcher.apps.MotionMode
@@ -35,25 +36,36 @@ object ObsidianMotionEngine {
     }
 
     fun overlayTransition(settings: MotionSettings, effectiveMode: MotionMode): ContentTransform {
-        if (effectiveMode == MotionMode.OFF_INSTANT || settings.activePack == MotionPack.OBSIDIAN_ZERO) {
+        if (effectiveMode == MotionMode.OFF_INSTANT || settings.screenTrans == ScreenTransAnim.INSTANT_SNAP) {
             return EnterTransition.None togetherWith ExitTransition.None
         }
         if (effectiveMode == MotionMode.REDUCED) {
             return fadeIn(tween(100)) togetherWith fadeOut(tween(100))
         }
         val spd = settings.speedMultiplier
-        return when (settings.activePack) {
-            MotionPack.OBSIDIAN_ZERO -> EnterTransition.None togetherWith ExitTransition.None
-            MotionPack.CINETIC_CUT -> fadeIn(tween(scaledDuration(160, spd, false), easing = CineticCut)) togetherWith
-                fadeOut(tween(scaledDuration(140, spd, false), easing = CineticCut))
-            MotionPack.LIQUID_MERCURY -> (scaleIn(initialScale = 0.95f, animationSpec = tween(scaledDuration(280, spd, false), easing = MercuryWeighted)) +
-                fadeIn(tween(scaledDuration(260, spd, false)))) togetherWith fadeOut(tween(scaledDuration(200, spd, false)))
-            MotionPack.CYBER_SNAP -> (slideInVertically(tween(scaledDuration(120, spd, false), easing = CyberSnap)) { it / 10 } +
-                fadeIn(tween(scaledDuration(120, spd, false)))) togetherWith fadeOut(tween(scaledDuration(100, spd, false)))
-            MotionPack.GRAVITY_FLOAT -> (slideInVertically(tween(scaledDuration(340, spd, false), easing = GravityFloat)) { it / 6 } +
-                fadeIn(tween(scaledDuration(320, spd, false)))) togetherWith fadeOut(tween(scaledDuration(240, spd, false)))
-            MotionPack.HYPER_120HZ -> (scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = 0.68f, stiffness = 560f)) +
-                fadeIn(spring(dampingRatio = 0.72f, stiffness = 520f))) togetherWith fadeOut(tween(scaledDuration(160, spd, false)))
+        val damp = settings.springDamping
+        val stiff = settings.springStiffness
+        return when (settings.screenTrans) {
+            ScreenTransAnim.INSTANT_SNAP -> EnterTransition.None togetherWith ExitTransition.None
+            ScreenTransAnim.CINETIC_DISSOLVE ->
+                fadeIn(tween(scaledDuration(180, spd, false), easing = CineticCut)) togetherWith
+                    fadeOut(tween(scaledDuration(140, spd, false), easing = CineticCut))
+            ScreenTransAnim.SLIDE_PARALLAX ->
+                (slideInHorizontally(dynamicSpring(damp, stiff)) { it / 5 } +
+                    fadeIn(tween(scaledDuration(200, spd, false)))) togetherWith
+                    fadeOut(tween(scaledDuration(160, spd, false)))
+            ScreenTransAnim.DEPTH_ZOOM ->
+                (scaleIn(initialScale = 0.90f, animationSpec = dynamicSpring(damp, stiff)) +
+                    fadeIn(tween(scaledDuration(240, spd, false), easing = MercuryWeighted))) togetherWith
+                    fadeOut(tween(scaledDuration(180, spd, false)))
+            ScreenTransAnim.VERTICAL_GLIDE ->
+                (slideInVertically(tween(scaledDuration(280, spd, false), easing = GravityFloat)) { it / 6 } +
+                    fadeIn(tween(scaledDuration(240, spd, false)))) togetherWith
+                    fadeOut(tween(scaledDuration(180, spd, false)))
+            ScreenTransAnim.SHUTTER_CUT ->
+                (slideInVertically(tween(scaledDuration(120, spd, false), easing = CyberSnap)) { it / 10 } +
+                    fadeIn(tween(scaledDuration(110, spd, false)))) togetherWith
+                    fadeOut(tween(scaledDuration(90, spd, false)))
         }
     }
 }

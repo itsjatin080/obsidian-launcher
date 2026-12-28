@@ -186,13 +186,86 @@ object MotionPresetStore {
                     islandNotif = IslandNotifAnim.INSTANT_BADGE,
                     volumeCc = VolumeCcAnim.INSTANT_PANEL,
                     applyWallpaper = ApplyWallpaperAnim.INSTANT_APPLY,
-                    compassNeedle = CompassNeedleAnim.RAW_DIRECT
+                    compassNeedle = CompassNeedleAnim.RAW_DIRECT,
+                    speedMultiplier = 1.0f,
+                    springDamping = 1.0f,
+                    springStiffness = 900f
                 )
-                MotionPack.CINETIC_CUT -> cur.copy(activePack = pack, masterMode = MotionMode.FULL_120HZ, screenTrans = ScreenTransAnim.CINETIC_DISSOLVE, speedMultiplier = 1.2f)
-                MotionPack.LIQUID_MERCURY -> cur.copy(activePack = pack, masterMode = MotionMode.FULL_120HZ, buttonTap = ButtonTapAnim.SHIMMER_SWEEP, applyWallpaper = ApplyWallpaperAnim.LIQUID_REFRACTION_SWEEP)
-                MotionPack.CYBER_SNAP -> cur.copy(activePack = pack, masterMode = MotionMode.FULL_120HZ, screenTrans = ScreenTransAnim.SHUTTER_CUT, speedMultiplier = 1.5f)
-                MotionPack.GRAVITY_FLOAT -> cur.copy(activePack = pack, masterMode = MotionMode.FULL_120HZ, drawerOpen = DrawerOpenAnim.GLASS_RISE, speedMultiplier = 0.85f)
-                MotionPack.HYPER_120HZ -> cur.copy(activePack = pack, masterMode = MotionMode.FULL_120HZ, speedMultiplier = 1.0f, springDamping = 0.68f, springStiffness = 560f)
+                MotionPack.CINETIC_CUT -> cur.copy(
+                    activePack = pack,
+                    masterMode = MotionMode.FULL_120HZ,
+                    buttonTap = ButtonTapAnim.RIPPLE_HALO,
+                    screenTrans = ScreenTransAnim.CINETIC_DISSOLVE,
+                    drawerOpen = DrawerOpenAnim.CASCADING_STAGGER,
+                    clockSwap = ClockSwapAnim.PRECISION_TICK,
+                    islandNotif = IslandNotifAnim.ELASTIC_CAPSULE,
+                    volumeCc = VolumeCcAnim.SLIDE_DETENT,
+                    applyWallpaper = ApplyWallpaperAnim.CROSSFADE_BLOOM,
+                    compassNeedle = CompassNeedleAnim.TAUT_LOCK,
+                    speedMultiplier = 1.2f,
+                    springDamping = 0.80f,
+                    springStiffness = 620f
+                )
+                MotionPack.LIQUID_MERCURY -> cur.copy(
+                    activePack = pack,
+                    masterMode = MotionMode.FULL_120HZ,
+                    buttonTap = ButtonTapAnim.SHIMMER_SWEEP,
+                    screenTrans = ScreenTransAnim.DEPTH_ZOOM,
+                    drawerOpen = DrawerOpenAnim.LIQUID_UNFOLD,
+                    clockSwap = ClockSwapAnim.MORPHING_FLIP,
+                    islandNotif = IslandNotifAnim.MERCURY_SPLIT,
+                    volumeCc = VolumeCcAnim.MERCURY_DOCK,
+                    applyWallpaper = ApplyWallpaperAnim.LIQUID_REFRACTION_SWEEP,
+                    compassNeedle = CompassNeedleAnim.FLUID_DAMPED,
+                    speedMultiplier = 0.95f,
+                    springDamping = 0.65f,
+                    springStiffness = 440f
+                )
+                MotionPack.CYBER_SNAP -> cur.copy(
+                    activePack = pack,
+                    masterMode = MotionMode.FULL_120HZ,
+                    buttonTap = ButtonTapAnim.BORDER_PULSE,
+                    screenTrans = ScreenTransAnim.SHUTTER_CUT,
+                    drawerOpen = DrawerOpenAnim.SNAP_GRID,
+                    clockSwap = ClockSwapAnim.DIGITAL_GLITCH,
+                    islandNotif = IslandNotifAnim.PULSE_BANNER,
+                    volumeCc = VolumeCcAnim.DIAL_EXPAND,
+                    applyWallpaper = ApplyWallpaperAnim.RADIAL_SHOCKWAVE,
+                    compassNeedle = CompassNeedleAnim.STEPPED_TICK,
+                    speedMultiplier = 1.5f,
+                    springDamping = 0.85f,
+                    springStiffness = 780f
+                )
+                MotionPack.GRAVITY_FLOAT -> cur.copy(
+                    activePack = pack,
+                    masterMode = MotionMode.FULL_120HZ,
+                    buttonTap = ButtonTapAnim.MAGNETIC_PRESS,
+                    screenTrans = ScreenTransAnim.VERTICAL_GLIDE,
+                    drawerOpen = DrawerOpenAnim.GLASS_RISE,
+                    clockSwap = ClockSwapAnim.SMOOTH_CROSSFADE,
+                    islandNotif = IslandNotifAnim.SLIDE_DROP,
+                    volumeCc = VolumeCcAnim.SPRING_OVERLAY,
+                    applyWallpaper = ApplyWallpaperAnim.CURTAIN_WIPE,
+                    compassNeedle = CompassNeedleAnim.GYRO_SMOOTH,
+                    speedMultiplier = 0.85f,
+                    springDamping = 0.76f,
+                    springStiffness = 340f
+                )
+                MotionPack.HYPER_120HZ -> cur.copy(
+                    activePack = pack,
+                    masterMode = MotionMode.FULL_120HZ,
+                    buttonTap = ButtonTapAnim.TILT_3D_SHEAR,
+                    screenTrans = ScreenTransAnim.SLIDE_PARALLAX,
+                    drawerOpen = DrawerOpenAnim.ZOOM_THROUGH,
+                    clockSwap = ClockSwapAnim.ELASTIC_SLIDE,
+                    islandNotif = IslandNotifAnim.GLOW_EXPAND,
+                    volumeCc = VolumeCcAnim.BLUR_REVEAL,
+                    applyWallpaper = ApplyWallpaperAnim.FLASH_LOCK,
+                    compassNeedle = CompassNeedleAnim.MICRO_OVERSHOOT,
+                    speedMultiplier = 1.0f,
+                    springDamping = 0.68f,
+                    springStiffness = 560f
+                )
             }
         }
     }

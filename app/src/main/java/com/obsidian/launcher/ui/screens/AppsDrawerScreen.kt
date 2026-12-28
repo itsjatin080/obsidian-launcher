@@ -247,9 +247,39 @@ fun AppsDrawerScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
+            val drawerMotion by com.obsidian.launcher.motion.MotionPresetStore.settings.collectAsState()
+            val drawerAnim = remember { androidx.compose.animation.core.Animatable(0f) }
+            LaunchedEffect(drawerMotion.drawerOpen, drawerMotion.masterMode) {
+                val isInstant = drawerMotion.masterMode == MotionMode.OFF_INSTANT ||
+                    drawerMotion.drawerOpen == com.obsidian.launcher.motion.DrawerOpenAnim.INSTANT_POP
+                if (isInstant) {
+                    drawerAnim.snapTo(1f)
+                } else {
+                    drawerAnim.snapTo(0f)
+                    val dur = com.obsidian.launcher.motion.ObsidianMotionEngine.scaledDuration(260, drawerMotion.speedMultiplier, false)
+                    drawerAnim.animateTo(
+                        1f,
+                        androidx.compose.animation.core.tween(dur, easing = com.obsidian.launcher.motion.ObsidianMotionEngine.CineticCut)
+                    )
+                }
+            }
+            val dp = drawerAnim.value
+
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = dp
+                        translationY = (1f - dp) * 28f
+                        if (drawerMotion.drawerOpen == com.obsidian.launcher.motion.DrawerOpenAnim.ZOOM_THROUGH ||
+                            drawerMotion.drawerOpen == com.obsidian.launcher.motion.DrawerOpenAnim.LIQUID_UNFOLD
+                        ) {
+                            val sVal = 0.94f + 0.06f * dp
+                            scaleX = sVal
+                            scaleY = sVal
+                        }
+                    },
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 items(filtered, key = { it.packageName }) { app ->

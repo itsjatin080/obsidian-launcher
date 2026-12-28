@@ -8,8 +8,13 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import com.obsidian.launcher.apps.MotionMode
+import com.obsidian.launcher.motion.IslandNotifAnim
+import com.obsidian.launcher.motion.MotionPresetStore
+import com.obsidian.launcher.motion.ObsidianMotionEngine
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -106,27 +111,34 @@ fun DynamicIslandPill(
         }
     }
 
+    val motion by MotionPresetStore.settings.collectAsState()
+    val isInstantIsland = motion.masterMode == MotionMode.OFF_INSTANT || motion.islandNotif == IslandNotifAnim.INSTANT_BADGE
+    val enterDur = ObsidianMotionEngine.scaledDuration(180, motion.speedMultiplier, isInstantIsland)
+    val exitDur = ObsidianMotionEngine.scaledDuration(160, motion.speedMultiplier, isInstantIsland)
+
     AnimatedVisibility(
         visible = top != null,
         modifier = modifier.animateContentSize(
-            animationSpec = spring(
-                dampingRatio = 0.72f,
-                stiffness = Spring.StiffnessMediumLow
-            )
+            animationSpec = if (isInstantIsland) snap() else ObsidianMotionEngine.dynamicSpring(motion.springDamping, motion.springStiffness)
         ),
-        enter = scaleIn(
-            initialScale = 0.2f,
-            transformOrigin = TransformOrigin(0.5f, 0f),
-            animationSpec = spring(
-                dampingRatio = 0.72f,
-                stiffness = Spring.StiffnessMediumLow
-            )
-        ) + fadeIn(tween(180, easing = FastOutSlowInEasing)),
-        exit = scaleOut(
-            targetScale = 0.2f,
-            transformOrigin = TransformOrigin(0.5f, 0f),
-            animationSpec = tween(160, easing = FastOutSlowInEasing)
-        ) + fadeOut(tween(140))
+        enter = if (isInstantIsland) {
+            fadeIn(snap())
+        } else {
+            scaleIn(
+                initialScale = 0.2f,
+                transformOrigin = TransformOrigin(0.5f, 0f),
+                animationSpec = ObsidianMotionEngine.dynamicSpring(motion.springDamping, motion.springStiffness)
+            ) + fadeIn(tween(enterDur, easing = FastOutSlowInEasing))
+        },
+        exit = if (isInstantIsland) {
+            fadeOut(snap())
+        } else {
+            scaleOut(
+                targetScale = 0.2f,
+                transformOrigin = TransformOrigin(0.5f, 0f),
+                animationSpec = tween(exitDur, easing = FastOutSlowInEasing)
+            ) + fadeOut(tween(exitDur.coerceAtLeast(16)))
+        }
     ) {
         if (top != null) {
             SmokedGlassSurface(

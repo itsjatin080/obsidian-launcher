@@ -91,10 +91,34 @@ fun ControlCenterOverlay(
         mutableFloatStateOf((current / 255f).coerceIn(0.05f, 1f))
     }
     val volumePct by VolumeSyncRepository.musicPercent.collectAsState()
+    val ccMotion by com.obsidian.launcher.motion.MotionPresetStore.settings.collectAsState()
+    val ccAnim = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(ccMotion.volumeCc, ccMotion.masterMode) {
+        val isInstant = ccMotion.masterMode == com.obsidian.launcher.apps.MotionMode.OFF_INSTANT ||
+            ccMotion.volumeCc == com.obsidian.launcher.motion.VolumeCcAnim.INSTANT_PANEL
+        if (isInstant) {
+            ccAnim.snapTo(1f)
+        } else {
+            ccAnim.snapTo(0f)
+            val dur = com.obsidian.launcher.motion.ObsidianMotionEngine.scaledDuration(220, ccMotion.speedMultiplier, false)
+            ccAnim.animateTo(
+                1f,
+                androidx.compose.animation.core.tween(dur, easing = com.obsidian.launcher.motion.ObsidianMotionEngine.CineticCut)
+            )
+        }
+    }
+    val cp = ccAnim.value
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .androidx.compose.ui.graphics.graphicsLayer {
+                alpha = cp
+                translationY = (1f - cp) * -24f
+                val sVal = 0.96f + 0.04f * cp
+                scaleX = sVal
+                scaleY = sVal
+            }
             .background(ObsidianColors.PitchBlack.copy(alpha = 0.94f))
             .statusBarsPadding()
             .navigationBarsPadding()
