@@ -470,8 +470,9 @@ fun AppsDrawerScreen(
         ) {
             alphabet.forEachIndexed { idx, letter ->
                 val isSelected = letter == activeLetter
-                val curveOffset = if (activeLetter != null) {
-                    val dist = abs(idx - alphabet.indexOf(activeLetter!!))
+                val currentActive = activeLetter
+                val curveOffset = if (currentActive != null) {
+                    val dist = abs(idx - alphabet.indexOf(currentActive))
                     (10 - dist * 2).coerceAtLeast(0).dp
                 } else {
                     0.dp

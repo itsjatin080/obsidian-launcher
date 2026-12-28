@@ -1,7 +1,9 @@
 package com.obsidian.launcher.link
 
 import android.content.Context
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.os.Build
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -93,8 +95,22 @@ class ObsidianLinkManager(private val context: Context) {
     fun toggleSpeaker() {
         val next = !_isSpeaker.value
         _isSpeaker.value = next
-        val am = context.getSystemService(AudioManager::class.java)
-        am?.isSpeakerphoneOn = next
+        val am = context.getSystemService(AudioManager::class.java) ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (next) {
+                val speaker = am.availableCommunicationDevices.firstOrNull {
+                    it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                }
+                if (speaker != null) {
+                    am.setCommunicationDevice(speaker)
+                }
+            } else {
+                am.clearCommunicationDevice()
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            am.isSpeakerphoneOn = next
+        }
     }
 
     fun endCall() {
