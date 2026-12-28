@@ -1047,7 +1047,10 @@ fun SystemSettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Owner-Only Settings Lock", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text("Owner-Only Settings Lock", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                        Text("Coming Soon — ML Kit anti-peek active only", color = ObsidianColors.HairlineSilver, fontSize = 11.sp)
+                    }
                     Switch(checked = ownerSettingsLock, onCheckedChange = { FaceProfileManager.setOwnerOnlySettingsLock(it) })
                 }
                 Text(

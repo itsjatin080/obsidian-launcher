@@ -170,6 +170,16 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
             if (pkg != null && pkg != packageName && pkg != AppLockRepository.temporarilyUnlockedPackage) {
                 if (AppLockRepository.isLocked(pkg)) {
                     performGlobalAction(GLOBAL_ACTION_HOME)
+                    runCatching {
+                        val lockIntent = android.content.Intent(
+                            this,
+                            com.obsidian.launcher.LauncherLockActivity::class.java
+                        ).apply {
+                            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            putExtra("locked_package", pkg)
+                        }
+                        startActivity(lockIntent)
+                    }
                 } else {
                     AppLockRepository.temporarilyUnlockedPackage = null
                 }
