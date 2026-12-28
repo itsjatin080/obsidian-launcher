@@ -50,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -112,7 +113,7 @@ fun ControlCenterOverlay(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .androidx.compose.ui.graphics.graphicsLayer {
+            .graphicsLayer {
                 alpha = cp
                 translationY = (1f - cp) * -24f
                 val sVal = 0.96f + 0.04f * cp
