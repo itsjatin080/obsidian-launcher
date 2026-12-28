@@ -46,6 +46,9 @@ class ObsidianLinkManager(private val context: Context) {
     private val _isSpeaker = MutableStateFlow(false)
     val isSpeaker: StateFlow<Boolean> = _isSpeaker.asStateFlow()
 
+    private val _lastError = MutableStateFlow<String?>(null)
+    val lastError: StateFlow<String?> = _lastError.asStateFlow()
+
     private val client = OkHttpClient()
     private var webSocket: WebSocket? = null
     private var eglBase: EglBase? = null
@@ -55,6 +58,15 @@ class ObsidianLinkManager(private val context: Context) {
     private var localAudioTrack: AudioTrack? = null
 
     fun startCall(peerId: String, video: Boolean) {
+        val hasAudio = androidx.core.content.ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.RECORD_AUDIO
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!hasAudio) {
+            _lastError.value = "Microphone permission required for calls"
+            return
+        }
+        _lastError.value = null
         _activePeerId.value = peerId
         _callState.value = if (video) CallState.IN_VIDEO_CALL else CallState.IN_VOICE_CALL
         ensureWebRtcInitialized()
@@ -105,18 +117,20 @@ class ObsidianLinkManager(private val context: Context) {
     }
 
     private fun ensureWebRtcInitialized() {
-        if (factory != null) return
-        PeerConnectionFactory.initialize(
-            PeerConnectionFactory.InitializationOptions.builder(context.applicationContext)
-                .createInitializationOptions()
-        )
-        val egl = EglBase.create()
-        eglBase = egl
-        val pcf = PeerConnectionFactory.builder()
-            .setVideoEncoderFactory(DefaultVideoEncoderFactory(egl.eglBaseContext, true, true))
-            .setVideoDecoderFactory(DefaultVideoDecoderFactory(egl.eglBaseContext))
-            .createPeerConnectionFactory()
-        factory = pcf
+        if (peerConnection != null) return
+        if (factory == null) {
+            PeerConnectionFactory.initialize(
+                PeerConnectionFactory.InitializationOptions.builder(context.applicationContext)
+                    .createInitializationOptions()
+            )
+            val egl = EglBase.create()
+            eglBase = egl
+            factory = PeerConnectionFactory.builder()
+                .setVideoEncoderFactory(DefaultVideoEncoderFactory(egl.eglBaseContext, true, true))
+                .setVideoDecoderFactory(DefaultVideoDecoderFactory(egl.eglBaseContext))
+                .createPeerConnectionFactory()
+        }
+        val pcf = factory ?: return
 
         val iceServers = listOf(
             PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer()
