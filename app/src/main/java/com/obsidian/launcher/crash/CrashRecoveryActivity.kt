@@ -106,7 +106,8 @@ class CrashRecoveryActivity : ComponentActivity() {
                                 .height(50.dp),
                             shape = CircleShape,
                             onClick = {
-                                startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
+                                runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
+                        .onFailure { runCatching { startActivity(Intent(Settings.ACTION_SETTINGS)) } }
                             }
                         ) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

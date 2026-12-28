@@ -174,7 +174,8 @@ fun ControlCenterOverlay(
                     } else {
                         Intent(Settings.ACTION_WIFI_SETTINGS)
                     }
-                    context.startActivity(intent)
+                    runCatching { context.startActivity(intent) }
+                        .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) } }
                 }
             )
             QuickTile(
@@ -182,21 +183,30 @@ fun ControlCenterOverlay(
                 label = "5G",
                 active = false,
                 modifier = Modifier.weight(1f),
-                onClick = { context.startActivity(Intent(Settings.ACTION_NETWORK_OPERATOR_SETTINGS)) }
+                onClick = {
+                    runCatching { context.startActivity(Intent(Settings.ACTION_NETWORK_OPERATOR_SETTINGS)) }
+                        .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } }
+                }
             )
             QuickTile(
                 icon = Icons.Rounded.Bluetooth,
                 label = "Bluetooth",
                 active = false,
                 modifier = Modifier.weight(1f),
-                onClick = { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
+                onClick = {
+                    runCatching { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
+                        .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } }
+                }
             )
             QuickTile(
                 icon = Icons.Rounded.DoNotDisturbOn,
                 label = "DND",
                 active = false,
                 modifier = Modifier.weight(1f),
-                onClick = { context.startActivity(Intent("android.settings.ZEN_MODE_SETTINGS")) }
+                onClick = {
+                    runCatching { context.startActivity(Intent("android.settings.ZEN_MODE_SETTINGS")) }
+                        .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } }
+                }
             )
         }
 
@@ -278,7 +288,8 @@ fun ControlCenterOverlay(
                             val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
                                 data = Uri.parse("package:${context.packageName}")
                             }
-                            context.startActivity(intent)
+                            runCatching { context.startActivity(intent) }
+                            .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } }
                         }
                     },
                     modifier = Modifier.weight(1f)

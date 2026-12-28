@@ -55,9 +55,7 @@ object WallpaperPresetStore {
         scope.launch {
             val file = File(appCtx.filesDir, "obsidian_active_wallpaper.png")
             if (file.exists()) {
-                runCatching {
-                    BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
-                }.getOrNull()?.let { _activeWallpaperBitmap.value = it }
+                decodeSampledFile(file.absolutePath)?.let { _activeWallpaperBitmap.value = it }
             }
         }
     }
@@ -84,12 +82,21 @@ object WallpaperPresetStore {
         scope.launch {
             val file = WallpaperGenerator.saveActiveWallpaper(context, spec)
             if (file != null && file.exists()) {
-                runCatching {
-                    BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
-                }.getOrNull()?.let { _activeWallpaperBitmap.value = it }
+                decodeSampledFile(file.absolutePath)?.let { _activeWallpaperBitmap.value = it }
             }
         }
     }
+
+    private fun decodeSampledFile(path: String, maxDim: Int = 1440) = runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        var sample = 1
+        while (bounds.outWidth / sample > maxDim || bounds.outHeight / sample > maxDim) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
+    }.getOrNull()
 
     fun applyGalleryPhoto(context: Context, uri: Uri) {
         _activeWallpaperId.value = "wp_user_photo"

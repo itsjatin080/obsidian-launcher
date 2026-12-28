@@ -418,7 +418,7 @@ fun AppsDrawerScreen(
                                     val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                                         data = Uri.parse("package:${app.packageName}")
                                     }
-                                    context.startActivity(intent)
+                                    runCatching { context.startActivity(intent) }
                                 }
                             )
                             DropdownMenuItem(
@@ -428,7 +428,7 @@ fun AppsDrawerScreen(
                                     val intent = Intent(Intent.ACTION_DELETE).apply {
                                         data = Uri.parse("package:${app.packageName}")
                                     }
-                                    context.startActivity(intent)
+                                    runCatching { context.startActivity(intent) }
                                 }
                             )
                         }
