@@ -12,6 +12,10 @@ import android.os.Bundle
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import com.obsidian.launcher.services.ActiveNotificationItem
+import com.obsidian.launcher.services.NotificationFilterRepository
+import com.obsidian.launcher.services.NotificationRepository
+import com.obsidian.launcher.services.NotificationVaultRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,12 +40,19 @@ class ObsidianNotificationListenerService : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         instance = this
+        NotificationVaultRepository.init(this)
+        NotificationFilterRepository.init(this)
+        NotificationRepository.serviceInstance = this
         refreshFromSystem()
     }
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
         if (instance === this) instance = null
+        if (NotificationRepository.serviceInstance === this) {
+            NotificationRepository.serviceInstance = null
+        }
+        NotificationRepository.updateList(emptyList())
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
@@ -71,6 +82,10 @@ class ObsidianNotificationListenerService : NotificationListenerService() {
         } else {
             _activeNotifications.value = (listOf(item) + _activeNotifications.value.filterNot { it.key == item.key }).take(50)
         }
+        if (!NotificationFilterRepository.isQuiet(sbn.packageName)) {
+            NotificationVaultRepository.record(item.packageName, item.title, item.text, item.contentIntent)
+        }
+        syncLegacyNotificationRepo()
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
@@ -78,6 +93,25 @@ class ObsidianNotificationListenerService : NotificationListenerService() {
         if (sbn == null) return
         _activeNotifications.value = _activeNotifications.value.filterNot { it.key == sbn.key }
         _digestNotifications.value = _digestNotifications.value.filterNot { it.key == sbn.key }
+        syncLegacyNotificationRepo()
+    }
+
+    private fun syncLegacyNotificationRepo() {
+        val items = _activeNotifications.value
+            .filterNot { NotificationFilterRepository.isQuiet(it.packageName) }
+            .map { n ->
+                ActiveNotificationItem(
+                    key = n.key,
+                    packageName = n.packageName,
+                    title = n.title,
+                    text = n.text,
+                    icon = null,
+                    contentIntent = n.contentIntent,
+                    replyAction = n.replyAction,
+                    remoteInput = n.remoteInput
+                )
+            }
+        NotificationRepository.updateList(items)
     }
 
     fun refreshFromSystem() {
@@ -90,6 +124,7 @@ class ObsidianNotificationListenerService : NotificationListenerService() {
                 toObsidianNotif(sbn, settings, rule)
             } ?: emptyList()
             _activeNotifications.value = list
+            syncLegacyNotificationRepo()
         }
     }
 

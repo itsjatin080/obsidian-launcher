@@ -44,7 +44,7 @@ object ObsidianCrashGuard {
                                 Intent.FLAG_ACTIVITY_CLEAR_TASK or
                                 Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
                         )
-                        putExtra("extra_stack_trace", trace.take(3000))
+                        putExtra(CrashRecoveryActivity.EXTRA_ERROR, trace.take(3000))
                     }
                     appContext.startActivity(intent)
                     android.os.Process.killProcess(android.os.Process.myPid())
