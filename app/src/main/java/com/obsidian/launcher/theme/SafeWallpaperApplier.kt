@@ -72,7 +72,7 @@ object SafeWallpaperApplier {
             }
 
             // 2. Instant live theme update
-            val palette = WallpaperPaletteExtractor.extractFromCurrentWallpaper(appContext)
+            val palette = WallpaperPaletteExtractor.extract(appContext)
             themeController?.rescanWallpaper()
 
             WallpaperApplyResult.Success(resultId, palette)
