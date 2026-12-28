@@ -192,8 +192,13 @@ class ObsidianLinkManager(private val context: Context) {
             }
 
             override fun onSetSuccess() = Unit
-            override fun onCreateFailure(p0: String?) = Unit
-            override fun onSetFailure(p0: String?) = Unit
+            override fun onCreateFailure(p0: String?) {
+                _lastError.value = p0 ?: "Call setup failed"
+            }
+
+            override fun onSetFailure(p0: String?) {
+                _lastError.value = p0 ?: "Call setup failed"
+            }
         }, MediaConstraints())
     }
 
@@ -206,6 +211,62 @@ class ObsidianLinkManager(private val context: Context) {
                 runCatching {
                     val json = JSONObject(text)
                     when (json.optString("type")) {
+                        "offer" -> {
+                            val sdp = SessionDescription(
+                                SessionDescription.Type.OFFER,
+                                json.getString("sdp")
+                            )
+                            peerConnection?.setRemoteDescription(object : SdpObserver {
+                                override fun onCreateSuccess(p0: SessionDescription?) = Unit
+                                override fun onSetSuccess() {
+                                    peerConnection?.createAnswer(object : SdpObserver {
+                                        override fun onCreateSuccess(answerSdp: SessionDescription?) {
+                                            if (answerSdp == null) return
+                                            peerConnection?.setLocalDescription(this, answerSdp)
+                                            val payload = JSONObject().apply {
+                                                put("type", "answer")
+                                                put("sdp", answerSdp.description)
+                                            }
+                                            webSocket.send(payload.toString())
+                                        }
+
+                                        override fun onSetSuccess() = Unit
+                                        override fun onCreateFailure(p0: String?) {
+                                            _lastError.value = p0 ?: "Call setup failed"
+                                        }
+
+                                        override fun onSetFailure(p0: String?) {
+                                            _lastError.value = p0 ?: "Call setup failed"
+                                        }
+                                    }, MediaConstraints())
+                                }
+
+                                override fun onCreateFailure(p0: String?) {
+                                    _lastError.value = p0 ?: "Call setup failed"
+                                }
+
+                                override fun onSetFailure(p0: String?) {
+                                    _lastError.value = p0 ?: "Call setup failed"
+                                }
+                            }, sdp)
+                        }
+                        "answer" -> {
+                            val sdp = SessionDescription(
+                                SessionDescription.Type.ANSWER,
+                                json.getString("sdp")
+                            )
+                            peerConnection?.setRemoteDescription(object : SdpObserver {
+                                override fun onCreateSuccess(p0: SessionDescription?) = Unit
+                                override fun onSetSuccess() = Unit
+                                override fun onCreateFailure(p0: String?) {
+                                    _lastError.value = p0 ?: "Call setup failed"
+                                }
+
+                                override fun onSetFailure(p0: String?) {
+                                    _lastError.value = p0 ?: "Call setup failed"
+                                }
+                            }, sdp)
+                        }
                         "ice" -> {
                             peerConnection?.addIceCandidate(
                                 IceCandidate(
@@ -219,7 +280,10 @@ class ObsidianLinkManager(private val context: Context) {
                 }
             }
 
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) = Unit
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                _lastError.value = t.message ?: "Signaling connection failed"
+                _callState.value = CallState.IDLE
+            }
         })
     }
 }
