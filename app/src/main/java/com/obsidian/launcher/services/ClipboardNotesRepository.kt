@@ -68,6 +68,17 @@ object ClipboardNotesRepository {
     fun copyClip(context: Context, text: String) {
         val cm = context.getSystemService(ClipboardManager::class.java) ?: return
         cm.setPrimaryClip(ClipData.newPlainText("ObsidianClip", text))
+        if (PrivacySettingsRepository.state.value.clipboardAutoClear) {
+            val appCtx = context.applicationContext
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                val mgr = appCtx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    mgr?.clearPrimaryClip()
+                } else {
+                    mgr?.setPrimaryClip(ClipData.newPlainText("", ""))
+                }
+            }, 60_000L)
+        }
     }
 
     fun togglePin(id: String) {

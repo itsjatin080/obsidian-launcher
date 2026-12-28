@@ -113,6 +113,17 @@ object NotificationVaultRepository {
     fun copyOtpToClipboard(context: Context, otp: String) {
         val cm = context.getSystemService(ClipboardManager::class.java) ?: return
         cm.setPrimaryClip(ClipData.newPlainText("OTP", otp))
+        if (PrivacySettingsRepository.state.value.clipboardAutoClear) {
+            val appCtx = context.applicationContext
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                val mgr = appCtx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    mgr?.clearPrimaryClip()
+                } else {
+                    mgr?.setPrimaryClip(ClipData.newPlainText("", ""))
+                }
+            }, 60_000L)
+        }
     }
 
     private fun loadFromPrefs() {
