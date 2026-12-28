@@ -73,12 +73,6 @@
             android:theme="@style/Theme.ObsidianLauncher" />
 
         <activity
-            android:name=".ui.CrashRecoveryActivity"
-            android:exported="false"
-            android:process=":recovery"
-            android:theme="@android:style/Theme.Material.NoActionBar" />
-
-        <activity
             android:name=".crash.CrashRecoveryActivity"
             android:exported="false"
             android:process=":error_activity"
