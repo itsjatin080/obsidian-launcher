@@ -50,7 +50,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.studio.LiquidGlassCard
+import com.obsidian.launcher.theme.ObsidianThemeController
 import com.obsidian.launcher.theme.SafeWallpaperApplier
+import com.obsidian.launcher.theme.ThemeSettingsSection
 import com.obsidian.launcher.theme.WallpaperTarget
 import com.obsidian.launcher.ui.components.ObsidianPillChip
 import com.obsidian.launcher.ui.components.ObsidianScreenScaffold
@@ -170,7 +172,7 @@ fun WallpaperStudioScreen(
                     .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf("100 OLED", "Templates", "Layers", "My Photo", "Saved").forEachIndexed { idx, label ->
+                listOf("100 OLED", "Templates", "Layers", "My Photo", "Theme").forEachIndexed { idx, label ->
                     ObsidianPillChip(
                         label = label,
                         selected = tabIndex == idx,
@@ -341,27 +343,11 @@ fun WallpaperStudioScreen(
                     }
 
                     else -> {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        val themeController = remember { ObsidianThemeController(context.applicationContext) }
+                        Column(
+                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
                         ) {
-                            items(customWallpapers, key = { it.id }) { wp ->
-                                LiquidGlassCard(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(14.dp),
-                                    isSelected = wp.id == activeId,
-                                    onClick = { previewSpec = wp }
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(14.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(wp.name, color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
-                                        ObsidianPillChip("Delete", false, { WallpaperPresetStore.deleteCustomWallpaper(wp.id) })
-                                    }
-                                }
-                            }
+                            ThemeSettingsSection(controller = themeController)
                         }
                     }
                 }
