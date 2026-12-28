@@ -1,5 +1,5 @@
 -keep class com.obsidian.launcher.services.ObsidianVolumeAccessibilityService { *; }
--keep class com.obsidian.launcher.services.ObsidianNotificationListenerService { *; }
+-keep class com.obsidian.launcher.notifications.ObsidianNotificationListenerService { *; }
 -keep class com.obsidian.launcher.services.ObsidianKeepAliveService { *; }
 -keep class com.obsidian.launcher.services.ObsidianBootReceiver { *; }
 -keep class com.obsidian.launcher.crash.CrashRecoveryActivity { *; }

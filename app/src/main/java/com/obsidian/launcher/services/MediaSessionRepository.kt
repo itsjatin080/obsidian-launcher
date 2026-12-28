@@ -1,6 +1,7 @@
 package com.obsidian.launcher.services
 
 import android.content.ComponentName
+import com.obsidian.launcher.notifications.ObsidianNotificationListenerService
 import android.content.Context
 import android.graphics.Bitmap
 import android.media.AudioManager
