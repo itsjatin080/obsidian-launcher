@@ -74,10 +74,6 @@ class ObsidianThemeController(context: Context) {
         }
     }
 
-    fun applyExtractedPalette(palette: ExtractedWallpaperPalette) {
-        _lastPalette.value = palette
-    }
-
     fun setAutoMatch(enabled: Boolean) {
         scope.launch {
             preferencesRepo.setAutoMatch(enabled)

@@ -105,37 +105,6 @@ object WallpaperPaletteExtractor {
         }
     }
 
-    fun extractFromBitmap(source: Bitmap): ExtractedWallpaperPalette {
-        val safe = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && source.config == Bitmap.Config.HARDWARE) {
-            source.copy(Bitmap.Config.ARGB_8888, false)
-        } else source
-        val scaled = Bitmap.createScaledBitmap(safe, 128, 128, true)
-        return try {
-            val palette = Palette.from(scaled).maximumColorCount(16).clearFilters().generate()
-            val dominant = Color(palette.getDominantColor(android.graphics.Color.parseColor("#111318")))
-            val vibrant = Color(palette.getVibrantColor(palette.getMutedColor(android.graphics.Color.parseColor("#C1121F"))))
-            val darkMuted = Color(palette.getDarkMutedColor(android.graphics.Color.parseColor("#0A0A0D")))
-            val lightVibrant = Color(palette.getLightVibrantColor(palette.getLightMutedColor(android.graphics.Color.parseColor("#E5E7EB"))))
-            val stats = computeAverageHsvLuminance(scaled)
-            ExtractedWallpaperPalette(
-                dominant = dominant,
-                vibrant = vibrant,
-                darkMuted = darkMuted,
-                lightVibrant = lightVibrant,
-                avgHue = stats.avgHue,
-                avgSaturation = stats.avgSaturation,
-                avgLuminance = stats.avgLuminance,
-                detectedMood = classifyMood(stats.avgHue, stats.avgSaturation, stats.avgLuminance),
-                isFallback = false
-            )
-        } catch (_: Exception) {
-            fallbackPalette()
-        } finally {
-            if (!scaled.isRecycled && scaled !== source) scaled.recycle()
-            if (safe !== source && !safe.isRecycled) safe.recycle()
-        }
-    }
-
     /**
      * Classifies wallpaper mood according to hue, saturation, and brightness thresholds.
      */
