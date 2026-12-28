@@ -13,8 +13,10 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.compose.runtime.Immutable
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import com.google.mlkit.common.sdkinternal.MlKitContext
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.face.FaceDetector
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,11 +38,31 @@ object ObsidianCameraHub {
     val state: StateFlow<CameraDebugState> = _state.asStateFlow()
 
     private val executor = Executors.newSingleThreadExecutor()
-    private val detector = FaceDetection.getClient(
-        FaceDetectorOptions.Builder()
-            .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
-            .build()
-    )
+
+    @Volatile
+    private var detector: FaceDetector? = null
+
+    @Volatile
+    private var mlKitUnavailable = false
+
+    private fun getOrInitDetector(context: Context): FaceDetector? {
+        detector?.let { return it }
+        if (mlKitUnavailable) return null
+        return synchronized(this) {
+            detector?.let { return@synchronized it }
+            if (mlKitUnavailable) return@synchronized null
+            runCatching {
+                MlKitContext.initializeIfNeeded(context.applicationContext)
+                FaceDetection.getClient(
+                    FaceDetectorOptions.Builder()
+                        .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+                        .build()
+                ).also { detector = it }
+            }.onFailure {
+                mlKitUnavailable = true
+            }.getOrNull()
+        }
+    }
 
     private var cameraProvider: ProcessCameraProvider? = null
     private var lastAnalyzedMs = 0L
@@ -107,8 +129,13 @@ object ObsidianCameraHub {
                     return@setAnalyzer
                 }
 
+                val activeDetector = getOrInitDetector(context)
+                if (activeDetector == null) {
+                    imageProxy.close()
+                    return@setAnalyzer
+                }
                 val inputImage = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
-                detector.process(inputImage)
+                activeDetector.process(inputImage)
                     .addOnSuccessListener { faces ->
                         val frameDim = minOf(inputImage.width, inputImage.height).toFloat().coerceAtLeast(1f)
                         val maxRatio = faces.maxOfOrNull {
