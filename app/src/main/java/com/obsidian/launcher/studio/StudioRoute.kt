@@ -14,4 +14,7 @@ sealed interface StudioRoute {
     data object Welcome : StudioRoute
     data object VolumeTools : StudioRoute
     data object SystemDiag : StudioRoute
+    data object MotionVault108 : StudioRoute
+    data object UiLayouts105 : StudioRoute
+    data object ColorFontMix60 : StudioRoute
 }

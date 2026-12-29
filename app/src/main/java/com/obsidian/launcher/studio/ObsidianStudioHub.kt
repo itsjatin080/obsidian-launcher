@@ -36,6 +36,9 @@ import com.obsidian.launcher.compass.CompassStudioScreen
 import com.obsidian.launcher.fonts.FontsStudioScreen
 import com.obsidian.launcher.motion.MotionShopScreen
 import com.obsidian.launcher.notifications.NotificationStudioScreen
+import com.obsidian.launcher.packs.motion.MotionPackPickerScreen
+import com.obsidian.launcher.packs.theme.ColorFontThemePickerScreen
+import com.obsidian.launcher.packs.ui.UiLayoutPickerScreen
 import com.obsidian.launcher.services.AppEntry
 import com.obsidian.launcher.ui.components.ObsidianPillChip
 import com.obsidian.launcher.ui.components.ObsidianScreenScaffold
@@ -85,6 +88,9 @@ fun ObsidianStudioHub(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                     ObsidianSectionCard(Icons.Rounded.AutoAwesome, "Full Setup Studio", "20 Bundles • 10-Block Drag Canvas", { route = StudioRoute.FullSetup })
+                    ObsidianSectionCard(Icons.Rounded.Animation, "Motion Vault (108 Presets)", "9 Categories • Live Spring Preview • Apply", { route = StudioRoute.MotionVault108 })
+                    ObsidianSectionCard(Icons.Rounded.Apps, "UI Layout Vault (105 Layouts)", "7 Families • Mini Wireframe • Apply", { route = StudioRoute.UiLayouts105 })
+                    ObsidianSectionCard(Icons.Rounded.Palette, "Color & Font Studio (60 Themes)", "Color Theory • WCAG AA • Live Mix", { route = StudioRoute.ColorFontMix60 })
                     ObsidianSectionCard(Icons.Rounded.Schedule, "Clock Studio", "32 Templates • Drag Builder", { route = StudioRoute.Clocks })
                     ObsidianSectionCard(Icons.Rounded.Wallpaper, "Wallpaper Studio", "32 Procedural OLED • Layers • Photo", { route = StudioRoute.Wallpapers })
                     ObsidianSectionCard(Icons.Rounded.Apps, "Apps & Drawer Studio", "12 Templates • Icons • No-Slide", { route = StudioRoute.Apps })
@@ -122,5 +128,8 @@ fun ObsidianStudioHub(
             onBack = { route = StudioRoute.Hub },
             onDismiss = onDismiss
         )
+        StudioRoute.MotionVault108 -> MotionPackPickerScreen(onBack = { route = StudioRoute.Hub })
+        StudioRoute.UiLayouts105 -> UiLayoutPickerScreen(onBack = { route = StudioRoute.Hub })
+        StudioRoute.ColorFontMix60 -> ColorFontThemePickerScreen(onBack = { route = StudioRoute.Hub })
     }
 }
