@@ -22,6 +22,7 @@ enum class DockStyle(val label: String) {
 
 enum class IconShape(val label: String) {
     NONE("Text Only"),
+    PILL("Pill"),
     CIRCLE("Circle"),
     SQUIRCLE("Squircle"),
     ROUNDED("Rounded"),
