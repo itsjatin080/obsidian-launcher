@@ -708,7 +708,10 @@ fun SystemSettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("On Charger -> Standby", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Column {
+                        Text("On Charger -> Standby", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                        Text("Coming Soon — automation trigger pending", color = ObsidianColors.HairlineSilver, fontSize = 10.sp)
+                    }
                     Switch(
                         checked = settings.routineChargerStandby,
                         onCheckedChange = { ObsidianSettingsRepository.setRoutineChargerStandby(it) }
@@ -719,7 +722,10 @@ fun SystemSettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("On Bluetooth -> Music Pill", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Column {
+                        Text("On Bluetooth -> Music Pill", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                        Text("Coming Soon — automation trigger pending", color = ObsidianColors.HairlineSilver, fontSize = 10.sp)
+                    }
                     Switch(
                         checked = settings.routineBluetoothMusic,
                         onCheckedChange = { ObsidianSettingsRepository.setRoutineBluetoothMusic(it) }
@@ -730,7 +736,10 @@ fun SystemSettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Night Wind-Down", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Column {
+                        Text("Night Wind-Down", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                        Text("Coming Soon — automation trigger pending", color = ObsidianColors.HairlineSilver, fontSize = 10.sp)
+                    }
                     Switch(
                         checked = settings.routineNightWindDown,
                         onCheckedChange = { ObsidianSettingsRepository.setRoutineNightWindDown(it) }
@@ -769,7 +778,10 @@ fun SystemSettingsScreen(
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Double-Tap Home", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
+                Column {
+                    Text("Double-Tap Home", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
+                    Text("Coming Soon — gesture hook pending", color = ObsidianColors.HairlineSilver, fontSize = 10.sp)
+                }
                 Text(settings.doubleTapAction.name, color = ObsidianColors.HairlineSilver, fontSize = 13.sp)
             }
         }
@@ -962,7 +974,10 @@ fun SystemSettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Charging Limit Alert", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Column {
+                        Text("Charging Limit Alert", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                        Text("Coming Soon — battery alert pending", color = ObsidianColors.HairlineSilver, fontSize = 10.sp)
+                    }
                     SmokedGlassSurface(shape = CircleShape, onClick = { PrivacySettingsRepository.cycleChargingLimit() }) {
                         Text(
                             text = if (privacyState.chargingLimitPct == 0) "Off" else "${privacyState.chargingLimitPct}%",
@@ -977,7 +992,10 @@ fun SystemSettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Fine Volume Steps", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                    Column {
+                        Text("Fine Volume Steps", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                        Text("Coming Soon — step scaling pending", color = ObsidianColors.HairlineSilver, fontSize = 10.sp)
+                    }
                     SmokedGlassSurface(shape = CircleShape, onClick = { PrivacySettingsRepository.toggleFineVolumeStep() }) {
                         Text(
                             text = "${privacyState.fineVolumeStep}%",

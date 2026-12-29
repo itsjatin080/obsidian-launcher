@@ -238,7 +238,7 @@ fun WelcomeStudioScreen(
                 }
 
                 // Trigger Picker
-                Text("Trigger", color = ObsidianColors.HairlineSilver, fontSize = 12.sp)
+                Text("Trigger (Coming Soon — custom trigger switching pending)", color = ObsidianColors.HairlineSilver, fontSize = 12.sp)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
