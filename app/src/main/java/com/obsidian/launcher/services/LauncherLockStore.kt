@@ -73,6 +73,7 @@ object LauncherLockStore {
             ?.putString("pin_hash", Base64.encodeToString(hash, Base64.NO_WRAP))
             ?.putString("pin_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
             ?.putInt("pin_length", pin.length)
+            ?.putInt("pin_iters", PBKDF2_ITERATIONS)
             ?.putBoolean("lock_enabled", true)
             ?.putBoolean("biometric_enabled", biometricEnabled)
             ?.apply()
@@ -84,7 +85,8 @@ object LauncherLockStore {
         val saltB64 = prefs?.getString("pin_salt", null) ?: return false
         val salt = Base64.decode(saltB64, Base64.NO_WRAP)
         val expected = Base64.decode(hashB64, Base64.NO_WRAP)
-        val actual = pbkdf2(pin, salt)
+        val iters = prefs?.getInt("pin_iters", 10_000) ?: 10_000
+        val actual = pbkdf2(pin, salt, iters)
         return actual.contentEquals(expected)
     }
 
@@ -98,6 +100,7 @@ object LauncherLockStore {
         prefs?.edit()
             ?.putString("recovery_hash", Base64.encodeToString(hash, Base64.NO_WRAP))
             ?.putString("recovery_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+            ?.putInt("recovery_iters", PBKDF2_ITERATIONS)
             ?.apply()
         return code
     }
@@ -108,12 +111,15 @@ object LauncherLockStore {
         val saltB64 = prefs?.getString("recovery_salt", null) ?: return false
         val salt = Base64.decode(saltB64, Base64.NO_WRAP)
         val expected = Base64.decode(hashB64, Base64.NO_WRAP)
-        val actual = pbkdf2(code.trim().uppercase(), salt)
+        val iters = prefs?.getInt("recovery_iters", 10_000) ?: 10_000
+        val actual = pbkdf2(code.trim().uppercase(), salt, iters)
         return actual.contentEquals(expected)
     }
 
-    private fun pbkdf2(input: String, salt: ByteArray): ByteArray {
-        val spec = PBEKeySpec(input.toCharArray(), salt, 10_000, 256)
+    private const val PBKDF2_ITERATIONS = 100_000
+
+    private fun pbkdf2(input: String, salt: ByteArray, iterations: Int = PBKDF2_ITERATIONS): ByteArray {
+        val spec = PBEKeySpec(input.toCharArray(), salt, iterations, 256)
         return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
     }
 }

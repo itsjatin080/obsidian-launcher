@@ -108,7 +108,9 @@ object FaceProfileManager {
     }
 
     private fun loadProfiles(sp: SharedPreferences) {
-        val raw = sp.getString("profiles", null) ?: return
+        val stored = sp.getString("profiles", null) ?: return
+        val raw = ObsidianSecurePrefs.decrypt(stored)
+        if (raw.isEmpty()) return
         runCatching {
             val arr = JSONArray(raw)
             _profiles.value = (0 until arr.length()).map { i ->
@@ -137,6 +139,6 @@ object FaceProfileManager {
                 }
             )
         }
-        prefs?.edit()?.putString("profiles", arr.toString())?.apply()
+        prefs?.edit()?.putString("profiles", ObsidianSecurePrefs.encrypt(arr.toString()))?.apply()
     }
 }

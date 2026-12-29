@@ -46,7 +46,7 @@ object ClipboardNotesRepository {
         val appCtx = context.applicationContext
         val sp = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs = sp
-        _note.value = sp.getString("scratchpad_note", "").orEmpty()
+        _note.value = ObsidianSecurePrefs.decrypt(sp.getString("scratchpad_note", "").orEmpty())
         _paused.value = sp.getBoolean("clip_paused", false)
         loadClips(sp)
 
@@ -56,7 +56,7 @@ object ClipboardNotesRepository {
 
     fun updateNote(text: String) {
         _note.value = text
-        prefs?.edit()?.putString("scratchpad_note", text)?.apply()
+        prefs?.edit()?.putString("scratchpad_note", ObsidianSecurePrefs.encrypt(text))?.apply()
     }
 
     fun togglePaused() {
@@ -112,7 +112,9 @@ object ClipboardNotesRepository {
     }
 
     private fun loadClips(sp: SharedPreferences) {
-        val raw = sp.getString("clips", null) ?: return
+        val stored = sp.getString("clips", null) ?: return
+        val raw = ObsidianSecurePrefs.decrypt(stored)
+        if (raw.isEmpty()) return
         runCatching {
             val arr = JSONArray(raw)
             val list = ArrayList<ClipItem>(arr.length())
@@ -143,6 +145,6 @@ object ClipboardNotesRepository {
                 }
             )
         }
-        prefs?.edit()?.putString("clips", arr.toString())?.apply()
+        prefs?.edit()?.putString("clips", ObsidianSecurePrefs.encrypt(arr.toString()))?.apply()
     }
 }

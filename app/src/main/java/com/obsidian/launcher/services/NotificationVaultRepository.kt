@@ -127,7 +127,9 @@ object NotificationVaultRepository {
     }
 
     private fun loadFromPrefs() {
-        val raw = prefs?.getString(KEY_ITEMS, null) ?: return
+        val stored = prefs?.getString(KEY_ITEMS, null) ?: return
+        val raw = ObsidianSecurePrefs.decrypt(stored)
+        if (raw.isEmpty()) return
         runCatching {
             val arr = JSONArray(raw)
             val list = ArrayList<VaultNotificationEntry>(arr.length())
@@ -162,6 +164,6 @@ object NotificationVaultRepository {
                 }
             )
         }
-        prefs?.edit()?.putString(KEY_ITEMS, arr.toString())?.apply()
+        prefs?.edit()?.putString(KEY_ITEMS, ObsidianSecurePrefs.encrypt(arr.toString()))?.apply()
     }
 }
