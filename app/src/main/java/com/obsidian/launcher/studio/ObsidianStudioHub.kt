@@ -122,6 +122,5 @@ fun ObsidianStudioHub(
             onBack = { route = StudioRoute.Hub },
             onDismiss = onDismiss
         )
-        StudioRoute.SecurityPaused -> Unit
     }
 }
