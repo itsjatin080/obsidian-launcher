@@ -35,7 +35,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.obsidian.launcher.colors.ColorSettingsStore
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -135,6 +137,10 @@ fun ObsidianPillChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colorSettings by ColorSettingsStore.settings.collectAsState()
+    val activeChipColor = remember(colorSettings.buttonFillHex) {
+        ColorSettingsStore.parseColor(colorSettings.buttonFillHex, ObsidianColors.LuminousWhite)
+    }
     LiquidGlassCard(
         modifier = modifier.heightIn(min = 38.dp),
         shape = CircleShape,
@@ -147,7 +153,7 @@ fun ObsidianPillChip(
         ) {
             Text(
                 text = label,
-                color = if (selected) ObsidianColors.LuminousWhite else ObsidianColors.HairlineSilver,
+                color = if (selected) activeChipColor else ObsidianColors.HairlineSilver,
                 fontSize = 12.sp,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
@@ -238,12 +244,16 @@ fun ObsidianSwitch(
         animationSpec = spring(dampingRatio = 0.78f, stiffness = 500f),
         label = "obsidianSwitch"
     )
+    val colorSettings by ColorSettingsStore.settings.collectAsState()
+    val activeSwitchColor = remember(colorSettings.activeSwitchHex) {
+        ColorSettingsStore.parseColor(colorSettings.activeSwitchHex, ObsidianColors.LuminousWhite)
+    }
     Box(
         modifier = modifier
             .width(46.dp)
             .height(26.dp)
             .clip(CircleShape)
-            .background(if (checked) ObsidianColors.LuminousWhite else Color(0xFF1F1F23))
+            .background(if (checked) activeSwitchColor else Color(0xFF1F1F23))
             .border(0.8.dp, ObsidianColors.HairlineSilver.copy(alpha = if (checked) 0.9f else 0.4f), CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
