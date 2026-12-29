@@ -143,7 +143,14 @@ fun DynamicIslandPill(
         }
     ) {
         if (top != null) {
+            val colorSettings by com.obsidian.launcher.colors.ColorSettingsStore.settings.collectAsState()
+            val notifAccentColor = remember(colorSettings.notifAccentHex) {
+                if (colorSettings.notifAccentHex != "#F5F5F7") {
+                    com.obsidian.launcher.colors.ColorSettingsStore.parseColor(colorSettings.notifAccentHex, ObsidianColors.HairlineSilver)
+                } else null
+            }
             SmokedGlassSurface(
+                borderColorOverride = notifAccentColor,
                 modifier = Modifier
                     .fillMaxWidth()
                     .graphicsLayer {

@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.obsidian.launcher.colors.ColorSettingsStore
@@ -26,6 +27,7 @@ fun SmokedGlassSurface(
     shape: Shape = RoundedCornerShape(24.dp),
     alpha: Float = 0.78f,
     borderWidth: Dp = 0.8.dp,
+    borderColorOverride: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -36,13 +38,14 @@ fun SmokedGlassSurface(
     val surfaceBase = remember(colorSettings.surfaceCardHex) {
         ColorSettingsStore.parseColor(colorSettings.surfaceCardHex, ObsidianColors.SmokedGlass)
     }
-    val topLitBorder = remember(borderWidth, borderBase) {
+    val effectiveBorder = borderColorOverride ?: borderBase
+    val topLitBorder = remember(borderWidth, effectiveBorder) {
         BorderStroke(
             width = borderWidth,
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    borderBase.copy(alpha = 0.55f),
-                    borderBase.copy(alpha = 0.14f)
+                    effectiveBorder.copy(alpha = 0.55f),
+                    effectiveBorder.copy(alpha = 0.14f)
                 )
             )
         )
