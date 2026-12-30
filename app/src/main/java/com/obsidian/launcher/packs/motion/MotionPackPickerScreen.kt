@@ -1,7 +1,11 @@
 package com.obsidian.launcher.packs.motion
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,6 +50,25 @@ fun MotionPackPickerScreen(onBack: () -> Unit = {}) {
     var selectedCategory by remember { mutableStateOf("All") }
     var search by remember { mutableStateOf("") }
     val appliedId by MotionTemplateApplier.lastAppliedId.collectAsState()
+    var previewPreset by remember { mutableStateOf(MotionPresetCatalog108.ALL.first()) }
+    var demoTrigger by remember { mutableIntStateOf(0) }
+    var confirmBanner by remember { mutableStateOf<String?>(null) }
+    val demoAnim = remember { Animatable(0f) }
+
+    LaunchedEffect(demoTrigger, previewPreset.id) {
+        demoAnim.snapTo(0f)
+        if (previewPreset.speedMultiplier <= 0.01f) {
+            demoAnim.snapTo(1f)
+        } else {
+            demoAnim.animateTo(
+                1f,
+                spring(
+                    dampingRatio = previewPreset.springDamping.coerceIn(0.45f, 1.0f),
+                    stiffness = previewPreset.springStiffness.coerceIn(180f, 900f)
+                )
+            )
+        }
+    }
 
     val filtered = remember(selectedCategory, search) {
         MotionPresetCatalog108.ALL.filter { preset ->
@@ -82,13 +106,99 @@ fun MotionPackPickerScreen(onBack: () -> Unit = {}) {
             )
         }
         Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
-            value = search,
-            onValueChange = { search = it },
-            singleLine = true,
-            placeholder = { Text("Search animation preset...") },
-            modifier = Modifier.fillMaxWidth()
-        )
+        // Sticky Live Motion Demo Card
+        val p = demoAnim.value
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(132.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xFF0A0A0D))
+                .border(0.6.dp, Color(0xFF26262C), RoundedCornerShape(16.dp))
+                .padding(12.dp)
+        ) {
+            Column(modifier = Modifier.align(Alignment.TopStart)) {
+                Text(previewPreset.name, color = Color(0xFFF5F5F7), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Damp ${previewPreset.springDamping} • Stiff ${previewPreset.springStiffness.toInt()} • ${previewPreset.speedMultiplier}x",
+                    color = Color(0xFF8E8E93),
+                    fontSize = 11.sp
+                )
+            }
+            Text(
+                text = "Replay Demo",
+                color = Color(0xFF050505),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .clip(CircleShape)
+                    .background(Color(0xFFF5F5F7))
+                    .clickable { demoTrigger++ }
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            )
+            Row(
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "16:57",
+                    color = Color(0xFFF5F5F7),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Light,
+                    modifier = Modifier.graphicsLayer {
+                        alpha = 0.35f + 0.65f * p
+                        translationY = (1f - p) * 14f
+                    }
+                )
+                Box(
+                    modifier = Modifier
+                        .size(width = (36 + 44 * p).dp, height = 22.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF1E1E24))
+                        .border(0.6.dp, Color(0xFFF5F5F7), CircleShape)
+                )
+                Box(
+                    modifier = Modifier
+                        .graphicsLayer {
+                            val sVal = 0.84f + 0.16f * p
+                            scaleX = sVal
+                            scaleY = sVal
+                        }
+                        .clip(CircleShape)
+                        .background(Color(0xFFF5F5F7))
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                ) {
+                    Text("Btn", color = Color(0xFF050505), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+        if (confirmBanner != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(confirmBanner!!, color = Color(0xFF30D158), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        }
+        Spacer(Modifier.height(10.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF121215))
+                .border(0.5.dp, Color(0xFF26262C), RoundedCornerShape(12.dp))
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            if (search.isEmpty()) {
+                Text("Search animation preset...", color = Color(0xFF8E8E93), fontSize = 13.sp)
+            }
+            BasicTextField(
+                value = search,
+                onValueChange = { search = it },
+                singleLine = true,
+                textStyle = TextStyle(color = Color(0xFFF5F5F7), fontSize = 13.sp),
+                cursorBrush = SolidColor(Color(0xFFF5F5F7)),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         Spacer(Modifier.height(10.dp))
         Row(
             modifier = Modifier
@@ -113,11 +223,18 @@ fun MotionPackPickerScreen(onBack: () -> Unit = {}) {
         Spacer(Modifier.height(12.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(filtered, key = { it.id }) { preset ->
-                MotionPresetCard(
-                    preset = preset,
-                    isApplied = appliedId == preset.id,
-                    onApply = { MotionTemplateApplier.apply(preset) }
-                )
+                Box(modifier = Modifier.clickable { previewPreset = preset; demoTrigger++ }) {
+                    MotionPresetCard(
+                        preset = preset,
+                        isApplied = appliedId == preset.id,
+                        onApply = {
+                            previewPreset = preset
+                            demoTrigger++
+                            MotionTemplateApplier.apply(preset)
+                            confirmBanner = "Applied: ${preset.name}"
+                        }
+                    )
+                }
             }
         }
     }

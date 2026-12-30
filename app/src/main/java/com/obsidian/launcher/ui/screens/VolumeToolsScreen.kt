@@ -1,24 +1,35 @@
 package com.obsidian.launcher.ui.screens
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.services.DialSide
@@ -98,21 +109,106 @@ fun VolumeToolsScreen(
                         }.getOrDefault(VolumeBarTemplate.GLASS_PILL)
                     )
                 }
+                var testVol by remember { mutableFloatStateOf(0.65f) }
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Volume Bar Template", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    Text("Volume Bar Template", color = ObsidianColors.LuminousWhite, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+
+                    // Live Volume Bar Preview
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFF0A0A0D))
+                            .border(0.6.dp, Color(0xFF26262C), RoundedCornerShape(14.dp))
+                            .padding(12.dp)
                     ) {
-                        VolumeBarTemplate.entries.forEach { tpl ->
-                            ObsidianPillChip(
-                                label = tpl.label,
-                                selected = selectedVolTemplate == tpl,
-                                onClick = {
-                                    selectedVolTemplate = tpl
-                                    dockPrefs.edit().putString("vol_template", tpl.name).apply()
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                                Text(selectedVolTemplate.label, color = Color(0xFFF5F5F7), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text("${(testVol * 100).roundToInt()}%", color = Color(0xFF8E8E93), fontSize = 12.sp)
+                            }
+                            when (selectedVolTemplate) {
+                                VolumeBarTemplate.MINIMAL_LINE -> {
+                                    Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Color(0xFF26262C))) {
+                                        Box(Modifier.fillMaxWidth(testVol).height(4.dp).clip(CircleShape).background(Color(0xFFF5F5F7)))
+                                    }
                                 }
+                                VolumeBarTemplate.EQUALIZER_WAVE -> {
+                                    Row(Modifier.fillMaxWidth().height(22.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
+                                        val bars = 14
+                                        repeat(bars) { idx ->
+                                            val active = idx < (testVol * bars).roundToInt()
+                                            val h = (8 + ((idx % 4) * 4)).dp
+                                            Box(Modifier.weight(1f).height(h).clip(RoundedCornerShape(2.dp)).background(if (active) Color(0xFFF5F5F7) else Color(0xFF26262C)))
+                                        }
+                                    }
+                                }
+                                VolumeBarTemplate.DOT_MATRIX -> {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        val dots = 12
+                                        repeat(dots) { idx ->
+                                            val active = idx < (testVol * dots).roundToInt()
+                                            Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(if (active) Color(0xFFF5F5F7) else Color(0xFF26262C)))
+                                        }
+                                    }
+                                }
+                                VolumeBarTemplate.VERTICAL_BLADE -> {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Box(Modifier.width(10.dp).height(34.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF26262C)), contentAlignment = Alignment.BottomCenter) {
+                                            Box(Modifier.fillMaxWidth().height((34f * testVol).dp).background(Color(0xFFF5F5F7)))
+                                        }
+                                        Text("Edge Blade Preview", color = Color(0xFF8E8E93), fontSize = 11.sp)
+                                    }
+                                }
+                                else -> {
+                                    Box(Modifier.fillMaxWidth().height(16.dp).clip(CircleShape).background(Color(0xFF222228))) {
+                                        Box(Modifier.fillMaxWidth(testVol).height(16.dp).clip(CircleShape).background(Color(0xFFF5F5F7)))
+                                    }
+                                }
+                            }
+                            ObsidianSlider(
+                                value = testVol,
+                                onValueChange = { testVol = it },
+                                valueRange = 0f..1f
                             )
+                        }
+                    }
+
+                    // 2-Column Grid (3 rows of 2 pills)
+                    VolumeBarTemplate.entries.chunked(2).forEach { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            pair.forEach { tpl ->
+                                val isSelected = selectedVolTemplate == tpl
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 38.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(if (isSelected) Color(0xFFF5F5F7) else Color(0xFF1A1A1F))
+                                        .border(
+                                            0.6.dp,
+                                            if (isSelected) Color(0xFFF5F5F7) else Color(0xFF2C2C32),
+                                            RoundedCornerShape(12.dp)
+                                        )
+                                        .clickable {
+                                            selectedVolTemplate = tpl
+                                            dockPrefs.edit().putString("vol_template", tpl.name).apply()
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = tpl.label,
+                                        color = if (isSelected) Color(0xFF050505) else Color(0xFFAEAEB2),
+                                        fontSize = 12.sp,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
                     }
                 }

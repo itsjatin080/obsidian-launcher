@@ -21,7 +21,11 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.OutlinedTextField
+import android.widget.Toast
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -40,9 +44,11 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun UiLayoutPickerScreen(onBack: () -> Unit = {}) {
+    val context = LocalContext.current
     var family by remember { mutableStateOf("All") }
     var search by remember { mutableStateOf("") }
     val active by UiLayoutPackStore.activeLayout.collectAsState()
+    var previewLayout by remember { mutableStateOf(active) }
 
     val filtered = remember(family, search) {
         UiLayoutCatalog105.ALL.filter { l ->
@@ -73,13 +79,85 @@ fun UiLayoutPickerScreen(onBack: () -> Unit = {}) {
             Text("Back", color = Color(0xFF8E8E93), modifier = Modifier.clickable { onBack() })
         }
         Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
-            value = search,
-            onValueChange = { search = it },
-            singleLine = true,
-            placeholder = { Text("Search UI layout...") },
-            modifier = Modifier.fillMaxWidth()
-        )
+        // Sticky Live Home Preview Mini Phone Frame
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xFF0A0A0D))
+                .border(0.6.dp, Color(0xFF26262C), RoundedCornerShape(16.dp))
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(previewLayout.name, color = Color(0xFFF5F5F7), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text("${previewLayout.family} • ${previewLayout.clockPosition.name} • ${previewLayout.iconShape.label}", color = Color(0xFF8E8E93), fontSize = 11.sp, maxLines = 1)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = if (active.id == previewLayout.id) "Active Layout" else "Apply Layout",
+                    color = if (active.id == previewLayout.id) Color(0xFF8E8E93) else Color(0xFF050505),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (active.id == previewLayout.id) Color(0xFF1A1A1F) else Color(0xFFF5F5F7))
+                        .clickable {
+                            UiLayoutPackStore.apply(previewLayout)
+                            Toast.makeText(context, "Applied: ${previewLayout.name}", Toast.LENGTH_SHORT).show()
+                        }
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Box(
+                modifier = Modifier
+                    .size(width = 68.dp, height = 112.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF050505))
+                    .border(0.8.dp, Color(0xFF3A3A42), RoundedCornerShape(12.dp))
+                    .padding(6.dp)
+            ) {
+                Text(
+                    "16:57",
+                    color = Color(0xFFF5F5F7),
+                    fontSize = 10.sp,
+                    modifier = Modifier.align(
+                        if (previewLayout.clockPosition == ClockZone.TOP_LEFT || previewLayout.clockPosition == ClockZone.BOTTOM_LEFT)
+                            Alignment.TopStart else Alignment.TopCenter
+                    )
+                )
+                Row(
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    repeat(3) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFF5F5F7).copy(alpha = 0.7f)))
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF121215))
+                .border(0.5.dp, Color(0xFF26262C), RoundedCornerShape(12.dp))
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            if (search.isEmpty()) {
+                Text("Search UI layout...", color = Color(0xFF8E8E93), fontSize = 13.sp)
+            }
+            BasicTextField(
+                value = search,
+                onValueChange = { search = it },
+                singleLine = true,
+                textStyle = TextStyle(color = Color(0xFFF5F5F7), fontSize = 13.sp),
+                cursorBrush = SolidColor(Color(0xFFF5F5F7)),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         Spacer(Modifier.height(10.dp))
         Row(
             modifier = Modifier
@@ -111,7 +189,7 @@ fun UiLayoutPickerScreen(onBack: () -> Unit = {}) {
                 UiLayoutCard(
                     preset = layout,
                     isActive = active.id == layout.id,
-                    onApply = { UiLayoutPackStore.apply(layout) }
+                    onApply = { previewLayout = layout }
                 )
             }
         }

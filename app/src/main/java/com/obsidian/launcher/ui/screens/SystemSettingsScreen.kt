@@ -159,12 +159,14 @@ fun SystemSettingsScreen(
     if (activeCategory in listOf(
             SettingsCategory.STUDIO,
             SettingsCategory.AUDIO_ISLAND,
+            SettingsCategory.SECURITY,
+            SettingsCategory.GUARDS,
             SettingsCategory.APPS_MOTION,
             SettingsCategory.LINK,
             SettingsCategory.SYSTEM
         )
     ) {
-        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF050505))) {
+        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF000000))) {
             when (activeCategory) {
                 SettingsCategory.STUDIO -> ObsidianStudioHub(
                     onOpenFocusMode = onOpenFocusMode,
@@ -174,6 +176,15 @@ fun SystemSettingsScreen(
                 )
                 SettingsCategory.AUDIO_ISLAND -> VolumeToolsScreen(
                     onOpenFocusMode = onOpenFocusMode,
+                    onBack = { activeCategory = null },
+                    onDismiss = onDismiss
+                )
+                SettingsCategory.SECURITY -> com.obsidian.launcher.studio.SecurityHubScreen(
+                    onOpenNotifications = onOpenNotificationStudio,
+                    onOpenSystemDiag = onOpenDiagnostics,
+                    onBack = { activeCategory = null }
+                )
+                SettingsCategory.GUARDS -> SensorsGuardsScreen(
                     onBack = { activeCategory = null },
                     onDismiss = onDismiss
                 )
@@ -199,7 +210,7 @@ fun SystemSettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ObsidianColors.PitchBlack.copy(alpha = 0.96f))
+            .background(Color(0xFF000000))
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
@@ -263,53 +274,57 @@ fun SystemSettingsScreen(
             }
 
             val q = searchQuery.trim().lowercase()
-            val visibleCategories = SettingsCategory.entries.filter { cat ->
+            fun matches(cat: SettingsCategory): Boolean =
                 q.isEmpty() || cat.title.lowercase().contains(q) || cat.keywords.any { it.contains(q) }
+
+            val group1 = listOf(SettingsCategory.STUDIO, SettingsCategory.AUDIO_ISLAND).filter(::matches)
+            if (group1.isNotEmpty()) {
+                com.obsidian.launcher.ui.components.SettingsSectionHeader("Customization")
+                com.obsidian.launcher.ui.components.SettingsGroupCard {
+                    group1.forEachIndexed { idx, cat ->
+                        if (idx > 0) com.obsidian.launcher.ui.components.SettingsHairlineDivider()
+                        com.obsidian.launcher.ui.components.SettingsNavRow(
+                            icon = Icons.Rounded.ChevronRight,
+                            title = cat.title,
+                            subtitle = if (cat == SettingsCategory.STUDIO) "Layouts, clocks and themes" else "Volume bar and Dynamic Island",
+                            onClick = { activeCategory = cat }
+                        )
+                    }
+                }
             }
 
-            visibleCategories.forEach { cat ->
-                val subtitle = when (cat) {
-                    SettingsCategory.STUDIO -> "Layouts • Clocks • Wallpapers • Compass • Welcome"
-                    SettingsCategory.AUDIO_ISLAND -> "Dial ${settings.dialSide.name} (${settings.dialHoldSeconds}s) • Dynamic Island"
-                    SettingsCategory.SECURITY -> "PIN / Biometric • App Lock • Locked Notes"
-                    SettingsCategory.GUARDS -> "Default OFF • 3x Vol Down Kill Switch"
-                    SettingsCategory.APPS_MOTION -> "${AppNavSettingsStore.settings.collectAsState().value.motionMode.label} • No-Slide"
-                    SettingsCategory.LINK -> "ID: $myLinkId"
-                    SettingsCategory.SYSTEM -> "Accessibility • Game Mode • Safe Mode"
+            val group2 = listOf(SettingsCategory.SECURITY, SettingsCategory.GUARDS).filter(::matches)
+            if (group2.isNotEmpty()) {
+                com.obsidian.launcher.ui.components.SettingsSectionHeader("Privacy & Protection")
+                com.obsidian.launcher.ui.components.SettingsGroupCard {
+                    group2.forEachIndexed { idx, cat ->
+                        if (idx > 0) com.obsidian.launcher.ui.components.SettingsHairlineDivider()
+                        com.obsidian.launcher.ui.components.SettingsNavRow(
+                            icon = Icons.Rounded.ChevronRight,
+                            title = cat.title,
+                            subtitle = if (cat == SettingsCategory.SECURITY) "Lock, vault and privacy" else "Eye guard, pocket and sensors",
+                            onClick = { activeCategory = cat }
+                        )
+                    }
                 }
-                LiquidGlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    onClick = { activeCategory = cat }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(
-                                text = cat.title,
-                                color = ObsidianColors.LuminousWhite,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = subtitle,
-                                color = ObsidianColors.HairlineSilver,
-                                fontSize = 12.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+            }
+
+            val group3 = listOf(SettingsCategory.APPS_MOTION, SettingsCategory.LINK, SettingsCategory.SYSTEM).filter(::matches)
+            if (group3.isNotEmpty()) {
+                com.obsidian.launcher.ui.components.SettingsSectionHeader("System & Connectivity")
+                com.obsidian.launcher.ui.components.SettingsGroupCard {
+                    group3.forEachIndexed { idx, cat ->
+                        if (idx > 0) com.obsidian.launcher.ui.components.SettingsHairlineDivider()
+                        val sub = when (cat) {
+                            SettingsCategory.APPS_MOTION -> "Drawer, gestures and motion"
+                            SettingsCategory.LINK -> "ID: $myLinkId"
+                            else -> "Keep-alive, backup and reset"
                         }
-                        Icon(
-                            imageVector = Icons.Rounded.ChevronRight,
-                            contentDescription = null,
-                            tint = ObsidianColors.HairlineSilver
+                        com.obsidian.launcher.ui.components.SettingsNavRow(
+                            icon = Icons.Rounded.ChevronRight,
+                            title = cat.title,
+                            subtitle = sub,
+                            onClick = { activeCategory = cat }
                         )
                     }
                 }
