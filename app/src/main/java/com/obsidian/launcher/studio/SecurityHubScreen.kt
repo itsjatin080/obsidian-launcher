@@ -33,7 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.services.PrivacySettingsRepository
-import com.obsidian.launcher.ui.LauncherLockActivity
+import com.obsidian.launcher.LauncherLockActivity
 import com.obsidian.launcher.ui.components.ObsidianScreenScaffold
 import com.obsidian.launcher.ui.components.ObsidianSwitch
 import com.obsidian.launcher.ui.components.SettingsGroupCard
