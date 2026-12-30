@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,9 +56,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -111,8 +115,15 @@ fun ObsidianOsBuilderScreen(
     val pageDissolve = rememberDissolveController()
     val nodeDissolve = rememberDissolveController()
 
+    var previewBoundsInRoot by remember { mutableStateOf(Rect.Zero) }
+    var draggedTemplate by remember { mutableStateOf<OsScreenTemplate?>(null) }
+    var dragPointerInRoot by remember { mutableStateOf(Offset.Zero) }
+    var isOverDropZone by remember { mutableStateOf(false) }
+    var wasOverDropZone by remember { mutableStateOf(false) }
+
     BackHandler(onBack = onBack)
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -325,10 +336,28 @@ fun ObsidianOsBuilderScreen(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
+                    .onGloballyPositioned { previewBoundsInRoot = it.boundsInRoot() }
                     .clip(RoundedCornerShape(20.dp))
                     .background(Color(0xFF08080A))
-                    .border(0.8.dp, Color(0xFF26262C), RoundedCornerShape(20.dp))
+                    .border(
+                        width = if (isOverDropZone) 1.6.dp else 0.8.dp,
+                        color = if (isOverDropZone) Color(0xFF64D2FF) else Color(0xFF26262C),
+                        shape = RoundedCornerShape(20.dp)
+                    )
             ) {
+                if (isOverDropZone) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 12.dp)
+                            .zIndex(90f)
+                            .clip(CircleShape)
+                            .background(Color(0xFF64D2FF))
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text("DROP TO APPLY", color = Color(0xFF050505), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
                 val widthPx = with(LocalDensity.current) { maxWidth.toPx() }
                 val heightPx = with(LocalDensity.current) { maxHeight.toPx() }
 
@@ -505,11 +534,56 @@ fun ObsidianOsBuilderScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             OsTemplateCatalog.TEMPLATES.filter { it.surface == activeSurface }.forEach { tpl ->
+                                var cardOrigin by remember { mutableStateOf(Offset.Zero) }
                                 Column(
                                     modifier = Modifier
+                                        .onGloballyPositioned { cardOrigin = it.boundsInRoot().topLeft }
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(Color(0xFF141418))
                                         .border(0.6.dp, Color(0xFF2C2C32), RoundedCornerShape(12.dp))
+                                        .pointerInput(tpl.id) {
+                                            detectDragGesturesAfterLongPress(
+                                                onDragStart = { localOffset ->
+                                                    draggedTemplate = tpl
+                                                    dragPointerInRoot = cardOrigin + localOffset
+                                                    val inside = previewBoundsInRoot.contains(dragPointerInRoot)
+                                                    isOverDropZone = inside
+                                                    wasOverDropZone = inside
+                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    CockpitSoundEngine.playLeverToggle(true)
+                                                },
+                                                onDrag = { change, dragAmount ->
+                                                    change.consume()
+                                                    dragPointerInRoot += dragAmount
+                                                    val inside = previewBoundsInRoot.contains(dragPointerInRoot)
+                                                    isOverDropZone = inside
+                                                    if (inside && !wasOverDropZone) {
+                                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                        CockpitSoundEngine.playGridTick()
+                                                    }
+                                                    wasOverDropZone = inside
+                                                },
+                                                onDragEnd = {
+                                                    val dropped = draggedTemplate
+                                                    if (dropped != null && isOverDropZone) {
+                                                        activePage?.let {
+                                                            CockpitSoundEngine.playApplyChime()
+                                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                            OsBlueprintStore.applyTemplateToPage(it.id, dropped.modules)
+                                                            Toast.makeText(context, "Template Applied: ${dropped.name}", Toast.LENGTH_SHORT).show()
+                                                        }
+                                                    }
+                                                    draggedTemplate = null
+                                                    isOverDropZone = false
+                                                    wasOverDropZone = false
+                                                },
+                                                onDragCancel = {
+                                                    draggedTemplate = null
+                                                    isOverDropZone = false
+                                                    wasOverDropZone = false
+                                                }
+                                            )
+                                        }
                                         .clickable {
                                             activePage?.let {
                                                 CockpitSoundEngine.playApplyChime()
@@ -798,5 +872,15 @@ fun ObsidianOsBuilderScreen(
                 TextButton(onClick = { showSaveDialog = false }) { Text("Cancel") }
             }
         )
+    }
+    val activeGhost = draggedTemplate
+    if (activeGhost != null) {
+        OsTemplateDragGhost(
+            title = activeGhost.name,
+            subtitle = "${activeGhost.modules.size} modules",
+            pointerPos = dragPointerInRoot,
+            isOverDropZone = isOverDropZone
+        )
+    }
     }
 }
