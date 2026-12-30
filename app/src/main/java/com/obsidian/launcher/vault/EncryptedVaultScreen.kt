@@ -302,36 +302,46 @@ fun EncryptedVaultScreen(
                 }
 
                 items(items, key = { it.id }) { item ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFF121215))
-                            .border(0.5.dp, Color(0xFF26262C), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                    val itemDissolve = com.obsidian.launcher.ui.components.rememberDissolveController()
+                    com.obsidian.launcher.ui.components.ParticleDissolveBox(
+                        dissolving = itemDissolve.isDissolving,
+                        onFinished = { itemDissolve.complete() }
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(item.name, color = ObsidianColors.LuminousWhite, fontSize = 14.sp, maxLines = 1)
-                            val kb = (item.sizeBytes / 1024).coerceAtLeast(1)
-                            Text("${item.mimeType} • $kb KB", color = ObsidianColors.HairlineSilver, fontSize = 11.sp, maxLines = 1)
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ObsidianPillChip(
-                                label = "Export",
-                                selected = false,
-                                onClick = {
-                                    pendingExportItem = item
-                                    exportItemLauncher.launch(item.name)
-                                }
-                            )
-                            ObsidianPillChip(
-                                label = "Delete",
-                                selected = false,
-                                onClick = { ZeroKnowledgeVaultManager.removeItem(context, item.id) }
-                            )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color(0xFF121215))
+                                .border(0.5.dp, Color(0xFF26262C), RoundedCornerShape(14.dp))
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(item.name, color = ObsidianColors.LuminousWhite, fontSize = 14.sp, maxLines = 1)
+                                val kb = (item.sizeBytes / 1024).coerceAtLeast(1)
+                                Text("${item.mimeType} • $kb KB", color = ObsidianColors.HairlineSilver, fontSize = 11.sp, maxLines = 1)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                ObsidianPillChip(
+                                    label = "Export",
+                                    selected = false,
+                                    onClick = {
+                                        pendingExportItem = item
+                                        exportItemLauncher.launch(item.name)
+                                    }
+                                )
+                                ObsidianPillChip(
+                                    label = "Delete",
+                                    selected = false,
+                                    onClick = {
+                                        itemDissolve.trigger {
+                                            ZeroKnowledgeVaultManager.removeItem(context, item.id)
+                                        }
+                                    }
+                                )
+                            }
                         }
                     }
                 }

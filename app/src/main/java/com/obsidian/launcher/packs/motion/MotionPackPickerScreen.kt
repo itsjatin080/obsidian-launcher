@@ -178,6 +178,49 @@ fun MotionPackPickerScreen(onBack: () -> Unit = {}) {
             Spacer(Modifier.height(6.dp))
             Text(confirmBanner!!, color = Color(0xFF30D158), fontSize = 12.sp, fontWeight = FontWeight.Medium)
         }
+        Spacer(Modifier.height(8.dp))
+        // 1-Tap Delete Dust Demo
+        var dustDemoDissolving by remember { mutableStateOf(false) }
+        var dustDemoVisible by remember { mutableStateOf(true) }
+        LaunchedEffect(dustDemoVisible) {
+            if (!dustDemoVisible) {
+                delay(600L)
+                dustDemoVisible = true
+            }
+        }
+        if (dustDemoVisible) {
+            com.obsidian.launcher.ui.components.ParticleDissolveBox(
+                dissolving = dustDemoDissolving,
+                onFinished = {
+                    dustDemoDissolving = false
+                    dustDemoVisible = false
+                }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF121215))
+                        .border(0.5.dp, Color(0xFF26262C), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Delete Dust Demo", color = Color(0xFFF5F5F7), fontSize = 12.sp)
+                    Text(
+                        text = "Delete",
+                        color = Color(0xFFFF453A),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(Color(0xFF1E1E24))
+                            .clickable { dustDemoDissolving = true }
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(10.dp))
         Box(
             modifier = Modifier

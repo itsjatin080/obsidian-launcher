@@ -48,6 +48,8 @@ fun NotificationVaultScreen(
     val context = LocalContext.current
     val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
 
+    val clearController = com.obsidian.launcher.ui.components.rememberDissolveController()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -71,7 +73,7 @@ fun NotificationVaultScreen(
                 if (entries.isNotEmpty()) {
                     SmokedGlassSurface(
                         shape = CircleShape,
-                        onClick = onClearAll
+                        onClick = { clearController.trigger(onClearAll) }
                     ) {
                         Text(
                             text = "Clear All",
@@ -105,6 +107,11 @@ fun NotificationVaultScreen(
                 )
             }
         } else {
+            com.obsidian.launcher.ui.components.ParticleDissolveBox(
+            dissolving = clearController.isDissolving,
+            onFinished = { clearController.complete() },
+            modifier = Modifier.weight(1f)
+        ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -115,7 +122,9 @@ fun NotificationVaultScreen(
                         shape = RoundedCornerShape(18.dp),
                         onClick = { NotificationVaultRepository.openNotification(context, item) }
                     ) {
-                        Column(
+                        val clearController = com.obsidian.launcher.ui.components.rememberDissolveController()
+
+    Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -179,6 +188,7 @@ fun NotificationVaultScreen(
                                 }
                             }
                         }
+                    }
                     }
                 }
             }
