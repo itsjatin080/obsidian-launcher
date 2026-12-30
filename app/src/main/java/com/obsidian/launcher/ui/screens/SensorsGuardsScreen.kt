@@ -35,6 +35,7 @@ import com.obsidian.launcher.services.EyeDistanceGuard
 import com.obsidian.launcher.services.ObsidianSettingsRepository
 import com.obsidian.launcher.services.PrivacySettingsRepository
 import com.obsidian.launcher.services.SensorGuardManager
+import com.obsidian.launcher.ui.components.ObsidianPillChip
 import com.obsidian.launcher.ui.components.ObsidianScreenScaffold
 import com.obsidian.launcher.ui.components.ObsidianSlider
 import com.obsidian.launcher.ui.components.ObsidianSwitch
@@ -116,16 +117,22 @@ fun SensorsGuardsScreen(
                     )
                 }
                 SettingsHairlineDivider()
-                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
-                        text = "Eye Guard Sensitivity (${(eyeState.sensitivity * 100).toInt()}%)",
+                        text = "Eye Guard Sensitivity",
                         fontSize = 13.sp,
                         color = ObsidianColors.LuminousWhite
                     )
-                    ObsidianSlider(
-                        value = eyeState.sensitivity,
-                        onValueChange = { EyeDistanceGuard.cycleSensitivity() },
-                        valueRange = 0.2f..1.0f
+                    ObsidianPillChip(
+                        label = eyeState.sensitivity.label,
+                        selected = true,
+                        onClick = { EyeDistanceGuard.cycleSensitivity() }
                     )
                 }
             }

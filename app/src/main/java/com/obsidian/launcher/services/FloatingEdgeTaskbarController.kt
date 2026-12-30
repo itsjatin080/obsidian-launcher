@@ -74,7 +74,7 @@ class FloatingEdgeTaskbarController(
         }
 
         runCatching {
-            wm.addView(container, lp)
+            manager.addView(container, lp)
         }.onFailure {
             rootView = null
             s.cancel()
