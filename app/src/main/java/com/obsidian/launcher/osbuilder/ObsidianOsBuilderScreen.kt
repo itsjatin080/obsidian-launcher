@@ -97,6 +97,14 @@ fun ObsidianOsBuilderScreen(
     val selectedNode = activePage?.modules?.firstOrNull { it.id == selectedNodeId }
 
     var controlTab by remember { mutableIntStateOf(0) }
+    val mouseState = remember { VirtualMouseState() }
+    LaunchedEffect(controlTab) {
+        mouseState.isMouseModeEnabled = (controlTab == 3)
+        if (controlTab != 3) {
+            mouseState.grabbedNodeId = null
+            mouseState.showContextMenu = false
+        }
+    }
     var showSaveDialog by remember { mutableStateOf(false) }
     var saveName by remember(blueprint.name) { mutableStateOf(blueprint.name) }
 
@@ -374,7 +382,8 @@ fun ObsidianOsBuilderScreen(
                                     color = if (isSelected) Color(0xFFF5F5F7) else Color.Transparent,
                                     shape = RoundedCornerShape(10.dp)
                                 )
-                                .pointerInput(node.id, node.locked, blueprint.gridSnapStep) {
+                                .pointerInput(node.id, node.locked, blueprint.gridSnapStep, mouseState.isMouseModeEnabled) {
+                                    if (mouseState.isMouseModeEnabled) return@pointerInput
                                     detectDragGestures(
                                         onDragStart = { selectedNodeId = node.id },
                                         onDrag = { change, dragAmount ->
@@ -430,23 +439,42 @@ fun ObsidianOsBuilderScreen(
                         }
                     }
                 }
+
+                // Vector Crosshair Cursor Overlay (Mouse Mode)
+                if (mouseState.isMouseModeEnabled) {
+                    val cx = mouseState.cursorX * widthPx
+                    val cy = mouseState.cursorY * heightPx
+                    Canvas(modifier = Modifier.fillMaxSize().zIndex(99f)) {
+                        val arm = 7.dp.toPx()
+                        drawLine(Color.Black, Offset(cx - arm, cy), Offset(cx + arm, cy), 3.dp.toPx())
+                        drawLine(Color.Black, Offset(cx, cy - arm), Offset(cx, cy + arm), 3.dp.toPx())
+                        drawLine(Color.White, Offset(cx - arm, cy), Offset(cx + arm, cy), 1.2.dp.toPx())
+                        drawLine(Color.White, Offset(cx, cy - arm), Offset(cx, cy + arm), 1.2.dp.toPx())
+                        val dotColor = when {
+                            mouseState.grabbedNodeId != null -> Color(0xFF64D2FF)
+                            mouseState.hoveredNodeId != null -> Color(0xFFF5F5F7)
+                            else -> Color.White
+                        }
+                        drawCircle(dotColor, radius = 3.dp.toPx(), center = Offset(cx, cy))
+                    }
+                }
             }
         }
 
-        // 5. Bottom Precision Console (216.dp)
+        // 5. Bottom Precision Console (232.dp)
         HorizontalDivider(thickness = 0.5.dp, color = Color(0xFF26262C))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(216.dp)
+                .height(232.dp)
                 .background(Color(0xFF0B0B0E))
                 .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().height(34.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                listOf("MODULES", "GEAR / ALIGN", "MY OS").forEachIndexed { idx, label ->
+                listOf("TEMPLATES", "MODULES", "LEVERS", "MOUSE", "MY OS").forEachIndexed { idx, label ->
                     val sel = controlTab == idx
                     Box(
                         modifier = Modifier
@@ -460,8 +488,9 @@ fun ObsidianOsBuilderScreen(
                         Text(
                             text = label,
                             color = if (sel) Color(0xFF050505) else Color(0xFFAEAEB2),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
                         )
                     }
                 }
@@ -470,6 +499,59 @@ fun ObsidianOsBuilderScreen(
 
             when (controlTab) {
                 0 -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OsTemplateCatalog.TEMPLATES.filter { it.surface == activeSurface }.forEach { tpl ->
+                                Column(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color(0xFF141418))
+                                        .border(0.6.dp, Color(0xFF2C2C32), RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            activePage?.let {
+                                                CockpitSoundEngine.playApplyChime()
+                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                OsBlueprintStore.applyTemplateToPage(it.id, tpl.modules)
+                                                Toast.makeText(context, "Template Applied: ${tpl.name}", Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                                ) {
+                                    Text(tpl.name, color = Color(0xFFF5F5F7), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("${tpl.mood} • ${tpl.modules.size} widgets", color = Color(0xFF8E8E93), fontSize = 10.sp)
+                                }
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            OsTemplateCatalog.COMBO_BLOCKS.forEach { combo ->
+                                Text(
+                                    text = "+ ${combo.name}",
+                                    color = Color(0xFF64D2FF),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF141418))
+                                        .border(0.5.dp, Color(0xFF2C2C32), CircleShape)
+                                        .clickable {
+                                            activePage?.let {
+                                                CockpitSoundEngine.playGearShift()
+                                                OsBlueprintStore.addComboToPage(it.id, combo.modules)
+                                            }
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                1 -> {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         OsModuleType.entries.chunked(4).forEach { rowItems ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -494,33 +576,46 @@ fun ObsidianOsBuilderScreen(
                         }
                     }
                 }
-                1 -> {
+                2 -> {
                     if (selectedNode == null || activePage == null) {
-                        Text("Tap any module on the canvas to adjust X/Y, scale, layer, or lock.", color = Color(0xFF8E8E93), fontSize = 12.sp)
+                        Text("Tap any module on the canvas to use X/Y Levers, Scale Throttle & Joystick.", color = Color(0xFF8E8E93), fontSize = 12.sp)
                     } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                                Text(selectedNode.type.label, color = Color(0xFFF5F5F7), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                HorizontalAxisLever(
+                                    label = "X-AXIS",
+                                    value = selectedNode.slotX,
+                                    readout = "${(selectedNode.slotX * 100).roundToInt()}%",
+                                    enabled = !selectedNode.locked,
+                                    onValueChange = { nx ->
+                                        val sx = OsBlueprintStore.snap(nx, blueprint.gridSnapStep)
+                                        if (sx != selectedNode.slotX) {
+                                            CockpitSoundEngine.playGridTick()
+                                            OsBlueprintStore.updateNode(activePage.id, selectedNode.copy(slotX = sx))
+                                        }
+                                    }
+                                )
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(
                                         text = if (selectedNode.locked) "Unlock" else "Lock",
                                         color = Color(0xFFF5F5F7),
-                                        fontSize = 11.sp,
+                                        fontSize = 10.sp,
                                         modifier = Modifier.clip(CircleShape).background(Color(0xFF1E1E24)).clickable {
-                                            val newLocked = !selectedNode.locked
-                                            CockpitSoundEngine.playLeverToggle(newLocked)
-                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            CockpitSoundEngine.playLeverToggle(!selectedNode.locked)
                                             OsBlueprintStore.toggleLock(activePage.id, selectedNode.id)
                                         }.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                     Text(
                                         text = "Delete",
                                         color = Color(0xFFFF453A),
-                                        fontSize = 11.sp,
+                                        fontSize = 10.sp,
                                         modifier = Modifier.clip(CircleShape).background(Color(0xFF1E1E24)).clickable {
                                             val nid = selectedNode.id
                                             CockpitSoundEngine.playDustWhoosh()
-                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                             nodeDissolve.trigger {
                                                 OsBlueprintStore.removeModule(activePage.id, nid)
                                                 selectedNodeId = null
@@ -529,58 +624,126 @@ fun ObsidianOsBuilderScreen(
                                     )
                                 }
                             }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                listOf("-5% X" to (-0.05f to 0f), "+5% X" to (0.05f to 0f), "-5% Y" to (0f to -0.05f), "+5% Y" to (0f to 0.05f)).forEach { (lbl, delta) ->
-                                    Box(
-                                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF18181D)).clickable {
-                                            CockpitSoundEngine.playGearShift()
-                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            OsBlueprintStore.updateNode(
-                                                activePage.id,
-                                                selectedNode.copy(
-                                                    slotX = (selectedNode.slotX + delta.first).coerceIn(0.08f, 0.92f),
-                                                    slotY = (selectedNode.slotY + delta.second).coerceIn(0.05f, 0.95f)
-                                                )
-                                            )
-                                        }.padding(vertical = 6.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) { Text(lbl, color = Color(0xFFF5F5F7), fontSize = 11.sp) }
+                            VerticalAxisLever(
+                                label = "Y",
+                                value = selectedNode.slotY,
+                                valueRange = 0.07f..0.93f,
+                                readout = "${(selectedNode.slotY * 100).roundToInt()}%",
+                                enabled = !selectedNode.locked,
+                                onValueChange = { ny ->
+                                    val sy = OsBlueprintStore.snap(ny, blueprint.gridSnapStep)
+                                    if (sy != selectedNode.slotY) {
+                                        CockpitSoundEngine.playGridTick()
+                                        OsBlueprintStore.updateNode(activePage.id, selectedNode.copy(slotY = sy))
+                                    }
                                 }
+                            )
+                            VerticalAxisLever(
+                                label = "SCALE",
+                                value = selectedNode.scale,
+                                valueRange = 0.70f..1.35f,
+                                readout = "${String.format("%.2f", selectedNode.scale)}x",
+                                enabled = !selectedNode.locked,
+                                onValueChange = { ns ->
+                                    OsBlueprintStore.updateNode(activePage.id, selectedNode.copy(scale = ns.coerceIn(0.70f, 1.35f)))
+                                }
+                            )
+                            CockpitJoystick(
+                                enabled = !selectedNode.locked,
+                                onStep = { dx, dy ->
+                                    OsBlueprintStore.updateNode(
+                                        activePage.id,
+                                        selectedNode.copy(
+                                            slotX = (selectedNode.slotX + dx).coerceIn(0.08f, 0.92f),
+                                            slotY = (selectedNode.slotY + dy).coerceIn(0.05f, 0.95f)
+                                        )
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+                3 -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth().height(34.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(CircleShape)
+                                    .background(if (mouseState.grabbedNodeId != null) Color(0xFF64D2FF) else Color(0xFF18181D))
+                                    .clickable {
+                                        val grabbed = mouseState.toggleGrab(activePage?.modules ?: emptyList())
+                                        CockpitSoundEngine.playLeverToggle(grabbed)
+                                        if (grabbed) selectedNodeId = mouseState.grabbedNodeId
+                                    }
+                                    .padding(vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (mouseState.grabbedNodeId != null) "DROP" else "GRAB",
+                                    color = if (mouseState.grabbedNodeId != null) Color(0xFF050505) else Color(0xFFF5F5F7),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Box(
-                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF18181D)).clickable {
-                                        CockpitSoundEngine.playGearShift()
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        OsBlueprintStore.updateNode(activePage.id, selectedNode.copy(scale = (selectedNode.scale - 0.05f).coerceIn(0.70f, 1.35f)))
-                                    }.padding(vertical = 6.dp),
-                                    contentAlignment = Alignment.Center
-                                ) { Text("Scale -", color = Color(0xFFF5F5F7), fontSize = 11.sp) }
-                                Box(
-                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF18181D)).clickable {
-                                        CockpitSoundEngine.playGearShift()
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        OsBlueprintStore.updateNode(activePage.id, selectedNode.copy(scale = (selectedNode.scale + 0.05f).coerceIn(0.70f, 1.35f)))
-                                    }.padding(vertical = 6.dp),
-                                    contentAlignment = Alignment.Center
-                                ) { Text("Scale +", color = Color(0xFFF5F5F7), fontSize = 11.sp) }
-                                Box(
-                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF18181D)).clickable {
-                                        CockpitSoundEngine.playGearShift()
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        OsBlueprintStore.sendBackward(activePage.id, selectedNode.id)
-                                    }.padding(vertical = 6.dp),
-                                    contentAlignment = Alignment.Center
-                                ) { Text("Back", color = Color(0xFFF5F5F7), fontSize = 11.sp) }
-                                Box(
-                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF18181D)).clickable {
-                                        CockpitSoundEngine.playGearShift()
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        OsBlueprintStore.bringForward(activePage.id, selectedNode.id)
-                                    }.padding(vertical = 6.dp),
-                                    contentAlignment = Alignment.Center
-                                ) { Text("Front", color = Color(0xFFF5F5F7), fontSize = 11.sp) }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF18181D))
+                                    .clickable {
+                                        val next = when (mouseState.sensitivity) {
+                                            0.8f -> 1.35f
+                                            1.35f -> 2.0f
+                                            else -> 0.8f
+                                        }
+                                        mouseState.sensitivity = next
+                                    }
+                                    .padding(vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("${mouseState.sensitivity}x SPD", color = Color(0xFFF5F5F7), fontSize = 11.sp)
                             }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(130.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color(0xFF121216))
+                                .border(0.8.dp, Color(0xFF2C2C34), RoundedCornerShape(14.dp))
+                                .pointerInput(activePage?.id, blueprint.gridSnapStep) {
+                                    detectDragGestures { change, dragAmount ->
+                                        change.consume()
+                                        val nodes = activePage?.modules ?: emptyList()
+                                        mouseState.moveByDelta(
+                                            dxNorm = dragAmount.x / size.width.toFloat().coerceAtLeast(1f),
+                                            dyNorm = dragAmount.y / size.height.toFloat().coerceAtLeast(1f),
+                                            nodes = nodes,
+                                            gridSnapStep = blueprint.gridSnapStep
+                                        ) { nodeId, nx, ny, detent, centered ->
+                                            if (centered) CockpitSoundEngine.playCenterSnap()
+                                            else if (detent) CockpitSoundEngine.playGridTick()
+                                            activePage?.let { pg ->
+                                                pg.modules.firstOrNull { it.id == nodeId }?.let { n ->
+                                                    OsBlueprintStore.updateNode(pg.id, n.copy(slotX = nx, slotY = ny))
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                .clickable {
+                                    val grabbed = mouseState.toggleGrab(activePage?.modules ?: emptyList())
+                                    CockpitSoundEngine.playLeverToggle(grabbed)
+                                    if (grabbed) selectedNodeId = mouseState.grabbedNodeId
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "OLED PRECISION TRACKPAD\nSlide to move cursor • Tap to Grab/Drop",
+                                color = Color(0xFF6E6E73),
+                                fontSize = 11.sp
+                            )
                         }
                     }
                 }

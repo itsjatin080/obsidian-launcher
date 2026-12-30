@@ -377,6 +377,32 @@ object OsBlueprintStore {
         }
     }
 
+    fun applyTemplateToPage(pageId: String, modules: List<OsModuleNode>) {
+        mutate { bp ->
+            val stamped = modules.mapIndexed { idx, m ->
+                m.copy(id = "tpl_${System.currentTimeMillis()}_${idx}_${m.type.name}")
+            }
+            bp.copy(
+                pages = bp.pages.map { p ->
+                    if (p.id == pageId) p.copy(modules = stamped) else p
+                }
+            )
+        }
+    }
+
+    fun addComboToPage(pageId: String, modules: List<OsModuleNode>) {
+        mutate { bp ->
+            val stamped = modules.mapIndexed { idx, m ->
+                m.copy(id = "cmb_${System.currentTimeMillis()}_${idx}_${m.type.name}")
+            }
+            bp.copy(
+                pages = bp.pages.map { p ->
+                    if (p.id == pageId) p.copy(modules = p.modules + stamped) else p
+                }
+            )
+        }
+    }
+
     fun removeModule(pageId: String, nodeId: String) {
         mutate { bp ->
             bp.copy(
