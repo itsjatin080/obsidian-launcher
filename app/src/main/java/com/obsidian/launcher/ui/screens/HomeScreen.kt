@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -58,6 +60,8 @@ import com.obsidian.launcher.clock.CustomClockRenderer
 import com.obsidian.launcher.colors.ColorSettingsStore
 import com.obsidian.launcher.compass.CompassPresetStore
 import com.obsidian.launcher.compass.CompassRenderer
+import com.obsidian.launcher.packs.ui.ClockZone
+import com.obsidian.launcher.packs.ui.UiLayoutPackStore
 import com.obsidian.launcher.fonts.FontSettingsStore
 import com.obsidian.launcher.layout.LayoutCanvasRenderer
 import com.obsidian.launcher.layout.LayoutPresetStore
@@ -93,6 +97,7 @@ fun HomeScreen(
     val activeWallpaperBitmap by WallpaperPresetStore.activeWallpaperBitmap.collectAsState()
     val activeHomeClockId by ClockPresetStore.activeHomeClockId.collectAsState()
     val activeLayoutId by LayoutPresetStore.activeLayoutId.collectAsState()
+    val uiPackLayout by UiLayoutPackStore.activeLayout.collectAsState()
     val activeLayout = remember(activeLayoutId, configRevision) {
         (LayoutTemplates.ALL + LayoutPresetStore.customLayouts.value).firstOrNull { it.id == activeLayoutId }
     }
@@ -192,6 +197,13 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize()
             )
         }
+        if (uiPackLayout.wallpaperDim > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = (uiPackLayout.wallpaperDim * 0.45f).coerceIn(0f, 0.55f)))
+            )
+        }
 
         // Screen 06: Dynamic Island (auto-collapses when empty)
         DynamicIslandPill(
@@ -206,7 +218,7 @@ fun HomeScreen(
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 8.dp),
+                .padding(bottom = 68.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (todayHoliday != null) {
@@ -238,9 +250,25 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize()
             )
         } else {
+            val clockAlign = when (uiPackLayout.clockPosition) {
+                ClockZone.TOP_CENTER -> Alignment.TopCenter
+                ClockZone.TOP_LEFT -> Alignment.TopStart
+                ClockZone.CENTER_STACK -> Alignment.Center
+                ClockZone.BOTTOM_LEFT -> Alignment.BottomStart
+            }
+            val clockTopPad = if (uiPackLayout.clockPosition == ClockZone.TOP_CENTER || uiPackLayout.clockPosition == ClockZone.TOP_LEFT) 72.dp else 0.dp
+            val clockBottomPad = if (uiPackLayout.clockPosition == ClockZone.BOTTOM_LEFT) 128.dp else 0.dp
             Column(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier
+                    .align(clockAlign)
+                    .padding(top = clockTopPad, bottom = clockBottomPad)
+                    .graphicsLayer {
+                        val sc = uiPackLayout.clockScale.coerceIn(0.75f, 1.45f)
+                        scaleX = sc
+                        scaleY = sc
+                    },
+                horizontalAlignment = if (uiPackLayout.clockPosition == ClockZone.TOP_LEFT || uiPackLayout.clockPosition == ClockZone.BOTTOM_LEFT)
+                    Alignment.Start else Alignment.CenterHorizontally
             ) {
                 CustomClockRenderer(spec = activeClock, batteryPct = batteryPct)
             }
@@ -258,7 +286,8 @@ fun HomeScreen(
                 modifier = Modifier
                     .height(48.dp)
                     .width(if (mediaState.isActive) 118.dp else 92.dp),
-                shape = CircleShape,
+                shape = RoundedCornerShape(uiPackLayout.cornerRadiusDp.coerceIn(10, 32).dp),
+                alpha = uiPackLayout.glassAlpha.coerceIn(0.35f, 0.92f),
                 onClick = onMediaClick
             ) {
                 Row(
@@ -292,7 +321,8 @@ fun HomeScreen(
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp),
-                shape = CircleShape,
+                shape = RoundedCornerShape(uiPackLayout.cornerRadiusDp.coerceIn(10, 32).dp),
+                alpha = uiPackLayout.glassAlpha.coerceIn(0.35f, 0.92f),
                 onClick = onSearchClick
             ) {
                 Row(

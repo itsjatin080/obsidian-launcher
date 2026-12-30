@@ -121,7 +121,7 @@ fun AppsDrawerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ObsidianColors.PitchBlack.copy(alpha = 0.96f))
+            .background(ObsidianColors.PitchBlack.copy(alpha = 0.99f))
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {

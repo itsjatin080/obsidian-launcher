@@ -121,7 +121,7 @@ fun ControlCenterOverlay(
                 scaleX = sVal
                 scaleY = sVal
             }
-            .background(ObsidianColors.PitchBlack.copy(alpha = 0.94f))
+            .background(ObsidianColors.PitchBlack.copy(alpha = 0.985f))
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 22.dp, vertical = 18.dp),
