@@ -97,18 +97,55 @@ class ObsidianNotificationListenerService : NotificationListenerService() {
     }
 
     private fun syncLegacyNotificationRepo() {
+        val browserPkgs = setOf(
+            "com.android.chrome",
+            "org.mozilla.firefox",
+            "com.brave.browser",
+            "com.microsoft.emmx",
+            "com.sec.android.app.sbrowser",
+            "com.opera.browser"
+        )
+        val socialPkgs = setOf(
+            "com.instagram.android",
+            "com.facebook.katana",
+            "com.facebook.orca",
+            "com.twitter.android",
+            "com.google.android.youtube",
+            "com.reddit.frontpage",
+            "com.snapchat.android"
+        )
+        val sysMap = runCatching { activeNotifications?.associateBy { it.key } }.getOrNull().orEmpty()
         val items = _activeNotifications.value
             .filterNot { NotificationFilterRepository.isQuiet(it.packageName) }
             .map { n ->
+                val sbn = sysMap[n.key]
+                val notif = sbn?.notification
+                val extras = notif?.extras
+                val isGroup = extras?.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false) == true ||
+                    !extras?.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE).isNullOrBlank()
+                val badgeType = when {
+                    notif?.category == Notification.CATEGORY_CALL -> com.obsidian.launcher.services.NotificationBadgeType.CALL
+                    isGroup -> com.obsidian.launcher.services.NotificationBadgeType.GROUP
+                    notif?.category == Notification.CATEGORY_MESSAGE -> com.obsidian.launcher.services.NotificationBadgeType.MESSAGE
+                    n.packageName in browserPkgs ||
+                        (notif?.category == Notification.CATEGORY_STATUS && n.packageName.contains("browser")) ->
+                        com.obsidian.launcher.services.NotificationBadgeType.GLOBE
+                    n.packageName in socialPkgs -> com.obsidian.launcher.services.NotificationBadgeType.SOCIAL
+                    else -> com.obsidian.launcher.services.NotificationBadgeType.APP
+                }
+                val appIcon = runCatching { packageManager.getApplicationIcon(n.packageName) }.getOrNull()
                 ActiveNotificationItem(
                     key = n.key,
                     packageName = n.packageName,
                     title = n.title,
                     text = n.text,
-                    icon = null,
+                    icon = appIcon,
                     contentIntent = n.contentIntent,
                     replyAction = n.replyAction,
-                    remoteInput = n.remoteInput
+                    remoteInput = n.remoteInput,
+                    isGroup = isGroup,
+                    category = badgeType,
+                    postTimeMs = n.timestamp
                 )
             }
         NotificationRepository.updateList(items)

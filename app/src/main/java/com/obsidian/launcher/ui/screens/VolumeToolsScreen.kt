@@ -93,6 +93,23 @@ fun VolumeToolsScreen(
                         onValueChange = { ObsidianSettingsRepository.setEdgeTriggerFraction(it) },
                         valueRange = 0.2f..0.9f
                     )
+
+                    val ftContext = androidx.compose.ui.platform.LocalContext.current
+                    val ftPrefs = remember { ftContext.getSharedPreferences("obsidian_edge_dock", android.content.Context.MODE_PRIVATE) }
+                    var floatingTaskbarOn by remember { mutableStateOf(ftPrefs.getBoolean("floating_taskbar_enabled", false)) }
+                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Floating Edge Taskbar (All Apps)", color = ObsidianColors.LuminousWhite, fontSize = 13.sp)
+                            Text("Live notifications & quick controls", color = ObsidianColors.HairlineSilver, fontSize = 11.sp)
+                        }
+                        ObsidianSwitch(
+                            checked = floatingTaskbarOn,
+                            onCheckedChange = { enabled ->
+                                floatingTaskbarOn = enabled
+                                ftPrefs.edit().putBoolean("floating_taskbar_enabled", enabled).apply()
+                            }
+                        )
+                    }
                 }
             }
 

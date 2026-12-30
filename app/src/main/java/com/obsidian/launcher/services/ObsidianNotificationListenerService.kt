@@ -12,6 +12,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+enum class NotificationBadgeType {
+    GROUP,
+    MESSAGE,
+    GLOBE,
+    SOCIAL,
+    CALL,
+    APP
+}
+
 @Immutable
 data class ActiveNotificationItem(
     val key: String,
@@ -21,17 +30,51 @@ data class ActiveNotificationItem(
     val icon: Drawable?,
     val contentIntent: PendingIntent?,
     val replyAction: Notification.Action?,
-    val remoteInput: RemoteInput?
+    val remoteInput: RemoteInput?,
+    val isGroup: Boolean = false,
+    val category: NotificationBadgeType = NotificationBadgeType.APP,
+    val postTimeMs: Long = System.currentTimeMillis()
+)
+
+data class AppNotifGroup(
+    val packageName: String,
+    val appIcon: Drawable?,
+    val count: Int,
+    val badgeType: NotificationBadgeType,
+    val latestTitle: String,
+    val latestText: String,
+    val latestTimeMs: Long,
+    val items: List<ActiveNotificationItem>
 )
 
 object NotificationRepository {
     private val _notifications = MutableStateFlow<List<ActiveNotificationItem>>(emptyList())
     val notifications: StateFlow<List<ActiveNotificationItem>> = _notifications.asStateFlow()
 
+    private val _groupedNotifications = MutableStateFlow<List<AppNotifGroup>>(emptyList())
+    val groupedNotifications: StateFlow<List<AppNotifGroup>> = _groupedNotifications.asStateFlow()
+
     internal var serviceInstance: ObsidianNotificationListenerService? = null
 
     fun updateList(items: List<ActiveNotificationItem>) {
         _notifications.value = items
+        _groupedNotifications.value = items
+            .groupBy { it.packageName }
+            .map { (pkg, list) ->
+                val sorted = list.sortedByDescending { it.postTimeMs }
+                val latest = sorted.first()
+                AppNotifGroup(
+                    packageName = pkg,
+                    appIcon = latest.icon,
+                    count = sorted.size,
+                    badgeType = latest.category,
+                    latestTitle = latest.title,
+                    latestText = latest.text,
+                    latestTimeMs = latest.postTimeMs,
+                    items = sorted
+                )
+            }
+            .sortedByDescending { it.latestTimeMs }
     }
 
     fun dismiss(key: String) {

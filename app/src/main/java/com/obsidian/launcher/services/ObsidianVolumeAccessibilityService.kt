@@ -103,6 +103,8 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
         }
     }
 
+    private var floatingTaskbar: FloatingEdgeTaskbarController? = null
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
@@ -118,6 +120,7 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
             addAction(Intent.ACTION_USER_PRESENT)
         }
         ContextCompat.registerReceiver(this, screenLockReceiver, filter, ContextCompat.RECEIVER_EXPORTED)
+        floatingTaskbar = FloatingEdgeTaskbarController(this).also { it.attach() }
 
         lifecycleOwner.lifecycleScope.launch {
             NotificationRepository.notifications.collect { list ->
@@ -190,6 +193,8 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
+        floatingTaskbar?.detach()
+        floatingTaskbar = null
         removeOverlay()
         removeIslandOverlay()
         hideAntiPeekShield()
@@ -200,6 +205,8 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         super.onDestroy()
+        floatingTaskbar?.detach()
+        floatingTaskbar = null
         runCatching { unregisterReceiver(screenLockReceiver) }
         removeOverlay()
         removeIslandOverlay()
@@ -208,6 +215,7 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
     }
 
     private fun emergencyKillAllOverlays() {
+        floatingTaskbar?.detach()
         removeOverlay()
         removeIslandOverlay()
         hideAntiPeekShield()
