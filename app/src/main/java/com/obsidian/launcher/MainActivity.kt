@@ -458,7 +458,12 @@ class MainActivity : FragmentActivity() {
                                 AnimatedContent(
                                     targetState = overlay,
                                     transitionSpec = {
-                                        ObsidianMotionEngine.overlayTransition(motionSettings, motionMode)
+                                        val effectiveOverlayMode = if (motionSettings.followAndroidReduceMotion) {
+                                            ObsidianMotionEngine.effectiveMode(this@MainActivity, motionSettings)
+                                        } else {
+                                            motionMode
+                                        }
+                                        ObsidianMotionEngine.overlayTransition(motionSettings, effectiveOverlayMode)
                                     },
                                     label = "overlayTransition"
                                 ) { currentOverlay ->

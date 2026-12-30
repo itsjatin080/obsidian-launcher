@@ -1,5 +1,7 @@
 package com.obsidian.launcher.motion
 
+import android.content.Context
+import android.provider.Settings
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -33,6 +35,26 @@ object ObsidianMotionEngine {
     fun scaledDuration(baseMs: Int, speedMultiplier: Float, isInstant: Boolean): Int {
         if (isInstant) return 0
         return (baseMs / speedMultiplier.coerceIn(0.5f, 2.0f)).roundToInt().coerceAtLeast(16)
+    }
+
+    fun isSystemReduceMotionEnabled(context: Context): Boolean {
+        val scale = try {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            )
+        } catch (_: Settings.SettingNotFoundException) {
+            1f
+        }
+        return scale == 0f
+    }
+
+    fun effectiveMode(context: Context, settings: MotionSettings): MotionMode {
+        if (settings.followAndroidReduceMotion && isSystemReduceMotionEnabled(context)) {
+            return MotionMode.OFF_INSTANT
+        }
+        return settings.masterMode
     }
 
     fun overlayTransition(settings: MotionSettings, effectiveMode: MotionMode): ContentTransform {

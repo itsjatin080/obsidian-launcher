@@ -7,6 +7,16 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -57,6 +67,10 @@ import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.apps.AppNavSettingsStore
 import com.obsidian.launcher.clock.ClockPresetStore
 import com.obsidian.launcher.clock.CustomClockRenderer
+import com.obsidian.launcher.motion.ApplyWallpaperAnim
+import com.obsidian.launcher.motion.ClockSwapAnim
+import com.obsidian.launcher.motion.MotionPresetStore
+import com.obsidian.launcher.motion.ObsidianMotionEngine
 import com.obsidian.launcher.colors.ColorSettingsStore
 import com.obsidian.launcher.compass.CompassPresetStore
 import com.obsidian.launcher.compass.CompassRenderer
@@ -107,6 +121,8 @@ fun HomeScreen(
     val glassSettings by GlassSettingsStore.settings.collectAsState()
     val activeClock = remember(activeHomeClockId, configRevision) { ClockPresetStore.getHomeClock() }
     val bgColor = remember(colorSettings.backgroundHex) { ColorSettingsStore.parseColor(colorSettings.backgroundHex, ObsidianColors.PitchBlack) }
+    val motionSettings by MotionPresetStore.settings.collectAsState()
+    val effectiveMotion = ObsidianMotionEngine.effectiveMode(LocalContext.current, motionSettings)
     val primaryTextColor = remember(colorSettings.primaryTextHex) {
         ColorSettingsStore.parseColor(colorSettings.primaryTextHex, ObsidianColors.LuminousWhite)
     }
@@ -189,13 +205,32 @@ fun HomeScreen(
             .navigationBarsPadding()
             .padding(horizontal = 24.dp, vertical = 20.dp)
     ) {
-        activeWallpaperBitmap?.let { bmp ->
-            Image(
-                bitmap = bmp,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+        AnimatedContent(
+            targetState = activeWallpaperBitmap,
+            transitionSpec = {
+                val dur = ObsidianMotionEngine.scaledDuration(
+                    280,
+                    motionSettings.speedMultiplier,
+                    effectiveMotion == com.obsidian.launcher.apps.MotionMode.OFF_INSTANT
+                )
+                when (motionSettings.applyWallpaper) {
+                    ApplyWallpaperAnim.INSTANT_APPLY -> fadeIn(snap()) togetherWith fadeOut(snap())
+                    ApplyWallpaperAnim.DIP_TO_BLACK -> fadeIn(tween(dur)) togetherWith fadeOut(tween(dur))
+                    ApplyWallpaperAnim.IRIS_CIRCLE_REVEAL -> (scaleIn(initialScale = 0.88f, animationSpec = tween(dur)) + fadeIn(tween(dur))) togetherWith fadeOut(tween(dur))
+                    ApplyWallpaperAnim.HORIZONTAL_WIPE -> (slideInHorizontally(tween(dur)) { it / 6 } + fadeIn(tween(dur))) togetherWith fadeOut(tween(dur))
+                    else -> fadeIn(tween(dur)) togetherWith fadeOut(tween(dur))
+                }
+            },
+            label = "wallpaperApply"
+        ) { bmp ->
+            if (bmp != null) {
+                Image(
+                    bitmap = bmp,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
         if (uiPackLayout.wallpaperDim > 0f) {
             Box(
@@ -270,7 +305,25 @@ fun HomeScreen(
                 horizontalAlignment = if (uiPackLayout.clockPosition == ClockZone.TOP_LEFT || uiPackLayout.clockPosition == ClockZone.BOTTOM_LEFT)
                     Alignment.Start else Alignment.CenterHorizontally
             ) {
-                CustomClockRenderer(spec = activeClock, batteryPct = batteryPct)
+                AnimatedContent(
+                    targetState = activeClock.id,
+                    transitionSpec = {
+                        val dur = ObsidianMotionEngine.scaledDuration(
+                            220,
+                            motionSettings.speedMultiplier,
+                            effectiveMotion == com.obsidian.launcher.apps.MotionMode.OFF_INSTANT
+                        )
+                        when (motionSettings.clockSwap) {
+                            ClockSwapAnim.STATIC_CRISP -> fadeIn(snap()) togetherWith fadeOut(snap())
+                            ClockSwapAnim.ODOMETER_ROLL -> (slideInVertically(tween(dur)) { it / 3 } + fadeIn(tween(dur))) togetherWith (slideOutVertically(tween(dur)) { -it / 3 } + fadeOut(tween(dur)))
+                            ClockSwapAnim.FLIP_3D_FOLD, ClockSwapAnim.BREATH_PULSE -> (scaleIn(initialScale = 0.92f, animationSpec = tween(dur)) + fadeIn(tween(dur))) togetherWith fadeOut(tween(dur))
+                            else -> fadeIn(tween(dur)) togetherWith fadeOut(tween(dur))
+                        }
+                    },
+                    label = "clockSwap"
+                ) { _ ->
+                    CustomClockRenderer(spec = activeClock, batteryPct = batteryPct)
+                }
             }
         }
 

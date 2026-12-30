@@ -61,6 +61,7 @@ class LauncherLockActivity : FragmentActivity() {
         val bioEnabled = LauncherLockStore.isBiometricEnabled(this)
 
         setContent {
+            window?.decorView?.rootView?.filterTouchesWhenObscured = true
             var mode by remember { mutableStateOf(LockMode.VERIFY_PIN) }
             var pinInput by remember { mutableStateOf("") }
             var firstNewPin by remember { mutableStateOf("") }

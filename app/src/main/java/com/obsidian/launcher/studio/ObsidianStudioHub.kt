@@ -101,6 +101,8 @@ fun ObsidianStudioHub(
                                 SettingsNavRow(Icons.Rounded.Wallpaper, "Wallpapers", "OLED and photo wallpapers") { route = StudioRoute.Wallpapers }
                                 SettingsHairlineDivider()
                                 SettingsNavRow(Icons.Rounded.Palette, "Colors & Fonts", "Palettes, typography and 60 themes") { route = StudioRoute.Colors }
+                                SettingsHairlineDivider()
+                                SettingsNavRow(Icons.Rounded.FontDownload, "Fonts", "10 fonts and spacing") { route = StudioRoute.Fonts }
                             }
 
                             SettingsSectionHeader("Motion & Sound")
@@ -119,7 +121,9 @@ fun ObsidianStudioHub(
 
                             SettingsSectionHeader("System")
                             SettingsGroupCard {
-                                SettingsNavRow(Icons.Rounded.Explore, "Compass & Welcome", "Dial style and greeting") { route = StudioRoute.Compass }
+                                SettingsNavRow(Icons.Rounded.Explore, "Compass", "Dial style and needle") { route = StudioRoute.Compass }
+                                SettingsHairlineDivider()
+                                SettingsNavRow(Icons.Rounded.WavingHand, "Welcome Greeting", "Startup message and style") { route = StudioRoute.Welcome }
                                 SettingsHairlineDivider()
                                 SettingsNavRow(Icons.Rounded.Settings, "System & Diagnostics", "Permissions, Link and reset") { route = StudioRoute.SystemDiag }
                             }
