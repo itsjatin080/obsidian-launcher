@@ -43,6 +43,10 @@ import com.obsidian.launcher.services.AppEntry
 import com.obsidian.launcher.ui.components.ObsidianPillChip
 import com.obsidian.launcher.ui.components.ObsidianScreenScaffold
 import com.obsidian.launcher.ui.components.ObsidianSectionCard
+import com.obsidian.launcher.ui.components.SettingsGroupCard
+import com.obsidian.launcher.ui.components.SettingsHairlineDivider
+import com.obsidian.launcher.ui.components.SettingsNavRow
+import com.obsidian.launcher.ui.components.SettingsSectionHeader
 import com.obsidian.launcher.ui.screens.SystemDiagnosticsHubScreen
 import com.obsidian.launcher.ui.screens.VolumeToolsScreen
 import com.obsidian.launcher.wallpaper.WallpaperStudioScreen
@@ -62,9 +66,8 @@ fun ObsidianStudioHub(
     when (route) {
         StudioRoute.Hub -> {
             ObsidianScreenScaffold(
-                title = "Obsidian Studio",
-                onClose = onDismiss,
-                statusPill = "v3.0"
+                title = "Settings",
+                onClose = onDismiss
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     Row(
@@ -73,7 +76,7 @@ fun ObsidianStudioHub(
                             .padding(horizontal = 16.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        ObsidianPillChip("Templates & Customize", hubTab == 0, { hubTab = 0 }, modifier = Modifier.weight(1f))
+                        ObsidianPillChip("Settings", hubTab == 0, { hubTab = 0 }, modifier = Modifier.weight(1f))
                         ObsidianPillChip("Drag & Drop Builder", hubTab == 1, { hubTab = 1 }, modifier = Modifier.weight(1f))
                     }
 
@@ -84,21 +87,41 @@ fun ObsidianStudioHub(
                             modifier = Modifier
                                 .weight(1f)
                                 .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                .padding(bottom = 24.dp)
                         ) {
-                    ObsidianSectionCard(Icons.Rounded.AutoAwesome, "Full Setup Studio", "20 Bundles • 10-Block Drag Canvas", { route = StudioRoute.FullSetup })
-                    ObsidianSectionCard(Icons.Rounded.Schedule, "Clock Studio", "32 Templates • Drag Builder", { route = StudioRoute.Clocks })
-                    ObsidianSectionCard(Icons.Rounded.Wallpaper, "Wallpaper Studio", "32 Procedural OLED • Layers • Photo", { route = StudioRoute.Wallpapers })
-                    ObsidianSectionCard(Icons.Rounded.Apps, "Apps & Drawer Studio", "12 Templates • Icons • No-Slide", { route = StudioRoute.Apps })
-                    ObsidianSectionCard(Icons.Rounded.Animation, "Motion & Animation Shop", "6 Packs • 48 Animations • Physics", { route = StudioRoute.Animations })
-                    ObsidianSectionCard(Icons.Rounded.FontDownload, "Fonts Studio", "10 Fonts • Per-Slot • Zero Cursive", { route = StudioRoute.Fonts })
-                    ObsidianSectionCard(Icons.Rounded.Palette, "Colors A–Z Studio", "18 Palettes • Wheel • 60+ A–Z", { route = StudioRoute.Colors })
-                    ObsidianSectionCard(Icons.Rounded.Notifications, "Notifications Studio", "Styles • Privacy • Digest • Rules", { route = StudioRoute.Notifications })
-                    ObsidianSectionCard(Icons.Rounded.Explore, "Compass Studio", "Hardware Micro Dial • 8 Templates", { route = StudioRoute.Compass })
-                    ObsidianSectionCard(Icons.Rounded.WavingHand, "Welcome Greeting", "Once-Only • 6 Fonts • 5 Animations", { route = StudioRoute.Welcome })
-                    ObsidianSectionCard(Icons.Rounded.Tune, "Volume & Tools", "Dial Side • Edge Slider • Focus", { route = StudioRoute.VolumeTools })
-                    ObsidianSectionCard(Icons.Rounded.Settings, "System & Diagnostics", "Accessibility • Link P2P • Reset", { route = StudioRoute.SystemDiag })
+                            SettingsSectionHeader("Personalize")
+                            SettingsGroupCard {
+                                SettingsNavRow(Icons.Rounded.AutoAwesome, "Home Layout", "Grid, icons and builder") { route = StudioRoute.FullSetup }
+                                SettingsHairlineDivider()
+                                SettingsNavRow(Icons.Rounded.Apps, "Apps & Drawer", "Icons, folders and 105 layouts") { route = StudioRoute.Apps }
+                                SettingsHairlineDivider()
+                                SettingsNavRow(Icons.Rounded.Schedule, "Clocks", "32 clock templates") { route = StudioRoute.Clocks }
+                                SettingsHairlineDivider()
+                                SettingsNavRow(Icons.Rounded.Wallpaper, "Wallpapers", "OLED and photo wallpapers") { route = StudioRoute.Wallpapers }
+                                SettingsHairlineDivider()
+                                SettingsNavRow(Icons.Rounded.Palette, "Colors & Fonts", "Palettes, typography and 60 themes") { route = StudioRoute.Colors }
+                            }
+
+                            SettingsSectionHeader("Motion & Sound")
+                            SettingsGroupCard {
+                                SettingsNavRow(Icons.Rounded.Animation, "Animations", "Speeds, physics and 108 presets") { route = StudioRoute.Animations }
+                                SettingsHairlineDivider()
+                                SettingsNavRow(Icons.Rounded.Notifications, "Notifications", "Dynamic Island and rules") { route = StudioRoute.Notifications }
+                                SettingsHairlineDivider()
+                                SettingsNavRow(Icons.Rounded.Tune, "Volume & Dock", "Bar styles and edge shortcuts") { route = StudioRoute.VolumeTools }
+                            }
+
+                            SettingsSectionHeader("Security & Privacy")
+                            SettingsGroupCard {
+                                SettingsNavRow(Icons.Rounded.Settings, "Security", "Lock, vault and privacy") { route = StudioRoute.Security }
+                            }
+
+                            SettingsSectionHeader("System")
+                            SettingsGroupCard {
+                                SettingsNavRow(Icons.Rounded.Explore, "Compass & Welcome", "Dial style and greeting") { route = StudioRoute.Compass }
+                                SettingsHairlineDivider()
+                                SettingsNavRow(Icons.Rounded.Settings, "System & Diagnostics", "Permissions, Link and reset") { route = StudioRoute.SystemDiag }
+                            }
                         }
                     }
                 }
@@ -128,5 +151,10 @@ fun ObsidianStudioHub(
         StudioRoute.MotionVault108 -> MotionPackPickerScreen(onBack = { route = StudioRoute.Animations })
         StudioRoute.UiLayouts105 -> UiLayoutPickerScreen(onBack = { route = StudioRoute.Apps })
         StudioRoute.ColorFontMix60 -> ColorFontThemePickerScreen(onBack = { route = StudioRoute.Colors })
+        StudioRoute.Security -> SecurityHubScreen(
+            onOpenNotifications = { route = StudioRoute.Notifications },
+            onOpenSystemDiag = { route = StudioRoute.SystemDiag },
+            onBack = { route = StudioRoute.Hub }
+        )
     }
 }
