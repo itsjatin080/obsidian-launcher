@@ -261,7 +261,7 @@ object OsBlueprintStore {
         val sp = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs = sp
         val loaded = OsSurfaceType.entries.associateWith { surf ->
-            val raw = sp.getString("active_${surf.name}", null)
+            val raw = sp.getString("active_${surf.name}_v2", null)
             (raw?.let { OsBlueprint.fromJson(it, surf) }) ?: OsBlueprint.factoryDefault(surf)
         }
         _surfaceBlueprints.value = loaded
@@ -490,7 +490,7 @@ object OsBlueprintStore {
         init(context)
         val surf = _activeSurface.value
         val bp = _activeBlueprint.value
-        prefs?.edit()?.putString("active_${surf.name}", bp.toJson().toString())?.apply()
+        prefs?.edit()?.putString("active_${surf.name}_v2", bp.toJson().toString())?.apply()
         ObsidianStateBus.bumpRevision("OS Applied ✓")
     }
 

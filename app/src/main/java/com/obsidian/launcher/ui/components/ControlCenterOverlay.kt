@@ -325,15 +325,7 @@ fun ControlCenterOverlay(
                     tint = ObsidianColors.LuminousWhite,
                     modifier = Modifier.size(20.dp)
                 )
-                val ccDockPrefs = remember { context.getSharedPreferences("obsidian_edge_dock", Context.MODE_PRIVATE) }
-                val activeLeverStyle = remember {
-                    runCatching {
-                        com.obsidian.launcher.volume.TransportLeverStyle.valueOf(
-                            ccDockPrefs.getString("transport_lever_style", com.obsidian.launcher.volume.TransportLeverStyle.STUDIO_FADER.name)
-                                ?: com.obsidian.launcher.volume.TransportLeverStyle.STUDIO_FADER.name
-                        )
-                    }.getOrDefault(com.obsidian.launcher.volume.TransportLeverStyle.STUDIO_FADER)
-                }
+                val activeLeverStyle by VolumeSyncRepository.activeLeverStyle.collectAsState()
                 val ccHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                 LaunchedEffect(Unit) {
                     VolumeSyncRepository.init(context)

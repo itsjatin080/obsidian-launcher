@@ -496,17 +496,7 @@ private fun AestheticVolumeBar(
 ) {
     val context = LocalContext.current
     val musicPercent by com.obsidian.launcher.services.VolumeSyncRepository.musicPercent.collectAsState()
-    val dockPrefs = remember {
-        context.getSharedPreferences("obsidian_edge_dock", android.content.Context.MODE_PRIVATE)
-    }
-    val leverStyle = remember {
-        runCatching {
-            com.obsidian.launcher.volume.TransportLeverStyle.valueOf(
-                dockPrefs.getString("transport_lever_style", com.obsidian.launcher.volume.TransportLeverStyle.JET_THROTTLE.name)
-                    ?: com.obsidian.launcher.volume.TransportLeverStyle.JET_THROTTLE.name
-            )
-        }.getOrDefault(com.obsidian.launcher.volume.TransportLeverStyle.JET_THROTTLE)
-    }
+    val leverStyle by com.obsidian.launcher.services.VolumeSyncRepository.activeLeverStyle.collectAsState()
     LaunchedEffect(Unit) {
         com.obsidian.launcher.services.VolumeSyncRepository.init(context)
         com.obsidian.launcher.volume.TransportSoundEngine.init(context)

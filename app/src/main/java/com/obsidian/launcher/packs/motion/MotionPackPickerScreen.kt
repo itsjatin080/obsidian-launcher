@@ -138,40 +138,82 @@ fun MotionPackPickerScreen(onBack: () -> Unit = {}) {
                     .clickable { demoTrigger++ }
                     .padding(horizontal = 10.dp, vertical = 5.dp)
             )
-            Row(
+            Column(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    "16:57",
-                    color = Color(0xFFF5F5F7),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Light,
-                    modifier = Modifier.graphicsLayer {
-                        alpha = 0.35f + 0.65f * p
-                        translationY = (1f - p) * 14f
+                    "Applied to: Home • Drawer • Cards • Settings",
+                    color = Color(0xFF64D2FF),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF141418))
+                            .padding(horizontal = 8.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            "1. Home Swipe",
+                            color = Color(0xFFF5F5F7),
+                            fontSize = 10.sp,
+                            modifier = Modifier.graphicsLayer { translationX = (1f - p) * 18f }
+                        )
                     }
-                )
-                Box(
-                    modifier = Modifier
-                        .size(width = (36 + 44 * p).dp, height = 22.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF1E1E24))
-                        .border(0.6.dp, Color(0xFFF5F5F7), CircleShape)
-                )
-                Box(
-                    modifier = Modifier
-                        .graphicsLayer {
-                            val sVal = 0.84f + 0.16f * p
-                            scaleX = sVal
-                            scaleY = sVal
-                        }
-                        .clip(CircleShape)
-                        .background(Color(0xFFF5F5F7))
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
-                ) {
-                    Text("Btn", color = Color(0xFF050505), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF141418))
+                            .padding(horizontal = 8.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            "2. App Drawer",
+                            color = Color(0xFFF5F5F7),
+                            fontSize = 10.sp,
+                            modifier = Modifier.graphicsLayer { translationY = (1f - p) * 12f }
+                        )
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF141418))
+                            .padding(horizontal = 8.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            "3. Card Tap",
+                            color = Color(0xFFF5F5F7),
+                            fontSize = 10.sp,
+                            modifier = Modifier.graphicsLayer {
+                                val sVal = 0.88f + 0.12f * p
+                                scaleX = sVal
+                                scaleY = sVal
+                            }
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF141418))
+                            .padding(horizontal = 8.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            "4. Settings",
+                            color = Color(0xFFF5F5F7),
+                            fontSize = 10.sp,
+                            modifier = Modifier.graphicsLayer {
+                                alpha = 0.35f + 0.65f * p
+                                translationX = (1f - p) * 10f
+                            }
+                        )
+                    }
                 }
             }
         }

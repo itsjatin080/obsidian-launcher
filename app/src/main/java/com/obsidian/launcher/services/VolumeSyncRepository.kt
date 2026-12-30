@@ -35,6 +35,12 @@ object VolumeSyncRepository {
     private val _musicMaxSteps = MutableStateFlow(15)
     val musicMaxSteps: StateFlow<Int> = _musicMaxSteps.asStateFlow()
 
+    private val _activeLeverStyle = MutableStateFlow(com.obsidian.launcher.volume.TransportLeverStyle.JET_THROTTLE)
+    val activeLeverStyle: StateFlow<com.obsidian.launcher.volume.TransportLeverStyle> = _activeLeverStyle.asStateFlow()
+
+    private val _transportSfxEnabled = MutableStateFlow(true)
+    val transportSfxEnabled: StateFlow<Boolean> = _transportSfxEnabled.asStateFlow()
+
     @Volatile private var initialized = false
     @Volatile private var isUserDragging = false
     @Volatile private var lastUserWriteUptimeMs = 0L
@@ -51,6 +57,14 @@ object VolumeSyncRepository {
 
     fun init(context: Context) {
         val appCtx = context.applicationContext
+        val prefs = appCtx.getSharedPreferences("obsidian_edge_dock", Context.MODE_PRIVATE)
+        _activeLeverStyle.value = runCatching {
+            com.obsidian.launcher.volume.TransportLeverStyle.valueOf(
+                prefs.getString("transport_lever_style", com.obsidian.launcher.volume.TransportLeverStyle.JET_THROTTLE.name)
+                    ?: com.obsidian.launcher.volume.TransportLeverStyle.JET_THROTTLE.name
+            )
+        }.getOrDefault(com.obsidian.launcher.volume.TransportLeverStyle.JET_THROTTLE)
+        _transportSfxEnabled.value = prefs.getBoolean("transport_sfx_enabled", true)
         if (!initialized) {
             initialized = true
             runCatching {
@@ -63,6 +77,18 @@ object VolumeSyncRepository {
             }
         }
         refreshAll(appCtx)
+    }
+
+    fun setLeverStyle(context: Context, style: com.obsidian.launcher.volume.TransportLeverStyle) {
+        _activeLeverStyle.value = style
+        context.applicationContext.getSharedPreferences("obsidian_edge_dock", Context.MODE_PRIVATE)
+            .edit().putString("transport_lever_style", style.name).apply()
+    }
+
+    fun setTransportSfxEnabled(context: Context, enabled: Boolean) {
+        _transportSfxEnabled.value = enabled
+        context.applicationContext.getSharedPreferences("obsidian_edge_dock", Context.MODE_PRIVATE)
+            .edit().putBoolean("transport_sfx_enabled", enabled).apply()
     }
 
     fun beginUserDrag() {

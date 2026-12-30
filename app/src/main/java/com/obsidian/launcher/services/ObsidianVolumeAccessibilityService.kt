@@ -111,6 +111,7 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
         serviceConnectedAtMs = SystemClock.elapsedRealtime()
         audioManager = getSystemService(AudioManager::class.java)
         VolumeSyncRepository.init(this)
+        com.obsidian.launcher.volume.TransportSoundEngine.init(this)
         windowManager = getSystemService(WindowManager::class.java)
         lifecycleOwner.onCreate()
         lifecycleOwner.onResume()
@@ -241,22 +242,19 @@ class ObsidianVolumeAccessibilityService : AccessibilityService() {
                 setViewTreeSavedStateRegistryOwner(lifecycleOwner)
                 setContent {
                     ObsidianTheme {
-                        RotaryVolumeDial(
-                            visible = dialVisible,
-                            volumePercent = volumePercent,
-                            interactionTrigger = interactionTrigger,
-                            onVolumeChange = { newPercent ->
-                                setMusicVolumePercent(newPercent)
-                                volumePercent = newPercent
-                                interactionTrigger = System.currentTimeMillis()
-                            },
-                            onInteraction = {
-                                interactionTrigger = System.currentTimeMillis()
-                            },
-                            onDismiss = {
-                                dialVisible = false
-                                removeOverlay()
-                            }
+                        val activeStyle by VolumeSyncRepository.activeLeverStyle.collectAsState()
+                        val livePct by VolumeSyncRepository.musicPercent.collectAsState()
+                        androidx.compose.runtime.LaunchedEffect(livePct, dialVisible) {
+                            kotlinx.coroutines.delay(2200L)
+                            dialVisible = false
+                            removeOverlay()
+                        }
+                        com.obsidian.launcher.volume.TransportVolumeLever(
+                            style = activeStyle,
+                            volumePercent = livePct,
+                            streamType = AudioManager.STREAM_MUSIC,
+                            leverWidth = 84.dp,
+                            leverHeight = 236.dp
                         )
                     }
                 }

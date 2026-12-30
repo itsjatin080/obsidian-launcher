@@ -69,21 +69,53 @@ fun VolumeToolsScreen(
         ) {
             LiquidGlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
                 val lvContext = androidx.compose.ui.platform.LocalContext.current
-                val lvPrefs = remember { lvContext.getSharedPreferences("obsidian_edge_dock", android.content.Context.MODE_PRIVATE) }
-                var selectedLever by remember {
-                    mutableStateOf(
-                        runCatching {
-                            TransportLeverStyle.valueOf(
-                                lvPrefs.getString("transport_lever_style", TransportLeverStyle.JET_THROTTLE.name)
-                                    ?: TransportLeverStyle.JET_THROTTLE.name
-                            )
-                        }.getOrDefault(TransportLeverStyle.JET_THROTTLE)
-                    )
-                }
-                var sfxOn by remember { mutableStateOf(lvPrefs.getBoolean("transport_sfx_enabled", true)) }
+                val selectedLever by VolumeSyncRepository.activeLeverStyle.collectAsState()
+                val sfxOn by VolumeSyncRepository.transportSfxEnabled.collectAsState()
                 val liveVolPct by VolumeSyncRepository.musicPercent.collectAsState()
 
+                var a11yEnabled by remember {
+                    mutableStateOf(
+                        android.provider.Settings.Secure.getString(
+                            lvContext.contentResolver,
+                            android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+                        )?.contains(lvContext.packageName) == true
+                    )
+                }
+                val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+                    val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
+                        if (ev == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                            a11yEnabled = android.provider.Settings.Secure.getString(
+                                lvContext.contentResolver,
+                                android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+                            )?.contains(lvContext.packageName) == true
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(obs)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+                }
+
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (a11yEnabled) Color(0xFF30D158).copy(alpha = 0.14f) else Color(0xFFFF9F0A).copy(alpha = 0.14f))
+                            .border(0.6.dp, if (a11yEnabled) Color(0xFF30D158) else Color(0xFFFF9F0A), RoundedCornerShape(12.dp))
+                            .clickable {
+                                runCatching {
+                                    lvContext.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                                }
+                            }
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = if (a11yEnabled) "Volume Key / Overlay Service: ENABLED" else "Volume Key / Overlay Service: DISABLED — Tap to enable",
+                            color = if (a11yEnabled) Color(0xFF30D158) else Color(0xFFFF9F0A),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                     Text("Tactile Transport Volume Lever", color = ObsidianColors.LuminousWhite, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -103,8 +135,7 @@ fun VolumeToolsScreen(
                                 ObsidianSwitch(
                                     checked = sfxOn,
                                     onCheckedChange = {
-                                        sfxOn = it
-                                        lvPrefs.edit().putBoolean("transport_sfx_enabled", it).apply()
+                                        VolumeSyncRepository.setTransportSfxEnabled(lvContext, it)
                                         if (it) TransportSoundEngine.playDetent(lvContext, selectedLever, liveVolPct / 100f)
                                     }
                                 )
@@ -122,8 +153,7 @@ fun VolumeToolsScreen(
                                         .background(if (sel) Color(0xFFF5F5F7) else Color(0xFF1A1A1F))
                                         .border(0.6.dp, if (sel) Color(0xFFF5F5F7) else Color(0xFF2C2C32), RoundedCornerShape(10.dp))
                                         .clickable {
-                                            selectedLever = st
-                                            lvPrefs.edit().putString("transport_lever_style", st.name).apply()
+                                            VolumeSyncRepository.setLeverStyle(lvContext, st)
                                             TransportSoundEngine.playDetent(lvContext, st, liveVolPct / 100f)
                                         }
                                         .padding(vertical = 8.dp),
@@ -189,21 +219,53 @@ fun VolumeToolsScreen(
 
             LiquidGlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
                 val lvContext = androidx.compose.ui.platform.LocalContext.current
-                val lvPrefs = remember { lvContext.getSharedPreferences("obsidian_edge_dock", android.content.Context.MODE_PRIVATE) }
-                var selectedLever by remember {
-                    mutableStateOf(
-                        runCatching {
-                            TransportLeverStyle.valueOf(
-                                lvPrefs.getString("transport_lever_style", TransportLeverStyle.JET_THROTTLE.name)
-                                    ?: TransportLeverStyle.JET_THROTTLE.name
-                            )
-                        }.getOrDefault(TransportLeverStyle.JET_THROTTLE)
-                    )
-                }
-                var sfxOn by remember { mutableStateOf(lvPrefs.getBoolean("transport_sfx_enabled", true)) }
+                val selectedLever by VolumeSyncRepository.activeLeverStyle.collectAsState()
+                val sfxOn by VolumeSyncRepository.transportSfxEnabled.collectAsState()
                 val liveVolPct by VolumeSyncRepository.musicPercent.collectAsState()
 
+                var a11yEnabled by remember {
+                    mutableStateOf(
+                        android.provider.Settings.Secure.getString(
+                            lvContext.contentResolver,
+                            android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+                        )?.contains(lvContext.packageName) == true
+                    )
+                }
+                val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+                    val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
+                        if (ev == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                            a11yEnabled = android.provider.Settings.Secure.getString(
+                                lvContext.contentResolver,
+                                android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+                            )?.contains(lvContext.packageName) == true
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(obs)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+                }
+
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (a11yEnabled) Color(0xFF30D158).copy(alpha = 0.14f) else Color(0xFFFF9F0A).copy(alpha = 0.14f))
+                            .border(0.6.dp, if (a11yEnabled) Color(0xFF30D158) else Color(0xFFFF9F0A), RoundedCornerShape(12.dp))
+                            .clickable {
+                                runCatching {
+                                    lvContext.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                                }
+                            }
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = if (a11yEnabled) "Volume Key / Overlay Service: ENABLED" else "Volume Key / Overlay Service: DISABLED — Tap to enable",
+                            color = if (a11yEnabled) Color(0xFF30D158) else Color(0xFFFF9F0A),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                     Text("Tactile Transport Volume Lever", color = ObsidianColors.LuminousWhite, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -223,8 +285,7 @@ fun VolumeToolsScreen(
                                 ObsidianSwitch(
                                     checked = sfxOn,
                                     onCheckedChange = {
-                                        sfxOn = it
-                                        lvPrefs.edit().putBoolean("transport_sfx_enabled", it).apply()
+                                        VolumeSyncRepository.setTransportSfxEnabled(lvContext, it)
                                         if (it) TransportSoundEngine.playDetent(lvContext, selectedLever, liveVolPct / 100f)
                                     }
                                 )
@@ -242,8 +303,7 @@ fun VolumeToolsScreen(
                                         .background(if (sel) Color(0xFFF5F5F7) else Color(0xFF1A1A1F))
                                         .border(0.6.dp, if (sel) Color(0xFFF5F5F7) else Color(0xFF2C2C32), RoundedCornerShape(10.dp))
                                         .clickable {
-                                            selectedLever = st
-                                            lvPrefs.edit().putString("transport_lever_style", st.name).apply()
+                                            VolumeSyncRepository.setLeverStyle(lvContext, st)
                                             TransportSoundEngine.playDetent(lvContext, st, liveVolPct / 100f)
                                         }
                                         .padding(vertical = 8.dp),
