@@ -22,11 +22,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -34,17 +32,19 @@ import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Redo
-import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Undo
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -61,6 +61,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -79,14 +80,20 @@ fun ObsidianOsBuilderScreen(
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
+    val activeSurface by OsBlueprintStore.activeSurface.collectAsState()
     val blueprint by OsBlueprintStore.activeBlueprint.collectAsState()
     val savedBlueprints by OsBlueprintStore.savedBlueprints.collectAsState()
+    val sfxEnabled by CockpitSoundEngine.enabled.collectAsState()
 
-    var selectedPageIdx by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        CockpitSoundEngine.init(context)
+    }
+
+    var selectedPageIdx by remember(activeSurface) { mutableIntStateOf(0) }
     val safePageIdx = selectedPageIdx.coerceIn(0, (blueprint.pages.size - 1).coerceAtLeast(0))
     val activePage = blueprint.pages.getOrNull(safePageIdx)
 
-    var selectedNodeId by remember { mutableStateOf<String?>(null) }
+    var selectedNodeId by remember(activeSurface) { mutableStateOf<String?>(null) }
     val selectedNode = activePage?.modules?.firstOrNull { it.id == selectedNodeId }
 
     var controlTab by remember { mutableIntStateOf(0) }
@@ -105,16 +112,17 @@ fun ObsidianOsBuilderScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        // A. Top Cockpit Header Bar
+        // 1. Header (56.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .height(56.dp)
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = Color(0xFFF5F5F7), modifier = Modifier.size(20.dp))
                 }
                 Text(
@@ -128,38 +136,90 @@ fun ObsidianOsBuilderScreen(
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                IconButton(onClick = { OsBlueprintStore.undo() }, enabled = OsBlueprintStore.canUndo(), modifier = Modifier.size(34.dp)) {
+                IconButton(
+                    onClick = {
+                        val next = !sfxEnabled
+                        CockpitSoundEngine.setEnabled(context, next)
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        if (next) CockpitSoundEngine.playLeverToggle(true)
+                    },
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = if (sfxEnabled) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                        contentDescription = "Cockpit Sound",
+                        tint = if (sfxEnabled) Color(0xFFF5F5F7) else Color(0xFF636368),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                IconButton(onClick = { OsBlueprintStore.undo() }, enabled = OsBlueprintStore.canUndo(), modifier = Modifier.size(40.dp)) {
                     Icon(Icons.Rounded.Undo, contentDescription = "Undo", tint = if (OsBlueprintStore.canUndo()) Color(0xFFF5F5F7) else Color(0xFF48484E), modifier = Modifier.size(18.dp))
                 }
-                IconButton(onClick = { OsBlueprintStore.redo() }, enabled = OsBlueprintStore.canRedo(), modifier = Modifier.size(34.dp)) {
+                IconButton(onClick = { OsBlueprintStore.redo() }, enabled = OsBlueprintStore.canRedo(), modifier = Modifier.size(40.dp)) {
                     Icon(Icons.Rounded.Redo, contentDescription = "Redo", tint = if (OsBlueprintStore.canRedo()) Color(0xFFF5F5F7) else Color(0xFF48484E), modifier = Modifier.size(18.dp))
                 }
-                IconButton(onClick = { showSaveDialog = true }, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Rounded.Save, contentDescription = "Save As", tint = Color(0xFFF5F5F7), modifier = Modifier.size(18.dp))
-                }
-                Text(
-                    text = "APPLY OS",
-                    color = Color(0xFF050505),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
+                Box(
                     modifier = Modifier
+                        .height(34.dp)
                         .clip(CircleShape)
                         .background(Color(0xFFF5F5F7))
                         .clickable {
+                            CockpitSoundEngine.playApplyChime()
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             OsBlueprintStore.applyToHome(context)
-                            Toast.makeText(context, "OS Applied to Home", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "OS Applied", Toast.LENGTH_SHORT).show()
                         }
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                )
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("APPLY OS", color = Color(0xFF050505), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
 
-        // B. Multi-Screen Deck Strip
+        // 2. Surface Bar (36.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .height(36.dp)
+                .padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OsSurfaceType.entries.forEach { surf ->
+                val sel = surf == activeSurface
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(CircleShape)
+                        .background(if (sel) Color(0xFFF5F5F7) else Color(0xFF121215))
+                        .border(0.5.dp, Color(0xFF26262C), CircleShape)
+                        .clickable {
+                            CockpitSoundEngine.playGearShift()
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            OsBlueprintStore.setSurface(surf)
+                        }
+                        .padding(vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = surf.label,
+                        color = if (sel) Color(0xFF050505) else Color(0xFFAEAEB2),
+                        fontSize = 11.sp,
+                        fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                }
+            }
+        }
+
+        // 3. Multi-Screen Deck Strip (56.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .background(Color(0xFF08080A))
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 4.dp),
+                .padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -174,7 +234,7 @@ fun ObsidianOsBuilderScreen(
                             selectedPageIdx = idx
                             selectedNodeId = null
                         }
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -184,6 +244,8 @@ fun ObsidianOsBuilderScreen(
                             contentDescription = "Move Left",
                             tint = Color(0xFF050505),
                             modifier = Modifier.size(15.dp).clickable {
+                                CockpitSoundEngine.playGearShift()
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 OsBlueprintStore.reorderPage(idx, idx - 1)
                                 selectedPageIdx = idx - 1
                             }
@@ -201,6 +263,8 @@ fun ObsidianOsBuilderScreen(
                             contentDescription = "Move Right",
                             tint = Color(0xFF050505),
                             modifier = Modifier.size(15.dp).clickable {
+                                CockpitSoundEngine.playGearShift()
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 OsBlueprintStore.reorderPage(idx, idx + 1)
                                 selectedPageIdx = idx + 1
                             }
@@ -220,12 +284,14 @@ fun ObsidianOsBuilderScreen(
                         OsBlueprintStore.addPage()
                         selectedPageIdx = blueprint.pages.size
                     }
-                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
             )
             if (blueprint.pages.size > 1 && activePage != null) {
                 IconButton(
                     onClick = {
                         val pid = activePage.id
+                        CockpitSoundEngine.playDustWhoosh()
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         pageDissolve.trigger {
                             OsBlueprintStore.removePage(pid)
                             selectedPageIdx = (safePageIdx - 1).coerceAtLeast(0)
@@ -237,15 +303,16 @@ fun ObsidianOsBuilderScreen(
                 }
             }
         }
+        HorizontalDivider(thickness = 0.5.dp, color = Color(0xFF232329))
 
-        // C. Center Live Engineering Canvas
+        // 4. Live Preview Canvas (weight 1f)
         ParticleDissolveBox(
             dissolving = pageDissolve.isDissolving,
             onFinished = { pageDissolve.complete() },
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .padding(12.dp)
         ) {
             BoxWithConstraints(
                 modifier = Modifier
@@ -257,7 +324,6 @@ fun ObsidianOsBuilderScreen(
                 val widthPx = with(LocalDensity.current) { maxWidth.toPx() }
                 val heightPx = with(LocalDensity.current) { maxHeight.toPx() }
 
-                // Precision Grid + Center Crosshair Guides
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val step = blueprint.gridSnapStep
                     if (step > 0f) {
@@ -270,15 +336,31 @@ fun ObsidianOsBuilderScreen(
                     }
                     if (selectedNode != null) {
                         if (abs(selectedNode.slotX - 0.5f) < 0.015f) {
-                            drawLine(Color(0xFFF5F5F7).copy(alpha = 0.5f), Offset(size.width * 0.5f, 0f), Offset(size.width * 0.5f, size.height), strokeWidth = 1.5f)
+                            drawLine(Color(0xFFF5F5F7).copy(alpha = 0.7f), Offset(size.width * 0.5f, 0f), Offset(size.width * 0.5f, size.height), strokeWidth = 1.5f)
                         }
                         if (abs(selectedNode.slotY - 0.5f) < 0.015f) {
-                            drawLine(Color(0xFFF5F5F7).copy(alpha = 0.5f), Offset(0f, size.height * 0.5f), Offset(size.width, size.height * 0.5f), strokeWidth = 1.5f)
+                            drawLine(Color(0xFFF5F5F7).copy(alpha = 0.7f), Offset(0f, size.height * 0.5f), Offset(size.width, size.height * 0.5f), strokeWidth = 1.5f)
                         }
                     }
                 }
 
-                // Real Live Modules
+                // Micro HUD Pill
+                if (selectedNode != null) {
+                    Text(
+                        text = "X ${(selectedNode.slotX * 100).roundToInt()}%  Y ${(selectedNode.slotY * 100).roundToInt()}%  S ${String.format("%.2f", selectedNode.scale)}  Z ${selectedNode.zIndex}",
+                        style = TextStyle(fontFeatureSettings = "tnum"),
+                        color = Color(0xFFF5F5F7),
+                        fontSize = 10.sp,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(8.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF121215).copy(alpha = 0.9f))
+                            .border(0.5.dp, Color(0xFF2C2C32), CircleShape)
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+
                 activePage?.modules?.filter { it.visible }?.sortedBy { it.zIndex }?.forEach { node ->
                     val isSelected = node.id == selectedNodeId
                     val posX = (node.slotX * widthPx).roundToInt()
@@ -298,12 +380,22 @@ fun ObsidianOsBuilderScreen(
                                         onDrag = { change, dragAmount ->
                                             change.consume()
                                             if (node.locked || widthPx <= 0f || heightPx <= 0f) return@detectDragGestures
-                                            val rawX = (node.slotX + dragAmount.x / widthPx).coerceIn(0.05f, 0.95f)
+                                            val rawX = (node.slotX + dragAmount.x / widthPx).coerceIn(0.08f, 0.92f)
                                             val rawY = (node.slotY + dragAmount.y / heightPx).coerceIn(0.05f, 0.95f)
                                             val sx = OsBlueprintStore.snap(rawX, blueprint.gridSnapStep)
                                             val sy = OsBlueprintStore.snap(rawY, blueprint.gridSnapStep)
                                             if (sx != node.slotX || sy != node.slotY) {
-                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                val wasCX = abs(node.slotX - 0.5f) < 0.015f
+                                                val wasCY = abs(node.slotY - 0.5f) < 0.015f
+                                                val isCX = abs(sx - 0.5f) < 0.015f
+                                                val isCY = abs(sy - 0.5f) < 0.015f
+                                                if ((!wasCX && isCX) || (!wasCY && isCY)) {
+                                                    CockpitSoundEngine.playCenterSnap()
+                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                } else {
+                                                    CockpitSoundEngine.playGridTick()
+                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                }
                                                 OsBlueprintStore.updateNode(activePage.id, node.copy(slotX = sx, slotY = sy))
                                             }
                                         }
@@ -332,9 +424,7 @@ fun ObsidianOsBuilderScreen(
                             ParticleDissolveBox(
                                 dissolving = nodeDissolve.isDissolving,
                                 onFinished = { nodeDissolve.complete() }
-                            ) {
-                                modBox()
-                            }
+                            ) { modBox() }
                         } else {
                             modBox()
                         }
@@ -343,60 +433,63 @@ fun ObsidianOsBuilderScreen(
             }
         }
 
-        // D. Bottom Precision Control Panel
+        // 5. Bottom Precision Console (216.dp)
+        HorizontalDivider(thickness = 0.5.dp, color = Color(0xFF26262C))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF0C0C0F))
-                .border(0.5.dp, Color(0xFF26262C), RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
-                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .height(216.dp)
+                .background(Color(0xFF0B0B0E))
+                .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(34.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf("MODULES", "GEAR / ALIGN", "MY OS").forEachIndexed { idx, label ->
                     val sel = controlTab == idx
-                    Text(
-                        text = label,
-                        color = if (sel) Color(0xFF050505) else Color(0xFFAEAEB2),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
+                    Box(
                         modifier = Modifier
                             .weight(1f)
                             .clip(CircleShape)
                             .background(if (sel) Color(0xFFF5F5F7) else Color(0xFF18181D))
                             .clickable { controlTab = idx }
-                            .padding(vertical = 7.dp)
-                            .wrapContentWidthCenter()
-                    )
+                            .padding(vertical = 7.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            color = if (sel) Color(0xFF050505) else Color(0xFFAEAEB2),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(8.dp))
 
             when (controlTab) {
                 0 -> {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        OsModuleType.entries.forEach { type ->
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFF18181D))
-                                    .border(0.5.dp, Color(0xFF2C2C32), RoundedCornerShape(10.dp))
-                                    .clickable {
-                                        activePage?.let { OsBlueprintStore.addModule(it.id, type) }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OsModuleType.entries.chunked(4).forEach { rowItems ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                rowItems.forEach { type ->
+                                    Row(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(Color(0xFF18181D))
+                                            .border(0.5.dp, Color(0xFF2C2C32), RoundedCornerShape(10.dp))
+                                            .clickable {
+                                                activePage?.let { OsBlueprintStore.addModule(it.id, type) }
+                                            }
+                                            .padding(horizontal = 6.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(type.label, color = Color(0xFFF5F5F7), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
-                                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(Icons.Rounded.Add, contentDescription = null, tint = Color(0xFFF5F5F7), modifier = Modifier.size(14.dp))
-                                Text(type.label, color = Color(0xFFF5F5F7), fontSize = 11.sp)
+                                }
                             }
                         }
                     }
@@ -407,13 +500,18 @@ fun ObsidianOsBuilderScreen(
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                                Text("${selectedNode.type.label} (${(selectedNode.slotX * 100).roundToInt()}%, ${(selectedNode.slotY * 100).roundToInt()}%)", color = Color(0xFFF5F5F7), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                Text(selectedNode.type.label, color = Color(0xFFF5F5F7), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(
                                         text = if (selectedNode.locked) "Unlock" else "Lock",
                                         color = Color(0xFFF5F5F7),
                                         fontSize = 11.sp,
-                                        modifier = Modifier.clip(CircleShape).background(Color(0xFF1E1E24)).clickable { OsBlueprintStore.toggleLock(activePage.id, selectedNode.id) }.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        modifier = Modifier.clip(CircleShape).background(Color(0xFF1E1E24)).clickable {
+                                            val newLocked = !selectedNode.locked
+                                            CockpitSoundEngine.playLeverToggle(newLocked)
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            OsBlueprintStore.toggleLock(activePage.id, selectedNode.id)
+                                        }.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                     Text(
                                         text = "Delete",
@@ -421,6 +519,8 @@ fun ObsidianOsBuilderScreen(
                                         fontSize = 11.sp,
                                         modifier = Modifier.clip(CircleShape).background(Color(0xFF1E1E24)).clickable {
                                             val nid = selectedNode.id
+                                            CockpitSoundEngine.playDustWhoosh()
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                             nodeDissolve.trigger {
                                                 OsBlueprintStore.removeModule(activePage.id, nid)
                                                 selectedNodeId = null
@@ -431,21 +531,55 @@ fun ObsidianOsBuilderScreen(
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf("-5% X" to (-0.05f to 0f), "+5% X" to (0.05f to 0f), "-5% Y" to (0f to -0.05f), "+5% Y" to (0f to 0.05f)).forEach { (lbl, delta) ->
-                                    Text(
-                                        lbl,
-                                        color = Color(0xFFF5F5F7),
-                                        fontSize = 11.sp,
+                                    Box(
                                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF18181D)).clickable {
+                                            CockpitSoundEngine.playGearShift()
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             OsBlueprintStore.updateNode(
                                                 activePage.id,
                                                 selectedNode.copy(
-                                                    slotX = (selectedNode.slotX + delta.first).coerceIn(0.05f, 0.95f),
+                                                    slotX = (selectedNode.slotX + delta.first).coerceIn(0.08f, 0.92f),
                                                     slotY = (selectedNode.slotY + delta.second).coerceIn(0.05f, 0.95f)
                                                 )
                                             )
-                                        }.padding(vertical = 6.dp).wrapContentWidthCenter()
-                                    )
+                                        }.padding(vertical = 6.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) { Text(lbl, color = Color(0xFFF5F5F7), fontSize = 11.sp) }
                                 }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Box(
+                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF18181D)).clickable {
+                                        CockpitSoundEngine.playGearShift()
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        OsBlueprintStore.updateNode(activePage.id, selectedNode.copy(scale = (selectedNode.scale - 0.05f).coerceIn(0.70f, 1.35f)))
+                                    }.padding(vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) { Text("Scale -", color = Color(0xFFF5F5F7), fontSize = 11.sp) }
+                                Box(
+                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF18181D)).clickable {
+                                        CockpitSoundEngine.playGearShift()
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        OsBlueprintStore.updateNode(activePage.id, selectedNode.copy(scale = (selectedNode.scale + 0.05f).coerceIn(0.70f, 1.35f)))
+                                    }.padding(vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) { Text("Scale +", color = Color(0xFFF5F5F7), fontSize = 11.sp) }
+                                Box(
+                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF18181D)).clickable {
+                                        CockpitSoundEngine.playGearShift()
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        OsBlueprintStore.sendBackward(activePage.id, selectedNode.id)
+                                    }.padding(vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) { Text("Back", color = Color(0xFFF5F5F7), fontSize = 11.sp) }
+                                Box(
+                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF18181D)).clickable {
+                                        CockpitSoundEngine.playGearShift()
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        OsBlueprintStore.bringForward(activePage.id, selectedNode.id)
+                                    }.padding(vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) { Text("Front", color = Color(0xFFF5F5F7), fontSize = 11.sp) }
                             }
                         }
                     }
@@ -503,5 +637,3 @@ fun ObsidianOsBuilderScreen(
         )
     }
 }
-
-private fun Modifier.wrapContentWidthCenter(): Modifier = this
