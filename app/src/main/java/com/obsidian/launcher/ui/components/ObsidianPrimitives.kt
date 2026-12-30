@@ -68,6 +68,8 @@ fun ObsidianSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    onDragStart: () -> Unit = {},
+    onDragEnd: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.0001f)
@@ -81,6 +83,8 @@ fun ObsidianSlider(
     )
 
     val currentOnChange by rememberUpdatedState(onValueChange)
+    val currentOnDragStart by rememberUpdatedState(onDragStart)
+    val currentOnDragEnd by rememberUpdatedState(onDragEnd)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -96,11 +100,18 @@ fun ObsidianSlider(
                 detectHorizontalDragGestures(
                     onDragStart = { startOffset ->
                         dragging = true
+                        currentOnDragStart()
                         val f = (startOffset.x / widthPx).coerceIn(0f, 1f)
                         currentOnChange(valueRange.start + f * span)
                     },
-                    onDragEnd = { dragging = false },
-                    onDragCancel = { dragging = false },
+                    onDragEnd = {
+                        dragging = false
+                        currentOnDragEnd()
+                    },
+                    onDragCancel = {
+                        dragging = false
+                        currentOnDragEnd()
+                    },
                     onHorizontalDrag = { change, _ ->
                         change.consume()
                         val f = (change.position.x / widthPx).coerceIn(0f, 1f)

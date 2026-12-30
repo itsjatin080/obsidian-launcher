@@ -1,6 +1,7 @@
 package com.obsidian.launcher.packs.motion
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.text.BasicTextField

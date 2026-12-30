@@ -47,7 +47,8 @@ class FloatingEdgeTaskbarController(
     }
 
     fun attach() {
-        if (rootView != null || wm == null || !isEnabled(service)) return
+        val manager = wm ?: return
+        if (rootView != null || !isEnabled(service)) return
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = s
 

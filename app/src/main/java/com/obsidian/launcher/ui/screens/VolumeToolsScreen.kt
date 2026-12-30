@@ -304,7 +304,7 @@ fun VolumeToolsScreen(
                                         }
                                     }
                                 }
-                                VolumeBarTemplate.DOT_MATRIX -> {
+                                VolumeBarTemplate.DOT_MATRIX_LED -> {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                         val dots = 12
                                         repeat(dots) { idx ->

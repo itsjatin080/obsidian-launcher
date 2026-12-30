@@ -68,7 +68,7 @@ fun OsRealModuleRenderer(
     val context = LocalContext.current
     val clockSpec by ClockPresetStore.activeHomeClockId.collectAsState()
     val activeClock = remember(clockSpec) { ClockPresetStore.getHomeClock() }
-    val compassSpec by CompassPresetStore.spec.collectAsState()
+    val compassSpec by CompassPresetStore.activeSpec.collectAsState()
     val timerState by TimerRepository.state.collectAsState()
     val noteText by ClipboardNotesRepository.note.collectAsState()
 
@@ -219,8 +219,9 @@ fun OsRealModuleRenderer(
                 }
             }
             OsModuleType.FOCUS_TIMER -> {
-                val mins = timerState.remainingSeconds / 60
-                val secs = timerState.remainingSeconds % 60
+                val remainingSec = (timerState.remainingMs / 1000L).toInt().coerceAtLeast(0)
+                val mins = remainingSec / 60
+                val secs = remainingSec % 60
                 Row(
                     modifier = Modifier
                         .clip(CircleShape)

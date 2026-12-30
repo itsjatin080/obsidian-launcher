@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.obsidian.launcher.services.EyeDistanceGuard
 import com.obsidian.launcher.services.ObsidianSettingsRepository
 import com.obsidian.launcher.services.PrivacySettingsRepository
 import com.obsidian.launcher.services.SensorGuardManager
@@ -50,6 +51,8 @@ fun SensorsGuardsScreen(
     val context = LocalContext.current
     val settings by ObsidianSettingsRepository.settings.collectAsState()
     val privacy by PrivacySettingsRepository.state.collectAsState()
+    val eyeState by EyeDistanceGuard.state.collectAsState()
+    val ultraDimAlpha by SensorGuardManager.ultraDimAlpha.collectAsState()
     var hasCamera by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
@@ -61,7 +64,7 @@ fun SensorsGuardsScreen(
     ) { granted ->
         hasCamera = granted
         if (granted) {
-            ObsidianSettingsRepository.setAntiPeekEnabled(true)
+            EyeDistanceGuard.setEnabled(true)
         }
     }
 
@@ -102,12 +105,12 @@ fun SensorsGuardsScreen(
                         )
                     }
                     ObsidianSwitch(
-                        checked = settings.antiPeekEnabled,
+                        checked = eyeState.enabled,
                         onCheckedChange = { enabled ->
                             if (enabled && !hasCamera) {
                                 cameraPermLauncher.launch(Manifest.permission.CAMERA)
                             } else {
-                                ObsidianSettingsRepository.setAntiPeekEnabled(enabled)
+                                EyeDistanceGuard.setEnabled(enabled)
                             }
                         }
                     )
@@ -115,13 +118,13 @@ fun SensorsGuardsScreen(
                 SettingsHairlineDivider()
                 Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                     Text(
-                        text = "Eye Guard Sensitivity (${(settings.antiPeekSensitivity * 100).toInt()}%)",
+                        text = "Eye Guard Sensitivity (${(eyeState.sensitivity * 100).toInt()}%)",
                         fontSize = 13.sp,
                         color = ObsidianColors.LuminousWhite
                     )
                     ObsidianSlider(
-                        value = settings.antiPeekSensitivity,
-                        onValueChange = { ObsidianSettingsRepository.setAntiPeekSensitivity(it) },
+                        value = eyeState.sensitivity,
+                        onValueChange = { EyeDistanceGuard.cycleSensitivity() },
                         valueRange = 0.2f..1.0f
                     )
                 }
@@ -181,8 +184,8 @@ fun SensorsGuardsScreen(
                         Text("Quick flashlight gesture", fontSize = 12.sp, color = Color(0xFF8E8E93))
                     }
                     ObsidianSwitch(
-                        checked = settings.shakeTorchEnabled,
-                        onCheckedChange = { ObsidianSettingsRepository.setShakeTorchEnabled(it) }
+                        checked = settings.shakeToTorchEnabled,
+                        onCheckedChange = { ObsidianSettingsRepository.setShakeToTorchEnabled(it) }
                     )
                 }
             }
@@ -201,8 +204,8 @@ fun SensorsGuardsScreen(
                         Text("Minimal standby clock", fontSize = 12.sp, color = Color(0xFF8E8E93))
                     }
                     ObsidianSwitch(
-                        checked = settings.chargingScreenEnabled,
-                        onCheckedChange = { ObsidianSettingsRepository.setChargingScreenEnabled(it) }
+                        checked = settings.oledChargingEnabled,
+                        onCheckedChange = { ObsidianSettingsRepository.setOledChargingEnabled(it) }
                     )
                 }
                 SettingsHairlineDivider()
@@ -218,8 +221,8 @@ fun SensorsGuardsScreen(
                         Text("Extra low-light filter", fontSize = 12.sp, color = Color(0xFF8E8E93))
                     }
                     ObsidianSwitch(
-                        checked = settings.ultraDimEnabled,
-                        onCheckedChange = { ObsidianSettingsRepository.setUltraDimEnabled(it) }
+                        checked = ultraDimAlpha > 0f,
+                        onCheckedChange = { SensorGuardManager.setUltraDim(if (it) 0.45f else 0f) }
                     )
                 }
                 SettingsHairlineDivider()
