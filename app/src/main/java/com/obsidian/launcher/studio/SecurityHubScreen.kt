@@ -45,6 +45,7 @@ import com.obsidian.launcher.ui.components.SettingsSectionHeader
 fun SecurityHubScreen(
     onOpenNotifications: () -> Unit,
     onOpenSystemDiag: () -> Unit,
+    onOpenPrivateVault: (() -> Unit)? = null,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -89,9 +90,9 @@ fun SecurityHubScreen(
             SettingsGroupCard {
                 SettingsNavRow(
                     icon = Icons.Rounded.NotificationsActive,
-                    title = "Encrypted Notification Vault",
-                    subtitle = "AES-256 protected locally",
-                    onClick = onOpenNotifications
+                    title = "Encrypted Vault",
+                    subtitle = "Zero-knowledge .obsvault",
+                    onClick = { onOpenPrivateVault?.invoke() ?: onOpenNotifications() }
                 )
                 SettingsHairlineDivider()
                 Row(

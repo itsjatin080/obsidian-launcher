@@ -18,4 +18,5 @@ sealed interface StudioRoute {
     data object UiLayouts105 : StudioRoute
     data object ColorFontMix60 : StudioRoute
     data object Security : StudioRoute
+    data object PrivateVault : StudioRoute
 }

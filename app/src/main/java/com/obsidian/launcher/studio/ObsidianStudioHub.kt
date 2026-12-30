@@ -48,6 +48,7 @@ import com.obsidian.launcher.ui.components.SettingsHairlineDivider
 import com.obsidian.launcher.ui.components.SettingsNavRow
 import com.obsidian.launcher.ui.components.SettingsSectionHeader
 import com.obsidian.launcher.ui.screens.SystemDiagnosticsHubScreen
+import com.obsidian.launcher.vault.EncryptedVaultScreen
 import com.obsidian.launcher.ui.screens.VolumeToolsScreen
 import com.obsidian.launcher.wallpaper.WallpaperStudioScreen
 import com.obsidian.launcher.welcome.WelcomeStudioScreen
@@ -154,7 +155,9 @@ fun ObsidianStudioHub(
         StudioRoute.Security -> SecurityHubScreen(
             onOpenNotifications = { route = StudioRoute.Notifications },
             onOpenSystemDiag = { route = StudioRoute.SystemDiag },
+            onOpenPrivateVault = { route = StudioRoute.PrivateVault },
             onBack = { route = StudioRoute.Hub }
         )
+        StudioRoute.PrivateVault -> EncryptedVaultScreen(onBack = { route = StudioRoute.Security })
     }
 }
