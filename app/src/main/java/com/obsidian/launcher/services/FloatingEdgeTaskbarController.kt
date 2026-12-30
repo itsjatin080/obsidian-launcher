@@ -35,7 +35,9 @@ class FloatingEdgeTaskbarController(
     private var collectJob: Job? = null
     private var expanded = false
     private var showVolumePopup = false
-    private var lastSeenNotifKey: String? = null
+    private var showAlertPill = false
+    private var lastAlertKey: String? = null
+    private var alertHideJob: Job? = null
     private var torchOn = false
     private var selectedGroup: AppNotifGroup? = null
 
@@ -84,12 +86,27 @@ class FloatingEdgeTaskbarController(
 
         collectJob = s.launch {
             NotificationRepository.groupedNotifications.collectLatest { groups ->
+                val latest = groups.firstOrNull()
+                val latestKey = latest?.items?.firstOrNull()?.key
+                val isPortrait = service.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+                if (!expanded && isPortrait && latest != null && latestKey != null && latestKey != lastAlertKey) {
+                    lastAlertKey = latestKey
+                    showAlertPill = true
+                    alertHideJob?.cancel()
+                    alertHideJob = s.launch {
+                        kotlinx.coroutines.delay(2600L)
+                        showAlertPill = false
+                        rootView?.let { render(it, NotificationRepository.groupedNotifications.value) }
+                    }
+                }
                 render(container, groups)
             }
         }
     }
 
     fun detach() {
+        alertHideJob?.cancel()
+        alertHideJob = null
         collectJob?.cancel()
         collectJob = null
         scope?.cancel()
@@ -145,7 +162,47 @@ class FloatingEdgeTaskbarController(
                 }
             }
             handleWrap.addView(pill, LinearLayout.LayoutParams(dp(6), dp(72)))
-            container.addView(handleWrap)
+            if (showAlertPill && groups.isNotEmpty() && !isLandscape) {
+                val latest = groups.first()
+                val masked = PrivacySettingsRepository.state.value.notificationMasking
+                val alertRow = LinearLayout(service).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(10), dp(6), dp(12), dp(6))
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(999).toFloat()
+                        setColor(Color.parseColor("#F00D0D10"))
+                        setStroke(dp(1), Color.parseColor("#2C2C32"))
+                    }
+                    setOnClickListener {
+                        runCatching { latest.items.firstOrNull()?.contentIntent?.send() }
+                        showAlertPill = false
+                        alertHideJob?.cancel()
+                        render(container, groups)
+                    }
+                }
+                val iconImg = ImageView(service).apply {
+                    latest.appIcon?.let { setImageDrawable(it) }
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                }
+                val alertTxt = TextView(service).apply {
+                    text = if (masked) "New notification" else latest.latestTitle.ifBlank { latest.latestText }
+                    textSize = 11f
+                    setTextColor(Color.parseColor("#F5F5F7"))
+                    maxLines = 1
+                }
+                alertRow.addView(iconImg, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(8) })
+                alertRow.addView(alertTxt)
+                val rowWrap = LinearLayout(service).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                rowWrap.addView(alertRow, LinearLayout.LayoutParams(dp(184), LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6) })
+                rowWrap.addView(handleWrap)
+                container.addView(rowWrap)
+            } else {
+                container.addView(handleWrap)
+            }
             return
         }
 
@@ -276,23 +333,56 @@ class FloatingEdgeTaskbarController(
         })
 
         if (showVolumePopup) {
+            val am = service.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            val maxVol = (am?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15).coerceAtLeast(1)
+            val curVol = am?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
+
             val volBox = LinearLayout(service).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(dp(8), dp(10), dp(8), dp(10))
+                setPadding(dp(12), dp(10), dp(12), dp(10))
                 background = GradientDrawable().apply {
                     cornerRadius = dp(18).toFloat()
                     setColor(Color.parseColor("#F50D0D10"))
                     setStroke(dp(1), Color.parseColor("#2C2C32"))
                 }
             }
-            volBox.addView(quickBtn("+") {
-                VolumeSyncRepository.adjustStream(service, AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE)
-            })
-            volBox.addView(quickBtn("-") {
-                VolumeSyncRepository.adjustStream(service, AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER)
-            })
-            outerRow.addView(volBox, LinearLayout.LayoutParams(dp(56), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+
+            val pctLabel = TextView(service).apply {
+                val pct = ((curVol.toFloat() / maxVol.toFloat()) * 100f).toInt()
+                text = "$pct%"
+                setTextColor(Color.parseColor("#F5F5F7"))
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setPadding(0, 0, 0, dp(6))
+            }
+
+            val seekBar = android.widget.SeekBar(service).apply {
+                max = maxVol
+                progress = curVol
+                progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#64D2FF"))
+                thumbTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#F5F5F7"))
+                setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(sb: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                        if (fromUser) {
+                            val pct = ((progress.toFloat() / maxVol.toFloat()) * 100f).toInt().coerceIn(0, 100)
+                            pctLabel.text = "$pct%"
+                            VolumeSyncRepository.setStreamPercent(service, AudioManager.STREAM_MUSIC, pct)
+                            CockpitSoundEngine.playGridTick()
+                        }
+                    }
+                    override fun onStartTrackingTouch(sb: android.widget.SeekBar?) {
+                        VolumeSyncRepository.beginUserDrag()
+                    }
+                    override fun onStopTrackingTouch(sb: android.widget.SeekBar?) {
+                        VolumeSyncRepository.endUserDrag(service)
+                    }
+                })
+            }
+
+            volBox.addView(pctLabel)
+            volBox.addView(seekBar, LinearLayout.LayoutParams(dp(128), LinearLayout.LayoutParams.WRAP_CONTENT))
+            outerRow.addView(volBox, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 marginEnd = dp(8)
             })
         }

@@ -175,9 +175,9 @@ fun MotionPackPickerScreen(onBack: () -> Unit = {}) {
                 }
             }
         }
-        if (confirmBanner != null) {
+        confirmBanner?.let { banner ->
             Spacer(Modifier.height(6.dp))
-            Text(confirmBanner!!, color = Color(0xFF30D158), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(banner, color = Color(0xFF30D158), fontSize = 12.sp, fontWeight = FontWeight.Medium)
         }
         Spacer(Modifier.height(8.dp))
         // 1-Tap Delete Dust Demo

@@ -177,8 +177,8 @@ fun EncryptedVaultScreen(
                     colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (errorMsg != null) {
-                    Text(errorMsg!!, color = Color(0xFFFF453A), fontSize = 12.sp)
+                errorMsg?.let { msg ->
+                    Text(msg, color = Color(0xFFFF453A), fontSize = 12.sp)
                 }
                 ObsidianPillChip(
                     label = "Create Encrypted Vault",
@@ -228,8 +228,8 @@ fun EncryptedVaultScreen(
                     colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (errorMsg != null) {
-                    Text(errorMsg!!, color = Color(0xFFFF453A), fontSize = 12.sp)
+                errorMsg?.let { msg ->
+                    Text(msg, color = Color(0xFFFF453A), fontSize = 12.sp)
                 }
                 ObsidianPillChip(
                     label = "Unlock",

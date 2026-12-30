@@ -318,9 +318,16 @@ fun HomeScreen(
                                 mediaState = mediaState,
                                 isBuilderPreview = false,
                                 onOpenDrawer = onSwipeUp,
-                                onOpenVoice = {},
+                                onOpenVoice = onSearchClick,
                                 onOpenCompass = onCompassClick,
-                                onOpenFocus = {},
+                                onOpenFocus = {
+                                    val tState = com.obsidian.launcher.services.TimerRepository.state.value
+                                    if (!tState.isActive) {
+                                        com.obsidian.launcher.services.TimerRepository.start(25)
+                                    } else {
+                                        com.obsidian.launcher.services.TimerRepository.togglePause()
+                                    }
+                                },
                                 modifier = Modifier.osNodePlacement(node)
                             )
                         }

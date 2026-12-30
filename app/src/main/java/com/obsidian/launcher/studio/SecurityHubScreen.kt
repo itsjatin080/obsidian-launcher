@@ -81,8 +81,14 @@ fun SecurityHubScreen(
                 SettingsNavRow(
                     icon = Icons.Rounded.Face,
                     title = "Owner Face Lock",
-                    subtitle = "Coming soon",
-                    onClick = {}
+                    subtitle = "Coming soon — ML Kit anti-peek active",
+                    onClick = {
+                        android.widget.Toast.makeText(
+                            context,
+                            "Owner Face Lock is coming soon",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 )
             }
 
