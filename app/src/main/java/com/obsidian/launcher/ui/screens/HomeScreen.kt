@@ -201,9 +201,6 @@ fun HomeScreen(
                     }
                 )
             }
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 20.dp)
     ) {
         AnimatedContent(
             targetState = activeWallpaperBitmap,
@@ -239,6 +236,14 @@ fun HomeScreen(
                     .background(Color.Black.copy(alpha = (uiPackLayout.wallpaperDim * 0.25f).coerceIn(0f, 0.35f)))
             )
         }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 20.dp)
+        ) {
 
         // Screen 06: Dynamic Island (auto-collapses when empty)
         DynamicIslandPill(
@@ -399,6 +404,7 @@ fun HomeScreen(
                     )
                 }
             }
+        }
         }
     }
 }

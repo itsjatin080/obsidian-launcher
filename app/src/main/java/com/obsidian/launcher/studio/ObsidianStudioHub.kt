@@ -36,6 +36,7 @@ import com.obsidian.launcher.compass.CompassStudioScreen
 import com.obsidian.launcher.fonts.FontsStudioScreen
 import com.obsidian.launcher.motion.MotionShopScreen
 import com.obsidian.launcher.notifications.NotificationStudioScreen
+import com.obsidian.launcher.osbuilder.ObsidianOsBuilderScreen
 import com.obsidian.launcher.packs.motion.MotionPackPickerScreen
 import com.obsidian.launcher.packs.theme.ColorFontThemePickerScreen
 import com.obsidian.launcher.packs.ui.UiLayoutPickerScreen
@@ -92,7 +93,7 @@ fun ObsidianStudioHub(
                         ) {
                             SettingsSectionHeader("Personalize")
                             SettingsGroupCard {
-                                SettingsNavRow(Icons.Rounded.AutoAwesome, "Home Layout", "Grid, icons and builder") { route = StudioRoute.FullSetup }
+                                SettingsNavRow(Icons.Rounded.AutoAwesome, "OS Builder", "Multi-screen cockpit & live modules") { route = StudioRoute.OsBuilder }
                                 SettingsHairlineDivider()
                                 SettingsNavRow(Icons.Rounded.Apps, "Apps & Drawer", "Icons, folders and 105 layouts") { route = StudioRoute.Apps }
                                 SettingsHairlineDivider()
@@ -163,5 +164,9 @@ fun ObsidianStudioHub(
             onBack = { route = StudioRoute.Hub }
         )
         StudioRoute.PrivateVault -> EncryptedVaultScreen(onBack = { route = StudioRoute.Security })
+        StudioRoute.OsBuilder -> ObsidianOsBuilderScreen(
+            onBack = { route = StudioRoute.Hub },
+            onDismiss = onDismiss
+        )
     }
 }

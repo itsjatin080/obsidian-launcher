@@ -19,4 +19,5 @@ sealed interface StudioRoute {
     data object ColorFontMix60 : StudioRoute
     data object Security : StudioRoute
     data object PrivateVault : StudioRoute
+    data object OsBuilder : StudioRoute
 }
