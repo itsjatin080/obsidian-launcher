@@ -232,11 +232,11 @@ fun HomeScreen(
                 )
             }
         }
-        if (uiPackLayout.wallpaperDim > 0f) {
+        if (activeWallpaperBitmap != null && uiPackLayout.wallpaperDim > 0f) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = (uiPackLayout.wallpaperDim * 0.45f).coerceIn(0f, 0.55f)))
+                    .background(Color.Black.copy(alpha = (uiPackLayout.wallpaperDim * 0.25f).coerceIn(0f, 0.35f)))
             )
         }
 
