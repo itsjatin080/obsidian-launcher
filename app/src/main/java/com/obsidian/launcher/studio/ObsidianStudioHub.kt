@@ -88,9 +88,6 @@ fun ObsidianStudioHub(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                     ObsidianSectionCard(Icons.Rounded.AutoAwesome, "Full Setup Studio", "20 Bundles • 10-Block Drag Canvas", { route = StudioRoute.FullSetup })
-                    ObsidianSectionCard(Icons.Rounded.Animation, "Motion Vault (108 Presets)", "9 Categories • Live Spring Preview • Apply", { route = StudioRoute.MotionVault108 })
-                    ObsidianSectionCard(Icons.Rounded.Apps, "UI Layout Vault (105 Layouts)", "7 Families • Mini Wireframe • Apply", { route = StudioRoute.UiLayouts105 })
-                    ObsidianSectionCard(Icons.Rounded.Palette, "Color & Font Studio (60 Themes)", "Color Theory • WCAG AA • Live Mix", { route = StudioRoute.ColorFontMix60 })
                     ObsidianSectionCard(Icons.Rounded.Schedule, "Clock Studio", "32 Templates • Drag Builder", { route = StudioRoute.Clocks })
                     ObsidianSectionCard(Icons.Rounded.Wallpaper, "Wallpaper Studio", "32 Procedural OLED • Layers • Photo", { route = StudioRoute.Wallpapers })
                     ObsidianSectionCard(Icons.Rounded.Apps, "Apps & Drawer Studio", "12 Templates • Icons • No-Slide", { route = StudioRoute.Apps })
@@ -110,10 +107,10 @@ fun ObsidianStudioHub(
         StudioRoute.FullSetup -> FullSetupStudioScreen(onBack = { route = StudioRoute.Hub }, onDismiss = onDismiss)
         StudioRoute.Clocks -> ClockStudioScreen(onBack = { route = StudioRoute.Hub }, onDismiss = onDismiss)
         StudioRoute.Wallpapers -> WallpaperStudioScreen(onBack = { route = StudioRoute.Hub }, onDismiss = onDismiss)
-        StudioRoute.Apps -> AppsNavStudioScreen(onBack = { route = StudioRoute.Hub }, onDismiss = onDismiss)
-        StudioRoute.Animations -> MotionShopScreen(onBack = { route = StudioRoute.Hub }, onDismiss = onDismiss)
+        StudioRoute.Apps -> AppsNavStudioScreen(onOpenUiVault = { route = StudioRoute.UiLayouts105 }, onBack = { route = StudioRoute.Hub }, onDismiss = onDismiss)
+        StudioRoute.Animations -> MotionShopScreen(onOpenMotionVault = { route = StudioRoute.MotionVault108 }, onBack = { route = StudioRoute.Hub }, onDismiss = onDismiss)
         StudioRoute.Fonts -> FontsStudioScreen(onBack = { route = StudioRoute.Hub }, onDismiss = onDismiss)
-        StudioRoute.Colors -> ColorsStudioScreen(onBack = { route = StudioRoute.Hub }, onDismiss = onDismiss)
+        StudioRoute.Colors -> ColorsStudioScreen(onOpenThemeVault = { route = StudioRoute.ColorFontMix60 }, onBack = { route = StudioRoute.Hub }, onDismiss = onDismiss)
         StudioRoute.Notifications -> NotificationStudioScreen(apps = apps, onDismiss = { route = StudioRoute.Hub })
         StudioRoute.Compass -> CompassStudioScreen(onDismiss = { route = StudioRoute.Hub })
         StudioRoute.Welcome -> WelcomeStudioScreen(onDismiss = { route = StudioRoute.Hub })
@@ -128,8 +125,8 @@ fun ObsidianStudioHub(
             onBack = { route = StudioRoute.Hub },
             onDismiss = onDismiss
         )
-        StudioRoute.MotionVault108 -> MotionPackPickerScreen(onBack = { route = StudioRoute.Hub })
-        StudioRoute.UiLayouts105 -> UiLayoutPickerScreen(onBack = { route = StudioRoute.Hub })
-        StudioRoute.ColorFontMix60 -> ColorFontThemePickerScreen(onBack = { route = StudioRoute.Hub })
+        StudioRoute.MotionVault108 -> MotionPackPickerScreen(onBack = { route = StudioRoute.Animations })
+        StudioRoute.UiLayouts105 -> UiLayoutPickerScreen(onBack = { route = StudioRoute.Apps })
+        StudioRoute.ColorFontMix60 -> ColorFontThemePickerScreen(onBack = { route = StudioRoute.Colors })
     }
 }

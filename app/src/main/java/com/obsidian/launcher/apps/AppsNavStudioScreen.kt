@@ -51,6 +51,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun AppsNavStudioScreen(
+    onOpenUiVault: (() -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     onDismiss: () -> Unit = {}
 ) {
@@ -65,6 +66,14 @@ fun AppsNavStudioScreen(
         onClose = onDismiss
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
+            if (onOpenUiVault != null) {
+                ObsidianPillChip(
+                    label = "105 UI Layouts Vault (Live Apply)",
+                    selected = false,
+                    onClick = { onOpenUiVault.invoke() },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
             // Sticky Live Mini App Drawer Preview
             Box(
                 modifier = Modifier

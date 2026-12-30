@@ -23,6 +23,7 @@ import com.obsidian.launcher.studio.LiquidGlassCard
 import com.obsidian.launcher.ui.components.ObsidianPillChip
 import com.obsidian.launcher.ui.components.ObsidianScreenScaffold
 import com.obsidian.launcher.ui.components.ObsidianSlider
+import com.obsidian.launcher.ui.components.VolumeBarTemplate
 import com.obsidian.launcher.ui.components.ObsidianSwitch
 import com.obsidian.launcher.ui.theme.ObsidianColors
 import kotlin.math.roundToInt
@@ -77,6 +78,39 @@ fun VolumeToolsScreen(
                         onValueChange = { ObsidianSettingsRepository.setEdgeTriggerFraction(it) },
                         valueRange = 0.2f..0.9f
                     )
+                }
+            }
+
+            LiquidGlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val dockPrefs = remember { context.getSharedPreferences("obsidian_edge_dock", android.content.Context.MODE_PRIVATE) }
+                var selectedVolTemplate by remember {
+                    mutableStateOf(
+                        runCatching {
+                            VolumeBarTemplate.valueOf(
+                                dockPrefs.getString("vol_template", VolumeBarTemplate.GLASS_PILL.name)
+                                    ?: VolumeBarTemplate.GLASS_PILL.name
+                            )
+                        }.getOrDefault(VolumeBarTemplate.GLASS_PILL)
+                    )
+                }
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Volume Bar Template", color = ObsidianColors.LuminousWhite, fontSize = 14.sp)
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        VolumeBarTemplate.entries.forEach { tpl ->
+                            ObsidianPillChip(
+                                label = tpl.label,
+                                selected = selectedVolTemplate == tpl,
+                                onClick = {
+                                    selectedVolTemplate = tpl
+                                    dockPrefs.edit().putString("vol_template", tpl.name).apply()
+                                }
+                            )
+                        }
+                    }
                 }
             }
 

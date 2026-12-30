@@ -47,6 +47,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun MotionShopScreen(
+    onOpenMotionVault: (() -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
@@ -152,6 +153,15 @@ fun MotionShopScreen(
                 listOf("Packs (6)", "Shop (48)", "Physics Lab").forEachIndexed { idx, label ->
                     ObsidianPillChip(label, tab == idx, { tab = idx }, modifier = Modifier.weight(1f))
                 }
+            }
+
+            if (onOpenMotionVault != null) {
+                ObsidianPillChip(
+                    label = "108 Motion Presets Vault",
+                    selected = false,
+                    onClick = { onOpenMotionVault.invoke() },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                )
             }
 
             Box(modifier = Modifier.weight(1f)) {

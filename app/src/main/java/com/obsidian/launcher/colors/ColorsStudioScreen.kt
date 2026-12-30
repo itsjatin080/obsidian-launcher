@@ -60,6 +60,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun ColorsStudioScreen(
+    onOpenThemeVault: (() -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
@@ -84,6 +85,14 @@ fun ColorsStudioScreen(
         statusPill = if (s.hasLowContrast()) "Low Contrast!" else null
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
+            if (onOpenThemeVault != null) {
+                ObsidianPillChip(
+                    label = "60 Color + Font Themes (WCAG AA)",
+                    selected = false,
+                    onClick = { onOpenThemeVault.invoke() },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
