@@ -485,6 +485,7 @@ fun EdgeQuickActionArc(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -493,6 +494,31 @@ private fun AestheticVolumeBar(
     fraction: Float,
     percent: Int
 ) {
+    val context = LocalContext.current
+    val musicPercent by com.obsidian.launcher.services.VolumeSyncRepository.musicPercent.collectAsState()
+    val dockPrefs = remember {
+        context.getSharedPreferences("obsidian_edge_dock", android.content.Context.MODE_PRIVATE)
+    }
+    val leverStyle = remember {
+        runCatching {
+            com.obsidian.launcher.volume.TransportLeverStyle.valueOf(
+                dockPrefs.getString("transport_lever_style", com.obsidian.launcher.volume.TransportLeverStyle.JET_THROTTLE.name)
+                    ?: com.obsidian.launcher.volume.TransportLeverStyle.JET_THROTTLE.name
+            )
+        }.getOrDefault(com.obsidian.launcher.volume.TransportLeverStyle.JET_THROTTLE)
+    }
+    LaunchedEffect(Unit) {
+        com.obsidian.launcher.services.VolumeSyncRepository.init(context)
+        com.obsidian.launcher.volume.TransportSoundEngine.init(context)
+    }
+    com.obsidian.launcher.volume.TransportVolumeLever(
+        style = leverStyle,
+        volumePercent = musicPercent,
+        streamType = android.media.AudioManager.STREAM_MUSIC,
+        leverWidth = 76.dp,
+        leverHeight = 220.dp
+    )
+    if (false) {
     val animFrac by animateFloatAsState(
         targetValue = fraction.coerceIn(0f, 1f),
         animationSpec = spring(dampingRatio = 0.80f, stiffness = 480f),
@@ -641,5 +667,6 @@ private fun AestheticVolumeBar(
                 fontWeight = FontWeight.Medium
             )
         }
+    }
     }
 }

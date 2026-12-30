@@ -325,15 +325,35 @@ fun ControlCenterOverlay(
                     tint = ObsidianColors.LuminousWhite,
                     modifier = Modifier.size(20.dp)
                 )
+                val ccDockPrefs = remember { context.getSharedPreferences("obsidian_edge_dock", Context.MODE_PRIVATE) }
+                val activeLeverStyle = remember {
+                    runCatching {
+                        com.obsidian.launcher.volume.TransportLeverStyle.valueOf(
+                            ccDockPrefs.getString("transport_lever_style", com.obsidian.launcher.volume.TransportLeverStyle.STUDIO_FADER.name)
+                                ?: com.obsidian.launcher.volume.TransportLeverStyle.STUDIO_FADER.name
+                        )
+                    }.getOrDefault(com.obsidian.launcher.volume.TransportLeverStyle.STUDIO_FADER)
+                }
+                val ccHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+                LaunchedEffect(Unit) {
+                    VolumeSyncRepository.init(context)
+                    com.obsidian.launcher.volume.TransportSoundEngine.init(context)
+                }
                 ObsidianSlider(
                     value = volumePct / 100f,
-                    onValueChange = { value ->
-                        VolumeSyncRepository.setStreamPercent(
-                            context,
-                            AudioManager.STREAM_MUSIC,
-                            (value * 100f).roundToInt()
+                    onDragStart = { VolumeSyncRepository.beginUserDrag() },
+                    onValueChange = { frac ->
+                        val changed = VolumeSyncRepository.setStreamFraction(
+                            context = context,
+                            streamType = AudioManager.STREAM_MUSIC,
+                            fraction = frac
                         )
+                        if (changed) {
+                            ccHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                            com.obsidian.launcher.volume.TransportSoundEngine.playDetent(context, activeLeverStyle, frac)
+                        }
                     },
+                    onDragEnd = { VolumeSyncRepository.endUserDrag(context) },
                     modifier = Modifier.weight(1f)
                 )
             }

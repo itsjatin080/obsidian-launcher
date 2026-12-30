@@ -8,6 +8,7 @@ import android.os.BatteryManager
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -33,6 +34,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -71,6 +74,10 @@ import com.obsidian.launcher.motion.ApplyWallpaperAnim
 import com.obsidian.launcher.motion.ClockSwapAnim
 import com.obsidian.launcher.motion.MotionPresetStore
 import com.obsidian.launcher.motion.ObsidianMotionEngine
+import com.obsidian.launcher.osbuilder.OsBlueprintStore
+import com.obsidian.launcher.osbuilder.OsRealModuleRenderer
+import com.obsidian.launcher.osbuilder.OsSurfaceType
+import com.obsidian.launcher.osbuilder.osNodePlacement
 import com.obsidian.launcher.colors.ColorSettingsStore
 import com.obsidian.launcher.compass.CompassPresetStore
 import com.obsidian.launcher.compass.CompassRenderer
@@ -279,17 +286,75 @@ fun HomeScreen(
             )
         }
 
-        // Centered Clock + Date & Battery (or active LayoutCanvasRenderer)
-        if (activeLayout != null && !activeLayout.isBuiltIn && activeLayout.blocks.isNotEmpty()) {
-            LayoutCanvasRenderer(
-                spec = activeLayout,
-                editMode = false,
-                selectedBlock = null,
-                onSelectBlock = {},
-                onMoveBlock = { _, _, _ -> },
+        // Multi-Screen OS Blueprint Pager
+        val homeBlueprint by OsBlueprintStore.blueprintFlow(OsSurfaceType.HOME).collectAsState()
+        val pages = remember(homeBlueprint) {
+            homeBlueprint.pages
+                .sortedBy { it.orderIndex }
+                .ifEmpty { com.obsidian.launcher.osbuilder.OsBlueprint.factoryDefault(OsSurfaceType.HOME).pages }
+        }
+        val pagerState = rememberPagerState(initialPage = 0, pageCount = { pages.size })
+        LaunchedEffect(pages.size) {
+            if (pagerState.currentPage >= pages.size) {
+                pagerState.scrollToPage((pages.size - 1).coerceAtLeast(0))
+            }
+        }
+        Box(modifier = Modifier.fillMaxSize()) {
+            HorizontalPager(
+                state = pagerState,
+                beyondViewportPageCount = 1,
                 modifier = Modifier.fillMaxSize()
-            )
-        } else {
+            ) { pageIndex ->
+                val page = pages.getOrNull(pageIndex) ?: return@HorizontalPager
+                Box(modifier = Modifier.fillMaxSize()) {
+                    page.modules
+                        .filter { it.visible }
+                        .sortedBy { it.zIndex }
+                        .forEach { node ->
+                            OsRealModuleRenderer(
+                                node = node,
+                                notifications = notifications,
+                                mediaState = mediaState,
+                                isBuilderPreview = false,
+                                onOpenDrawer = onSwipeUp,
+                                onOpenVoice = onOpenVoice,
+                                onOpenCompass = onCompassClick,
+                                onOpenFocus = {},
+                                modifier = Modifier.osNodePlacement(node)
+                            )
+                        }
+                }
+            }
+            if (pages.size > 1) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    repeat(pages.size) { idx ->
+                        val selected = pagerState.currentPage == idx
+                        val w by animateDpAsState(
+                            targetValue = if (selected) 18.dp else 4.dp,
+                            animationSpec = tween(durationMillis = 180),
+                            label = "homePagerDot"
+                        )
+                        Box(
+                            modifier = Modifier
+                                .height(4.dp)
+                                .width(w)
+                                .clip(CircleShape)
+                                .background(
+                                    if (selected) Color(0xFFF5F5F7).copy(alpha = 0.85f)
+                                    else Color(0xFF8E8E93).copy(alpha = 0.40f)
+                                )
+                        )
+                    }
+                }
+            }
+        }
+        if (false) {
             val clockAlign = when (uiPackLayout.clockPosition) {
                 ClockZone.TOP_CENTER -> Alignment.TopCenter
                 ClockZone.TOP_LEFT -> Alignment.TopStart

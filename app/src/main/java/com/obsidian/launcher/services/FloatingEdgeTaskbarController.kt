@@ -34,6 +34,8 @@ class FloatingEdgeTaskbarController(
     private var scope: CoroutineScope? = null
     private var collectJob: Job? = null
     private var expanded = false
+    private var showVolumePopup = false
+    private var lastSeenNotifKey: String? = null
     private var torchOn = false
     private var selectedGroup: AppNotifGroup? = null
 
@@ -248,8 +250,11 @@ class FloatingEdgeTaskbarController(
             render(container, groups)
         })
         rail.addView(quickBtn("V+") {
+            showVolumePopup = !showVolumePopup
+            CockpitSoundEngine.playLeverToggle(showVolumePopup)
             val am = service.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
             am?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+            render(container, groups)
         })
         rail.addView(quickBtn("T") {
             toggleTorch()
@@ -264,9 +269,32 @@ class FloatingEdgeTaskbarController(
         }
         rail.addView(quickBtn("X") {
             expanded = false
+            showVolumePopup = false
             selectedGroup = null
             render(container, groups)
         })
+
+        if (showVolumePopup) {
+            val volBox = LinearLayout(service).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(dp(8), dp(10), dp(8), dp(10))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(18).toFloat()
+                    setColor(Color.parseColor("#F50D0D10"))
+                    setStroke(dp(1), Color.parseColor("#2C2C32"))
+                }
+            }
+            volBox.addView(quickBtn("+") {
+                VolumeSyncRepository.adjustStream(service, AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE)
+            })
+            volBox.addView(quickBtn("-") {
+                VolumeSyncRepository.adjustStream(service, AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER)
+            })
+            outerRow.addView(volBox, LinearLayout.LayoutParams(dp(56), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                marginEnd = dp(8)
+            })
+        }
 
         outerRow.addView(rail, LinearLayout.LayoutParams(dp(68), LinearLayout.LayoutParams.WRAP_CONTENT))
         container.addView(outerRow)

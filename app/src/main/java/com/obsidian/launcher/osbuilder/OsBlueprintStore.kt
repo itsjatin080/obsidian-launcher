@@ -280,6 +280,9 @@ object OsBlueprintStore {
     fun blueprintFor(surface: OsSurfaceType): OsBlueprint =
         _surfaceBlueprints.value[surface] ?: OsBlueprint.factoryDefault(surface)
 
+    fun blueprintFlow(surface: OsSurfaceType): StateFlow<OsBlueprint> =
+        if (surface == _activeSurface.value) activeBlueprint else MutableStateFlow(blueprintFor(surface)).asStateFlow()
+
     fun setSurface(surface: OsSurfaceType) {
         _activeSurface.value = surface
         _activeBlueprint.value = blueprintFor(surface)
