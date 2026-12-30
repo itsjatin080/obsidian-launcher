@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import com.obsidian.launcher.colors.ColorSettingsStore
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,26 +80,31 @@ fun ObsidianSlider(
         label = "sliderThumb"
     )
 
+    val currentOnChange by rememberUpdatedState(onValueChange)
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(28.dp)
+            .height(48.dp)
             .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
             .pointerInput(valueRange) {
                 detectTapGestures { offset ->
                     val f = (offset.x / widthPx).coerceIn(0f, 1f)
-                    onValueChange(valueRange.start + f * span)
+                    currentOnChange(valueRange.start + f * span)
                 }
             }
             .pointerInput(valueRange) {
                 detectHorizontalDragGestures(
-                    onDragStart = { dragging = true },
+                    onDragStart = { startOffset ->
+                        dragging = true
+                        val f = (startOffset.x / widthPx).coerceIn(0f, 1f)
+                        currentOnChange(valueRange.start + f * span)
+                    },
                     onDragEnd = { dragging = false },
                     onDragCancel = { dragging = false },
                     onHorizontalDrag = { change, _ ->
                         change.consume()
                         val f = (change.position.x / widthPx).coerceIn(0f, 1f)
-                        onValueChange(valueRange.start + f * span)
+                        currentOnChange(valueRange.start + f * span)
                     }
                 )
             },

@@ -34,6 +34,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obsidian.launcher.services.DialSide
 import com.obsidian.launcher.services.ObsidianSettingsRepository
+import com.obsidian.launcher.services.VolumeSyncRepository
+import com.obsidian.launcher.volume.TransportLeverStyle
+import com.obsidian.launcher.volume.TransportSoundEngine
+import com.obsidian.launcher.volume.TransportVolumeLever
 import com.obsidian.launcher.studio.LiquidGlassCard
 import com.obsidian.launcher.ui.components.ObsidianPillChip
 import com.obsidian.launcher.ui.components.ObsidianScreenScaffold
@@ -63,6 +67,76 @@ fun VolumeToolsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            LiquidGlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                val lvContext = androidx.compose.ui.platform.LocalContext.current
+                val lvPrefs = remember { lvContext.getSharedPreferences("obsidian_edge_dock", android.content.Context.MODE_PRIVATE) }
+                var selectedLever by remember {
+                    mutableStateOf(
+                        runCatching {
+                            TransportLeverStyle.valueOf(
+                                lvPrefs.getString("transport_lever_style", TransportLeverStyle.JET_THROTTLE.name)
+                                    ?: TransportLeverStyle.JET_THROTTLE.name
+                            )
+                        }.getOrDefault(TransportLeverStyle.JET_THROTTLE)
+                    )
+                }
+                var sfxOn by remember { mutableStateOf(lvPrefs.getBoolean("transport_sfx_enabled", true)) }
+                val liveVolPct by VolumeSyncRepository.musicPercent.collectAsState()
+
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Tactile Transport Volume Lever", color = ObsidianColors.LuminousWhite, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TransportVolumeLever(
+                            style = selectedLever,
+                            volumePercent = liveVolPct,
+                            leverHeight = 200.dp
+                        )
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(selectedLever.displayName, color = Color(0xFFF5F5F7), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Drag lever to test real phone volume & mechanical detents.", color = Color(0xFF8E8E93), fontSize = 11.sp)
+                            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                                Text("Mechanical Lever Sound", color = Color(0xFFF5F5F7), fontSize = 12.sp)
+                                ObsidianSwitch(
+                                    checked = sfxOn,
+                                    onCheckedChange = {
+                                        sfxOn = it
+                                        lvPrefs.edit().putBoolean("transport_sfx_enabled", it).apply()
+                                        if (it) TransportSoundEngine.playDetent(lvContext, selectedLever, liveVolPct / 100f)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    TransportLeverStyle.entries.chunked(4).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            row.forEach { st ->
+                                val sel = selectedLever == st
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (sel) Color(0xFFF5F5F7) else Color(0xFF1A1A1F))
+                                        .border(0.6.dp, if (sel) Color(0xFFF5F5F7) else Color(0xFF2C2C32), RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            selectedLever = st
+                                            lvPrefs.edit().putString("transport_lever_style", st.name).apply()
+                                            TransportSoundEngine.playDetent(lvContext, st, liveVolPct / 100f)
+                                        }
+                                        .padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(st.shortLabel, color = if (sel) Color(0xFF050505) else Color(0xFFAEAEB2), fontSize = 11.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             LiquidGlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -109,6 +183,76 @@ fun VolumeToolsScreen(
                                 ftPrefs.edit().putBoolean("floating_taskbar_enabled", enabled).apply()
                             }
                         )
+                    }
+                }
+            }
+
+            LiquidGlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                val lvContext = androidx.compose.ui.platform.LocalContext.current
+                val lvPrefs = remember { lvContext.getSharedPreferences("obsidian_edge_dock", android.content.Context.MODE_PRIVATE) }
+                var selectedLever by remember {
+                    mutableStateOf(
+                        runCatching {
+                            TransportLeverStyle.valueOf(
+                                lvPrefs.getString("transport_lever_style", TransportLeverStyle.JET_THROTTLE.name)
+                                    ?: TransportLeverStyle.JET_THROTTLE.name
+                            )
+                        }.getOrDefault(TransportLeverStyle.JET_THROTTLE)
+                    )
+                }
+                var sfxOn by remember { mutableStateOf(lvPrefs.getBoolean("transport_sfx_enabled", true)) }
+                val liveVolPct by VolumeSyncRepository.musicPercent.collectAsState()
+
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Tactile Transport Volume Lever", color = ObsidianColors.LuminousWhite, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TransportVolumeLever(
+                            style = selectedLever,
+                            volumePercent = liveVolPct,
+                            leverHeight = 200.dp
+                        )
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(selectedLever.displayName, color = Color(0xFFF5F5F7), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Drag lever to test real phone volume & mechanical detents.", color = Color(0xFF8E8E93), fontSize = 11.sp)
+                            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                                Text("Mechanical Lever Sound", color = Color(0xFFF5F5F7), fontSize = 12.sp)
+                                ObsidianSwitch(
+                                    checked = sfxOn,
+                                    onCheckedChange = {
+                                        sfxOn = it
+                                        lvPrefs.edit().putBoolean("transport_sfx_enabled", it).apply()
+                                        if (it) TransportSoundEngine.playDetent(lvContext, selectedLever, liveVolPct / 100f)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    TransportLeverStyle.entries.chunked(4).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            row.forEach { st ->
+                                val sel = selectedLever == st
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (sel) Color(0xFFF5F5F7) else Color(0xFF1A1A1F))
+                                        .border(0.6.dp, if (sel) Color(0xFFF5F5F7) else Color(0xFF2C2C32), RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            selectedLever = st
+                                            lvPrefs.edit().putString("transport_lever_style", st.name).apply()
+                                            TransportSoundEngine.playDetent(lvContext, st, liveVolPct / 100f)
+                                        }
+                                        .padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(st.shortLabel, color = if (sel) Color(0xFF050505) else Color(0xFFAEAEB2), fontSize = 11.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
+                                }
+                            }
+                        }
                     }
                 }
             }

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +15,7 @@ import kotlin.math.roundToInt
 
 object VolumeSyncRepository {
     private const val ACTION_VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
+    private const val DRAG_LOCK_GRACE_MS = 250L
 
     private val _musicPercent = MutableStateFlow(50)
     val musicPercent: StateFlow<Int> = _musicPercent.asStateFlow()
@@ -27,13 +29,23 @@ object VolumeSyncRepository {
     private val _notifPercent = MutableStateFlow(50)
     val notifPercent: StateFlow<Int> = _notifPercent.asStateFlow()
 
-    private var initialized = false
+    private val _musicStepIndex = MutableStateFlow(7)
+    val musicStepIndex: StateFlow<Int> = _musicStepIndex.asStateFlow()
+
+    private val _musicMaxSteps = MutableStateFlow(15)
+    val musicMaxSteps: StateFlow<Int> = _musicMaxSteps.asStateFlow()
+
+    @Volatile private var initialized = false
+    @Volatile private var isUserDragging = false
+    @Volatile private var lastUserWriteUptimeMs = 0L
+    @Volatile private var dndToastShownThisDrag = false
 
     private val volumeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (context != null && intent?.action == ACTION_VOLUME_CHANGED) {
-                refreshAll(context)
-            }
+            if (context == null || intent?.action != ACTION_VOLUME_CHANGED) return
+            val elapsed = SystemClock.uptimeMillis() - lastUserWriteUptimeMs
+            if (isUserDragging || elapsed < DRAG_LOCK_GRACE_MS) return
+            refreshAll(context)
         }
     }
 
@@ -41,19 +53,37 @@ object VolumeSyncRepository {
         val appCtx = context.applicationContext
         if (!initialized) {
             initialized = true
-            ContextCompat.registerReceiver(
-                appCtx,
-                volumeReceiver,
-                IntentFilter(ACTION_VOLUME_CHANGED),
-                ContextCompat.RECEIVER_EXPORTED
-            )
+            runCatching {
+                ContextCompat.registerReceiver(
+                    appCtx,
+                    volumeReceiver,
+                    IntentFilter(ACTION_VOLUME_CHANGED),
+                    ContextCompat.RECEIVER_EXPORTED
+                )
+            }
         }
         refreshAll(appCtx)
     }
 
+    fun beginUserDrag() {
+        isUserDragging = true
+        dndToastShownThisDrag = false
+    }
+
+    fun endUserDrag(context: Context) {
+        isUserDragging = false
+        lastUserWriteUptimeMs = SystemClock.uptimeMillis()
+        refreshAll(context)
+    }
+
     fun refreshAll(context: Context) {
         val am = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
-        _musicPercent.value = readPercent(am, AudioManager.STREAM_MUSIC)
+        val maxMusic = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val curMusic = am.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, maxMusic)
+        _musicMaxSteps.value = maxMusic
+        _musicStepIndex.value = curMusic
+        _musicPercent.value = toPercent(curMusic, maxMusic)
+
         _ringPercent.value = readPercent(am, AudioManager.STREAM_RING)
         _alarmPercent.value = readPercent(am, AudioManager.STREAM_ALARM)
         _notifPercent.value = readPercent(am, AudioManager.STREAM_NOTIFICATION)
@@ -66,37 +96,77 @@ object VolumeSyncRepository {
         else -> musicPercent
     }
 
-    fun setStreamPercent(context: Context, streamType: Int, percent: Int) {
+    fun setStreamFraction(context: Context, streamType: Int, fraction: Float): Boolean {
+        val pct = (fraction.coerceIn(0f, 1f) * 100f).roundToInt()
+        return setStreamPercent(context, streamType, pct)
+    }
+
+    fun setStreamPercent(context: Context, streamType: Int, percent: Int): Boolean {
         val appCtx = context.applicationContext
-        val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
         val clamped = percent.coerceIn(0, 100)
         val maxVol = am.getStreamMaxVolume(streamType).coerceAtLeast(1)
+        val previousIndex = am.getStreamVolume(streamType).coerceIn(0, maxVol)
         val targetIndex = ((clamped / 100f) * maxVol).roundToInt().coerceIn(0, maxVol)
-        try {
-            am.setStreamVolume(streamType, targetIndex, 0)
-            updateFlow(streamType, clamped)
+        val quantizedPct = toPercent(targetIndex, maxVol)
+
+        lastUserWriteUptimeMs = SystemClock.uptimeMillis()
+
+        return try {
+            if (targetIndex != previousIndex) {
+                am.setStreamVolume(streamType, targetIndex, 0)
+            }
+            if (streamType == AudioManager.STREAM_MUSIC) {
+                _musicMaxSteps.value = maxVol
+                _musicStepIndex.value = targetIndex
+            }
+            updateFlow(streamType, quantizedPct)
+            targetIndex != previousIndex
         } catch (_: SecurityException) {
-            Toast.makeText(appCtx, "DND active — Ring volume locked", Toast.LENGTH_SHORT).show()
+            if (!dndToastShownThisDrag) {
+                dndToastShownThisDrag = true
+                Toast.makeText(appCtx, "DND active — Ring volume locked", Toast.LENGTH_SHORT).show()
+            }
             updateFlow(streamType, readPercent(am, streamType))
+            false
         }
     }
 
     fun adjustStream(context: Context, streamType: Int, direction: Int) {
         val appCtx = context.applicationContext
         val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        lastUserWriteUptimeMs = SystemClock.uptimeMillis()
         try {
             am.adjustStreamVolume(streamType, direction, 0)
         } catch (_: SecurityException) {
             Toast.makeText(appCtx, "DND active — Ring volume locked", Toast.LENGTH_SHORT).show()
         }
-        updateFlow(streamType, readPercent(am, streamType))
+        refreshAll(appCtx)
+    }
+
+    fun toggleMuteMusic(context: Context) {
+        val appCtx = context.applicationContext
+        val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+        if (cur > 0) {
+            appCtx.getSharedPreferences("obsidian_edge_dock", Context.MODE_PRIVATE)
+                .edit().putInt("pre_mute_music_pct", readPercent(am, AudioManager.STREAM_MUSIC)).apply()
+            setStreamPercent(appCtx, AudioManager.STREAM_MUSIC, 0)
+        } else {
+            val restore = appCtx.getSharedPreferences("obsidian_edge_dock", Context.MODE_PRIVATE)
+                .getInt("pre_mute_music_pct", 40).coerceAtLeast(15)
+            setStreamPercent(appCtx, AudioManager.STREAM_MUSIC, restore)
+        }
     }
 
     private fun readPercent(am: AudioManager, streamType: Int): Int {
         val max = am.getStreamMaxVolume(streamType).coerceAtLeast(1)
-        val cur = am.getStreamVolume(streamType)
-        return ((cur.toFloat() / max.toFloat()) * 100f).roundToInt().coerceIn(0, 100)
+        val cur = am.getStreamVolume(streamType).coerceIn(0, max)
+        return toPercent(cur, max)
     }
+
+    private fun toPercent(index: Int, max: Int): Int =
+        ((index.toFloat() / max.toFloat()) * 100f).roundToInt().coerceIn(0, 100)
 
     private fun updateFlow(streamType: Int, percent: Int) {
         when (streamType) {
