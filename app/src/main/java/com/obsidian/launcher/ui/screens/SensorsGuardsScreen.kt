@@ -249,41 +249,6 @@ fun SensorsGuardsScreen(
                     )
                 }
                 SettingsHairlineDivider()
-                val hasDnd = remember { mutableStateOf(SensorGuardManager.hasDndPolicyAccess(context)) }
-                val canWrite = remember { mutableStateOf(android.provider.Settings.System.canWrite(context)) }
-                if (!hasDnd.value || !canWrite.value) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        if (!hasDnd.value) {
-                            ObsidianPillChip(
-                                label = "Grant DND Access",
-                                selected = false,
-                                onClick = {
-                                    runCatching {
-                                        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-                                    }
-                                }
-                            )
-                        }
-                        if (!canWrite.value) {
-                            ObsidianPillChip(
-                                label = "Write Settings",
-                                selected = false,
-                                onClick = {
-                                    runCatching {
-                                        context.startActivity(
-                                            android.content.Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
-                                                data = android.net.Uri.parse("package:${context.packageName}")
-                                            }
-                                        )
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

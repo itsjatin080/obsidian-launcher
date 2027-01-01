@@ -338,7 +338,7 @@ fun ObsidianOsBuilderScreen(
         ) {
             BoxWithConstraints(
                 modifier = Modifier
-                    .align(Alignment.Center)
+                    .align(Alignment.CenterHorizontally)
                     .aspectRatio(9f / 16f, matchHeightConstraintsFirst = true)
                     .onGloballyPositioned { previewBoundsInRoot = it.boundsInRoot() }
                     .clip(RoundedCornerShape(20.dp))
