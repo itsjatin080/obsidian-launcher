@@ -261,32 +261,6 @@ fun HomeScreen(
                 .fillMaxWidth()
         )
 
-        val todayQuote = remember { OfflineSmartTools.todayQuote() }
-        val todayHoliday = remember { OfflineSmartTools.todayHolidayOrNull() }
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 68.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            if (todayHoliday != null) {
-                Text(todayHoliday, color = ObsidianColors.LuminousWhite, fontSize = 11.sp)
-            }
-            Text(todayQuote, color = ObsidianColors.HairlineSilver.copy(alpha = 0.75f), fontSize = 11.sp, maxLines = 1)
-        }
-
-        // Top-right ~0.5 cm Hardware Micro Compass + Live Direction beside it
-        // Hidden & sensor unregistered whenever any full-screen modal/settings/studio is open
-        if (!isModalOpen) {
-            CompassRenderer(
-                spec = compassSpec,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 4.dp),
-                onClick = onCompassClick
-            )
-        }
-
         // Multi-Screen OS Blueprint Pager
         val homeBlueprint by OsBlueprintStore.blueprintFlow(OsSurfaceType.HOME).collectAsState()
         val pages = remember(homeBlueprint) {
