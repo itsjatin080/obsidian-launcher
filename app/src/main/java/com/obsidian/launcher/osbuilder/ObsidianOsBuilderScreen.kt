@@ -208,7 +208,7 @@ fun ObsidianOsBuilderScreen(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OsSurfaceType.entries.forEach { surf ->
+            OsSurfaceType.entries.filter { it != OsSurfaceType.COMPASS_VIEW }.forEach { surf ->
                 val sel = surf == activeSurface
                 Box(
                     modifier = Modifier
