@@ -131,8 +131,14 @@ fun UiLayoutPickerScreen(onBack: () -> Unit = {}) {
                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    repeat(3) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFF5F5F7).copy(alpha = 0.7f)))
+                    val tileShape = when (previewLayout.iconShape) {
+                        IconShape.CIRCLE -> CircleShape
+                        IconShape.SQUIRCLE -> RoundedCornerShape(4.dp)
+                        IconShape.ROUNDED -> RoundedCornerShape(2.dp)
+                        else -> CircleShape
+                    }
+                    repeat(previewLayout.columns.coerceIn(3, 6)) {
+                        Box(Modifier.size(7.dp).clip(tileShape).background(Color(0xFFF5F5F7).copy(alpha = 0.78f)))
                     }
                 }
             }

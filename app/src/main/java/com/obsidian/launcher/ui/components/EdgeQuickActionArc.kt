@@ -501,11 +501,26 @@ private fun AestheticVolumeBar(
         com.obsidian.launcher.services.VolumeSyncRepository.init(context)
         com.obsidian.launcher.volume.TransportSoundEngine.init(context)
     }
-    com.obsidian.launcher.volume.TransportVolumeLever(
-        style = leverStyle,
-        volumePercent = musicPercent,
-        streamType = android.media.AudioManager.STREAM_MUSIC,
-        leverWidth = 76.dp,
-        leverHeight = 220.dp
-    )
+    when (template) {
+        VolumeBarTemplate.GLASS_PILL,
+        VolumeBarTemplate.MINIMAL_LINE,
+        VolumeBarTemplate.EQUALIZER_WAVE,
+        VolumeBarTemplate.DOT_MATRIX_LED -> {
+            com.obsidian.launcher.volume.DistinctVolumeBar(
+                mode = template.name,
+                volumePercent = musicPercent,
+                accentColor = leverStyle.accentColor
+            )
+        }
+        VolumeBarTemplate.VERTICAL_BLADE,
+        VolumeBarTemplate.STUDIO_CLASSIC -> {
+            com.obsidian.launcher.volume.TransportVolumeLever(
+                style = leverStyle,
+                volumePercent = musicPercent,
+                streamType = android.media.AudioManager.STREAM_MUSIC,
+                leverWidth = 76.dp,
+                leverHeight = 220.dp
+            )
+        }
+    }
 }
