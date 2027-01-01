@@ -174,7 +174,27 @@ fun OsRealModuleRenderer(
                             color = Color(0xFFF5F5F7),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
-                            modifier = Modifier.clickable(enabled = !isBuilderPreview, onClick = onOpenDrawer)
+                            modifier = Modifier.clickable(enabled = !isBuilderPreview) {
+                                when (label) {
+                                    "Phone" -> runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_DIAL).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                                    }
+                                    "Msgs" -> runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("sms:")).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                                    }.onFailure {
+                                        runCatching {
+                                            context.startActivity(Intent(Intent.ACTION_MAIN).apply {
+                                                addCategory(Intent.CATEGORY_APP_MESSAGING)
+                                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            })
+                                        }
+                                    }
+                                    "Cam" -> runCatching {
+                                        context.startActivity(Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                                    }
+                                    else -> onOpenDrawer()
+                                }
+                            }
                         )
                     }
                 }

@@ -275,27 +275,52 @@ fun ControlCenterOverlay(
                     tint = ObsidianColors.LuminousWhite,
                     modifier = Modifier.size(20.dp)
                 )
-                ObsidianSlider(
-                    value = brightness,
-                    onValueChange = { value ->
-                        if (Settings.System.canWrite(context)) {
-                            brightness = value
-                            val intVal = (value * 255).roundToInt().coerceIn(10, 255)
-                            Settings.System.putInt(
-                                context.contentResolver,
-                                Settings.System.SCREEN_BRIGHTNESS,
-                                intVal
-                            )
-                        } else {
-                            val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
-                                data = Uri.parse("package:${context.packageName}")
-                            }
-                            runCatching { context.startActivity(intent) }
-                            .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } }
+                val canWriteBrightness = remember { mutableStateOf(Settings.System.canWrite(context)) }
+                LaunchedEffect(Unit) {
+                    canWriteBrightness.value = Settings.System.canWrite(context)
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (!canWriteBrightness.value) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFFFF9F0A).copy(alpha = 0.14f))
+                                .border(0.6.dp, Color(0xFFFF9F0A), RoundedCornerShape(10.dp))
+                                .clickable {
+                                    val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
+                                        data = Uri.parse("package:${context.packageName}")
+                                    }
+                                    runCatching { context.startActivity(intent) }
+                                        .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } }
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Write Settings OFF — Tap to enable", color = Color(0xFFFFD60A), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            Text("Enable", color = Color(0xFFF5F5F7), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
-                    },
-                    modifier = Modifier.weight(1f)
-                )
+                    }
+                    ObsidianSlider(
+                        value = brightness,
+                        onValueChange = { value ->
+                            brightness = value
+                            if (Settings.System.canWrite(context)) {
+                                canWriteBrightness.value = true
+                                val intVal = (value * 255).roundToInt().coerceIn(10, 255)
+                                runCatching {
+                                    Settings.System.putInt(
+                                        context.contentResolver,
+                                        Settings.System.SCREEN_BRIGHTNESS,
+                                        intVal
+                                    )
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
 

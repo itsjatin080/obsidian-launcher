@@ -47,6 +47,11 @@ object SensorGuardManager : SensorEventListener {
         _isPocketCovered.value = false
     }
 
+    fun hasDndPolicyAccess(context: Context): Boolean {
+        val nm = context.getSystemService(android.app.NotificationManager::class.java)
+        return nm?.isNotificationPolicyAccessGranted == true
+    }
+
     fun setUltraDim(alpha: Float) {
         _ultraDimAlpha.value = alpha.coerceIn(0f, 0.72f)
     }
@@ -67,7 +72,7 @@ object SensorGuardManager : SensorEventListener {
                     } else if (hasSeenFar) {
                         val now = System.currentTimeMillis()
                         if (nearStartMs == 0L) nearStartMs = now
-                        if (now - nearStartMs >= 1200L) {
+                        if (now - nearStartMs >= 650L) {
                             _isPocketCovered.value = true
                         }
                     }

@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class EyeSensitivity(val thresholdRatio: Float, val label: String) {
     BALANCED(0.42f, "Balanced"),
     STRICT(0.35f, "Strict"),
-    PROXIMITY_ONLY(1.0f, "Proximity Only")
+    PROXIMITY_ONLY(0.28f, "Sensitive")
 }
 
 data class EyeGuardState(

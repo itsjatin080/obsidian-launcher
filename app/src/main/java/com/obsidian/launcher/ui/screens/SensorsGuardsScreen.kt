@@ -117,6 +117,20 @@ fun SensorsGuardsScreen(
                     )
                 }
                 SettingsHairlineDivider()
+                val hasDnd = remember { mutableStateOf(SensorGuardManager.hasDndPolicyAccess(context)) }
+                if (!hasDnd.value) {
+                    Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        ObsidianPillChip(
+                            label = "Grant DND Access",
+                            selected = false,
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                                }
+                            }
+                        )
+                    }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -159,6 +173,20 @@ fun SensorsGuardsScreen(
                     )
                 }
                 SettingsHairlineDivider()
+                val hasDnd = remember { mutableStateOf(SensorGuardManager.hasDndPolicyAccess(context)) }
+                if (!hasDnd.value) {
+                    Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        ObsidianPillChip(
+                            label = "Grant DND Access",
+                            selected = false,
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                                }
+                            }
+                        )
+                    }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -179,6 +207,20 @@ fun SensorsGuardsScreen(
                     )
                 }
                 SettingsHairlineDivider()
+                val hasDnd = remember { mutableStateOf(SensorGuardManager.hasDndPolicyAccess(context)) }
+                if (!hasDnd.value) {
+                    Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        ObsidianPillChip(
+                            label = "Grant DND Access",
+                            selected = false,
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                                }
+                            }
+                        )
+                    }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -216,6 +258,20 @@ fun SensorsGuardsScreen(
                     )
                 }
                 SettingsHairlineDivider()
+                val hasDnd = remember { mutableStateOf(SensorGuardManager.hasDndPolicyAccess(context)) }
+                if (!hasDnd.value) {
+                    Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        ObsidianPillChip(
+                            label = "Grant DND Access",
+                            selected = false,
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                                }
+                            }
+                        )
+                    }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
