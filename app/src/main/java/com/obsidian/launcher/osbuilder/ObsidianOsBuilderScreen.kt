@@ -2,6 +2,7 @@ package com.obsidian.launcher.osbuilder
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -101,6 +103,7 @@ fun ObsidianOsBuilderScreen(
     val selectedNode = activePage?.modules?.firstOrNull { it.id == selectedNodeId }
 
     var controlTab by remember { mutableIntStateOf(0) }
+    var trayExpanded by remember { mutableStateOf(true) }
     val mouseState = remember { VirtualMouseState() }
     LaunchedEffect(controlTab) {
         mouseState.isMouseModeEnabled = (controlTab == 3)
@@ -335,7 +338,8 @@ fun ObsidianOsBuilderScreen(
         ) {
             BoxWithConstraints(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .align(Alignment.Center)
+                    .aspectRatio(9f / 16f, matchHeightConstraintsFirst = true)
                     .onGloballyPositioned { previewBoundsInRoot = it.boundsInRoot() }
                     .clip(RoundedCornerShape(20.dp))
                     .background(Color(0xFF08080A))
@@ -490,13 +494,31 @@ fun ObsidianOsBuilderScreen(
             }
         }
 
-        // 5. Bottom Precision Console (232.dp)
-        HorizontalDivider(thickness = 0.5.dp, color = Color(0xFF26262C))
+        // 5. Collapsible Bottom Precision Console (232.dp)
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(vertical = 4.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF1A1A20))
+                .border(0.6.dp, Color(0xFF3A3A44), CircleShape)
+                .clickable { trayExpanded = !trayExpanded }
+                .padding(horizontal = 16.dp, vertical = 5.dp)
+        ) {
+            Text(
+                text = if (trayExpanded) "Hide Tools • 9:16 Preview" else "Show Tools",
+                color = Color(0xFFF5F5F7),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+        AnimatedVisibility(visible = trayExpanded) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(232.dp)
                 .background(Color(0xFF0B0B0E))
+                .border(0.5.dp, Color(0xFF26262C))
                 .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Row(
@@ -846,6 +868,7 @@ fun ObsidianOsBuilderScreen(
                     }
                 }
             }
+        }
         }
     }
 
