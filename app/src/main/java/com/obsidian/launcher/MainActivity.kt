@@ -110,7 +110,7 @@ import com.obsidian.launcher.services.PrivacySettingsRepository
 import com.obsidian.launcher.services.ShakeTorchDetector
 import com.obsidian.launcher.ui.components.ControlCenterOverlay
 import com.obsidian.launcher.ui.components.EdgeQuickActionArc
-import com.obsidian.launcher.ui.components.RotaryVolumeDial
+import com.obsidian.launcher.ui.components.ObsidianBootSplash
 import com.obsidian.launcher.ui.screens.AppsDrawerScreen
 import com.obsidian.launcher.ui.screens.CalculatorConverterScreen
 import com.obsidian.launcher.ui.screens.DiagnosticsScreen
@@ -128,7 +128,6 @@ import com.obsidian.launcher.ui.screens.NotificationVaultScreen
 import com.obsidian.launcher.ui.screens.OledChargingScreen
 import com.obsidian.launcher.ui.screens.ScreenTimeScreen
 import com.obsidian.launcher.ui.screens.SetupWizardScreen
-import com.obsidian.launcher.ui.screens.SplashScreen
 import com.obsidian.launcher.ui.screens.StandbyClockScreen
 import com.obsidian.launcher.ui.screens.SystemSettingsScreen
 import com.obsidian.launcher.ui.screens.TimerScreen
@@ -177,6 +176,10 @@ private enum class HomeOverlay {
     FULL_SETUP_STUDIO
 }
 
+private object BootSplashGate {
+    var hasPlayedThisProcess = false
+}
+
 class MainActivity : FragmentActivity() {
 
     companion object {
@@ -191,9 +194,7 @@ class MainActivity : FragmentActivity() {
     private lateinit var audioManager: AudioManager
     private lateinit var mediaRepository: MediaSessionRepository
 
-    private var dialVisible by mutableStateOf(false)
     private var volumePercent by mutableIntStateOf(50)
-    private var dialInteractionTrigger by mutableLongStateOf(0L)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -242,7 +243,13 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             var route by remember {
-                mutableStateOf(if (setupDone) LauncherRoute.HOME else LauncherRoute.SPLASH)
+                mutableStateOf(
+                    when {
+                        !BootSplashGate.hasPlayedThisProcess -> LauncherRoute.SPLASH
+                        setupDone -> LauncherRoute.HOME
+                        else -> LauncherRoute.SETUP
+                    }
+                )
             }
             var overlay by remember { mutableStateOf(HomeOverlay.NONE) }
             LaunchedEffect(intent?.getStringExtra(EXTRA_OPEN_OVERLAY)) {
@@ -392,9 +399,11 @@ class MainActivity : FragmentActivity() {
                     ) { currentRoute ->
                         when (currentRoute) {
                             LauncherRoute.SPLASH -> {
-                                SplashScreen(
+                                ObsidianBootSplash(
+                                    fastMode = true,
                                     onFinished = {
-                                        route = LauncherRoute.SETUP
+                                        BootSplashGate.hasPlayedThisProcess = true
+                                        route = if (setupDone) LauncherRoute.HOME else LauncherRoute.SETUP
                                     }
                                 )
                             }
@@ -686,25 +695,6 @@ class MainActivity : FragmentActivity() {
                         }
                     }
 
-                    RotaryVolumeDial(
-                        visible = dialVisible,
-                        volumePercent = volumePercent,
-                        interactionTrigger = dialInteractionTrigger,
-                        holdSeconds = settings.dialHoldSeconds,
-                        onVolumeChange = { newPercent ->
-                            setMusicVolumePercent(newPercent)
-                            volumePercent = newPercent
-                            dialInteractionTrigger = System.currentTimeMillis()
-                        },
-                        onInteraction = {
-                            dialInteractionTrigger = System.currentTimeMillis()
-                        },
-                        onDismiss = { dialVisible = false },
-                        modifier = Modifier.align(
-                            if (settings.dialSide == DialSide.LEFT) Alignment.CenterStart else Alignment.CenterEnd
-                        )
-                    )
-
                     if (route == LauncherRoute.HOME && overlay == HomeOverlay.NONE) {
                         EdgeQuickActionArc(
                             modifier = Modifier
@@ -781,8 +771,6 @@ class MainActivity : FragmentActivity() {
         audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0)
         window.decorView.performHapticFeedback(HapticFeedbackConstants.TEXT_HANDLE_MOVE)
         volumePercent = readMusicVolumePercent()
-        dialVisible = true
-        dialInteractionTrigger = System.currentTimeMillis()
     }
 
     private fun readMusicVolumePercent(): Int {
