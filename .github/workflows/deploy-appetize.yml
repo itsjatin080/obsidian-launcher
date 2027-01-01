@@ -1,0 +1,68 @@
+name: Deploy to Appetize.io
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: appetize-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  appetize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Build Debug APK
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --no-daemon
+          else
+            gradle assembleDebug --no-daemon
+          fi
+
+      - name: Upload APK to Appetize.io
+        env:
+          APPETIZE_API_TOKEN: ${{ secrets.APPETIZE_API_TOKEN }}
+          APPETIZE_PUBLIC_KEY: ${{ secrets.APPETIZE_PUBLIC_KEY }}
+        run: |
+          if [ -z "$APPETIZE_API_TOKEN" ]; then
+            echo "APPETIZE_API_TOKEN secret not set; skipping Appetize.io upload." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            echo "Debug APK not found at $APK_PATH"
+            exit 1
+          fi
+
+          if [ -z "$APPETIZE_PUBLIC_KEY" ]; then
+            RESP=$(curl -sS -u "$APPETIZE_API_TOKEN:" -X POST https://api.appetize.io/v2/apps \
+              -F "platform=android" \
+              -F "file=@$APK_PATH")
+          else
+            RESP=$(curl -sS -u "$APPETIZE_API_TOKEN:" -X PATCH "https://api.appetize.io/v2/apps/$APPETIZE_PUBLIC_KEY" \
+              -F "platform=android" \
+              -F "file=@$APK_PATH")
+          fi
+
+          PUB_KEY=$(echo "$RESP" | python3 -c "import sys, json; print(json.load(sys.stdin).get('publicKey', ''))")
+          if [ -n "$PUB_KEY" ]; then
+            echo "### Appetize.io Live Preview" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Public Key:** \`$PUB_KEY\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Preview URL:** https://appetize.io/app/$PUB_KEY" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Appetize upload response: $RESP" >> "$GITHUB_STEP_SUMMARY"
+          fi
